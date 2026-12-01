@@ -133,5 +133,13 @@
  "crew_castellan_idle": {
   "file": "castellan_idle.glb",
   "note": "Castellan rig + standing idle (body for retargeted sit)"
+ },
+ "crew_dace_body": {
+  "file": "dace_body.glb",
+  "note": "Dace rig (Meshy rig 01a233b9, rest pose, 512 px webp); wears retargeted clips"
+ },
+ "crew_fenwick_body": {
+  "file": "fenwick_body.glb",
+  "note": "Fenwick rig (Meshy rig 01a233ba, rest pose, 512 px webp); wears retargeted clips"
  }
 }

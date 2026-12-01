@@ -14,8 +14,12 @@
     const nodesOf = root => { const m = {}; [root].concat(root.getChildTransformNodes ? root.getChildTransformNodes(false) : []).forEach(n => { m[n.name] = n; }); return m; };
     const hipsOf = m => m.Hips || m.hips || null;
     const height = (n, floorY) => { n.computeWorldMatrix(true); return n.getAbsolutePosition().y - floorY; };
-    // scale every Hips translation track of a (cloned) group by k
-    const scaleHips = (ag, k) => { ag.targetedAnimations.forEach(ta => { if (ta.target && ta.target.name === 'Hips' && ta.animation.targetProperty === 'position') { const keys = ta.animation.getKeys().map(f => ({ frame: f.frame, value: f.value.scale(k), inTangent: f.inTangent && f.inTangent.scale ? f.inTangent.scale(k) : f.inTangent, outTangent: f.outTangent && f.outTangent.scale ? f.outTangent.scale(k) : f.outTangent })); ta.animation.setKeys(keys); } }); };
+    // scale every translation track of a cloned group by (destination bind offset / source bind offset) of ITS OWN bone: this covers both a different unit
+    // (the animated clips are exported in cm under a 0.01 armature, the rest-pose rigs in metres) and a different build (a tall officer has longer bones, so
+    // the Hips travel further).  Bones with no offset fall back to the Hips ratio.
+    const scaleTracks = (group, src, kHips) => { group.targetedAnimations.forEach((ta, i) => { const st = src.targetedAnimations[i]; if (!ta.target || !st || ta.animation.targetProperty !== 'position') return;
+      const ls = st.target.position.length(), ld = ta.target.position.length(), k = ls > 1e-6 && ld > 1e-6 ? ld / ls : kHips;
+      ta.animation.setKeys(ta.animation.getKeys().map(f => ({ frame: f.frame, value: f.value.scale(k), inTangent: f.inTangent && f.inTangent.scale ? f.inTangent.scale(k) : f.inTangent, outTangent: f.outTangent && f.outTangent.scale ? f.outTangent.scale(k) : f.outTangent }))); }); };
     L.actor = async function (parent, d) {
       const bodyC = await container(d.body), clipC = d.clip && d.clip !== d.body ? await container(d.clip) : bodyC;
       const inst = bodyC.instantiateModelsToScene(n => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0];
@@ -24,7 +28,7 @@
       if (clipC === bodyC) { group = inst.animationGroups[0]; }
       else {   // retarget: the clip's own bones -> this body's bones, by name
         const src = clipC.animationGroups[0], srcNodes = nodesOf(clipC.rootNodes[0]), sh = hipsOf(srcNodes), k = (dh && sh) ? height(dh, pivot.getAbsolutePosition().y) / Math.max(.01, height(sh, clipC.rootNodes[0].getAbsolutePosition().y)) : 1;
-        group = src.clone('rt_' + d.who + '_' + d.clip, t => dest[t.name] || t); scaleHips(group, k); L.stats.retargeted++; inst.animationGroups.forEach(g => g.dispose());
+        group = src.clone('rt_' + d.who + '_' + d.clip, t => dest[t.name] || t); scaleTracks(group, src, (dh && sh && sh.position.length() > 1e-6) ? dh.position.length() / sh.position.length() : k); L.stats.retargeted++; inst.animationGroups.forEach(g => g.dispose());
       }
       if (!group) return { root, pivot };
       group.start(true, d.rate || 1); const f0 = group.from, f1 = group.to; group.goToFrame(f0 + (f1 - f0) * Math.random());   // desynchronise the crew

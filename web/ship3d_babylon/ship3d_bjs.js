@@ -60,7 +60,7 @@
     g.strokeStyle = '#303030'; g.lineWidth = 9; g.strokeRect(0, 0, w, h); g.fillStyle = '#b8b8b8'; g.fillRect(0, h * .62 - 5, w, 10); g.strokeStyle = '#555'; g.lineWidth = 5; for (let x = 110; x < w; x += 110) { g.beginPath(); g.moveTo(x, h * .62 + 14); g.lineTo(x, h - 40); g.stroke(); }
     g.fillStyle = '#f0f0f0'; for (let y = 24; y < h; y += 70) for (const x of [14, w - 14]) { g.beginPath(); g.arc(x, y, 5, 0, 6.3); g.fill(); } }, 1, 1, 2.2);
   const floorM = pbr('#ffffff'), wallM = pbr('#ffffff'), brass = pbr('#c9a24a', { metal: .7, rough: .4 }), steel = pbr('#5d7f90', { metal: .5 }), ringM = pbr('#8fb0bd');
-  floorM.albedoTexture = floorTex; floorM.bumpTexture = floorBump; floorM.roughness = .92; floorM.metallic = .06; floorM.bumpTexture.level = .55; for (const t of [floorTex, floorBump, wallTex2, wallBump]) t.anisotropicFilteringLevel = 8; wallM.albedoTexture = wallTex2; wallM.bumpTexture = wallBump; wallM.roughness = .75; wallM.metallic = .3;
+  floorM.albedoTexture = floorTex; floorM.bumpTexture = floorBump; floorM.backFaceCulling = false; floorM.roughness = .92; floorM.metallic = .06; floorM.bumpTexture.level = .55; for (const t of [floorTex, floorBump, wallTex2, wallBump]) t.anisotropicFilteringLevel = 8; wallM.albedoTexture = wallTex2; wallM.bumpTexture = wallBump; wallM.roughness = .75; wallM.metallic = .3;
   
   const cyl = (n, d, h, m, par, x, y, z) => { const c = B.MeshBuilder.CreateCylinder(n, { diameter: d, height: h, tessellation: 48 }, sc); c.material = m; c.parent = par || null; c.position.set(x || 0, y || 0, z || 0); return c; };
   const box = (n, w, h, d, m, par, x, y, z) => { const c = B.MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, sc); c.material = m; c.parent = par || null; c.position.set(x || 0, y || 0, z || 0); return c; };
@@ -252,7 +252,7 @@
       for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, s = Math.sin(a), c = -Math.cos(a);
         slot('console', rt => box('consfb', 2, .9, .7, steel, rt, 0, .45, 0), g, s * 4.15, 0, c * 4.15, { id: 'console' + i, ry: -a, ground: true, onload: h => mkScreens(i, h.getChildren()[0]) });
         slot('couch', rt => box('couch', 1.2, .5, .6, pbr('#4a4f7a'), rt, 0, .25, 0), g, s * 3.15, 0, c * 3.15, { id: 'couch' + i, ry: -a + Math.PI, ground: true, size: 1.15 });
-        if (window.CREWANIM && i < 2) { _ci(); const who = i ? 'Castellan' : 'Quill'; CREWANIM.actor(g, { who, body: i ? 'castellan_idle.glb' : 'quill_sit.glb', clip: 'quill_sit.glb', x: s * 3.33, z: c * 3.33, ry: Math.PI - a, hipY: .62, hipZ: -.12 }).catch(e => console.warn('crewanim', who, e)); }   // Quill sits on her own clip; Castellan wears the SAME clip, retargeted by bone name
+        if (window.CREWANIM) { _ci(); const who = ['Quill', 'Castellan', 'Dace', 'Fenwick'][i]; CREWANIM.actor(g, { who, body: ['quill_sit.glb', 'castellan_idle.glb', 'dace_body.glb', 'fenwick_body.glb'][i], clip: 'quill_sit.glb', x: s * 3.33, z: c * 3.33, ry: Math.PI - a, hipY: .62, hipZ: -.12 }).catch(e => console.warn('crewanim', who, e)); }   // Quill sits on her own clip; Castellan, Dace and Fenwick wear the SAME clip, retargeted by bone name
         else crewSlot(g, 'crew' + i, s * 3.33, c * 3.33, Math.PI - a, 0); }
       cicDress(g, r, h);
       slot('abara', rt => B.MeshBuilder.CreateCapsule('abfb', { radius: .24, height: 1.7 }, sc), g, -2.2, 0, 1.95, { id: 'abara', ry: Math.PI, ground: true });   // Abara stands at the chart table, glasses on, looking down at the plot
@@ -264,7 +264,7 @@
       crewSlot(g, 'crewB', 2.4, -2.1, 2.4, 0);
       // the captain's stateroom: a closed 3.4 m round pod under the CIC floor hatch, with the only door on the ship that closes
       const pm = pbr('#34505c', { metal: .3, rough: .7 }); pm.backFaceCulling = false; const NP = 16, DP = 2 * Math.PI / NP, walls = [];
-      for (let i = 0; i < NP; i++) { if (i === 3 || i === 4) continue; const w = B.MeshBuilder.CreateCylinder('podwall' + i, { diameter: 3.4, height: 2.3, tessellation: 4, arc: 1 / NP, sideOrientation: B.Mesh.DOUBLESIDE }, sc); w.material = pm; w.parent = g; w.position.y = 1.15; w.rotation.y = -((i + 1.5) * DP); w.isPickable = false; walls.push(w); }
+      for (let i = 0; i < NP; i++) { if (i === 3 || i === 4) continue; const w = B.MeshBuilder.CreateCylinder('podwall' + i, { diameter: 3.4, height: 2.3, tessellation: 4, arc: 1 / NP, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.DOUBLESIDE }, sc); w.material = pm; w.parent = g; w.position.y = 1.15; w.rotation.y = -((i + 1.5) * DP); w.isPickable = false; walls.push(w); }
       const pf = cyl('podfloor', 3.4, .08, floorM, g, 0, .04, 0); pf.isPickable = false; g.metadata.pod = { walls, r: 1.7 };
       slot('captain_bunk', rt => box('cbfb', 2.1, .6, .9, steel, rt, 0, .3, 0), g, 0, 0, -.95, { id: 'cobunk', ry: face(-Math.PI / 2), ground: true, size: 2.1 });
       slot('captain_desk', rt => box('cdfb', 1.6, .8, .6, steel, rt, 0, .4, 0), g, Math.cos(2.45) * 1.0, 0, Math.sin(2.45) * 1.0, { id: 'codesk', ry: face(2.45), ground: true, size: 1.5 });
@@ -304,11 +304,16 @@
   R.forEach(r => {
     const g = new B.TransformNode('room:' + r.id, sc); g.position.y = r.y; g.metadata = { room: r }; roomG[r.id] = g;
     const fl = cyl('floor:' + r.id, r.r * 2, .3, floorM, g, 0, -.15, 0); fl.metadata = { floor: r.id };
+    {   // the cylinder's own cap UVs smear the tile into radial streaks at grazing angles: re-map the top face to a planar, metre-true tile (3.2 m), like the bump map
+      const P = fl.getVerticesData(B.VertexBuffer.PositionKind), N = fl.getVerticesData(B.VertexBuffer.NormalKind), U = fl.getVerticesData(B.VertexBuffer.UVKind).slice();
+      for (let i = 0; i < P.length / 3; i++) if (N[i * 3 + 1] > .9) { U[i * 2] = P[i * 3] / 9.6 + .5; U[i * 2 + 1] = P[i * 3 + 2] / 9.6 + .5; }   // x3 texture scale = one tile per 3.2 m
+      fl.setVerticesData(B.VertexBuffer.UVKind, U); const T = new Float32Array(P.length / 3 * 4); for (let i = 0; i < P.length / 3; i++) { T[i * 4] = 1; T[i * 4 + 3] = -1; } fl.setVerticesData(B.VertexBuffer.TangentKind, T);   // explicit tangents: without them the bump frame comes from per-triangle UV derivatives and the fan shows as dark/light wedges
+      }
     // wall = 24 arc panels (each its own mesh so the ones between the camera and the character can fade), with ribs between them
     const NS = 24, DA = 2 * Math.PI / NS; g.metadata.segs = []; for (let i = 0; i < NS; i++) g.metadata.segs.push({ items: [], vis: 1, a: i * DA + DA / 2 });
     const segOf = a => Math.floor((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / DA), segAdd = (a, ms) => { const sg = g.metadata.segs[segOf(a)]; ms.forEach(m => { if (m && m.material !== undefined) sg.items.push(m); }); };
     g.metadata.segAdd = segAdd;
-    for (let i = 0; i < NS; i++) { const w = B.MeshBuilder.CreateCylinder('wall' + i, { diameter: r.r * 2, height: r.h, tessellation: 4, arc: 1 / NS, sideOrientation: B.Mesh.BACKSIDE }, sc); w.material = wallM; w.parent = g; w.position.y = r.h / 2; w.rotation.y = -((i + 1.5) * DA); w.isPickable = false; g.metadata.segs[i].items.push(w);
+    for (let i = 0; i < NS; i++) { const w = B.MeshBuilder.CreateCylinder('wall' + i, { diameter: r.r * 2, height: r.h, tessellation: 4, arc: 1 / NS, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.BACKSIDE }, sc); w.material = wallM; w.parent = g; w.position.y = r.h / 2; w.rotation.y = -((i + 1.5) * DA); w.isPickable = false; g.metadata.segs[i].items.push(w);
       const rb = box('rib', .14, r.h, .16, steel, g, Math.cos(i * DA) * (r.r - .07), r.h / 2, Math.sin(i * DA) * (r.r - .07)); rb.rotation.y = -i * DA + Math.PI / 2; rb.isPickable = false; g.metadata.segs[i].items.push(rb); }
     for (const yy of [.12, r.h - .06]) { const t = B.MeshBuilder.CreateTorus('trim', { diameter: r.r * 2 - .3, thickness: yy < 1 ? .16 : .1, tessellation: 64 }, sc); t.material = brass; t.parent = g; t.position.y = yy; t.isPickable = false; }
     for (const rr of [r.r * .35, r.r * .7, r.r - .2]) { const t = B.MeshBuilder.CreateTorus('ring', { diameter: rr * 2, thickness: .04, tessellation: 64 }, sc); t.material = ringM; t.parent = g; t.position.y = .04; t.isPickable = false; }
