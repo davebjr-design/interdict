@@ -69,11 +69,13 @@
   // Each GLB file is loaded once (AssetContainer) and instantiated per slot. opts: { id, ry (yaw), ground (sit on y=0), size (override) }
   let manifest = window.SHIP_MANIFEST || {}; if (!window.SHIP_MANIFEST) try { const xr = new XMLHttpRequest(); xr.open('GET', 'assets_manifest.json', false); xr.send(); manifest = JSON.parse(xr.responseText); } catch (e) { }
   const slots = {}, conts = {};
+  const _ci = () => { if (window.CREWANIM && !CREWANIM.ready) CREWANIM.init({ B, sc, container }); };
   function container(file) {
     if (conts[file]) return conts[file];
     const D = window.GLB_DATA && window.GLB_DATA[file];   // hosted page: models are embedded as base64 in script files (no .glb hosting there)
-    if (D) { const bin = atob(D), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return conts[file] = B.SceneLoader.LoadAssetContainerAsync('file:', new File([u8], file), sc); }
-    return conts[file] = B.SceneLoader.LoadAssetContainerAsync('glb/', file, sc);
+    const noToon = c => { c.materials.forEach(m => { m.metadata_notoon = true; }); return c; };   // Meshy models keep their own PBR look (Dave 2026-12-01): the toon banding and ink are for the procedural props only
+    if (D) { const bin = atob(D), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return conts[file] = B.SceneLoader.LoadAssetContainerAsync('file:', new File([u8], file), sc).then(noToon); }
+    return conts[file] = B.SceneLoader.LoadAssetContainerAsync('glb/', file, sc).then(noToon);
   }
   const LOCK_LEN = 4.2, LK = window.AIRLOCK ? AIRLOCK.create() : null; let LKV = null;   // spec: 2.8 m round chamber, 4.2 m long, lying radially from the junction wall through the annulus to the dorsal collar (x about 31)
   // ---- collision: solid props register a room-local box (y relative to the room floor); the player is a .32 m disc. Used by keyboard walking, click-to-walk (A* path planner) and spawn.
@@ -250,7 +252,8 @@
       for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, s = Math.sin(a), c = -Math.cos(a);
         slot('console', rt => box('consfb', 2, .9, .7, steel, rt, 0, .45, 0), g, s * 4.15, 0, c * 4.15, { id: 'console' + i, ry: -a, ground: true, onload: h => mkScreens(i, h.getChildren()[0]) });
         slot('couch', rt => box('couch', 1.2, .5, .6, pbr('#4a4f7a'), rt, 0, .25, 0), g, s * 3.15, 0, c * 3.15, { id: 'couch' + i, ry: -a + Math.PI, ground: true, size: 1.15 });
-        crewSlot(g, 'crew' + i, s * 3.33, c * 3.33, Math.PI - a, 0); }
+        if (window.CREWANIM && i < 2) { _ci(); const who = i ? 'Castellan' : 'Quill'; CREWANIM.actor(g, { who, body: i ? 'castellan_idle.glb' : 'quill_sit.glb', clip: 'quill_sit.glb', x: s * 3.33, z: c * 3.33, ry: Math.PI - a, hipY: .62, hipZ: -.12 }).catch(e => console.warn('crewanim', who, e)); }   // Quill sits on her own clip; Castellan wears the SAME clip, retargeted by bone name
+        else crewSlot(g, 'crew' + i, s * 3.33, c * 3.33, Math.PI - a, 0); }
       cicDress(g, r, h);
       slot('abara', rt => B.MeshBuilder.CreateCapsule('abfb', { radius: .24, height: 1.7 }, sc), g, -2.2, 0, 1.95, { id: 'abara', ry: Math.PI, ground: true });   // Abara stands at the chart table, glasses on, looking down at the plot
       slot('command_chair', rt => box('chairfb', .7, .9, .7, pbr('#4a4f7a'), rt, 0, .45, 0), g, 0, 0, -.9, { id: 'cochair', ry: 0, ground: true, size: 1.2 });
@@ -390,15 +393,18 @@
     if (!keep) unzoom();
     if (st.mode === 'ship') { st.mode = 'room'; enter(st.room); }
     st.cam = m; const old = sc.activeCamera; if (old) old.detachControl();
-    if (m === 'cmd') { if (st.room !== 'A1') { goTo('A1'); setTimeout(() => setCam('cmd'), 900); return; } sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); const g = roomG.A1, d = g.getAbsolutePosition(); fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); st.zoom = null; }
+    if (m === 'cmd') { if (st.room !== 'A1') { goTo('A1'); setTimeout(() => setCam('cmd'), 900); return; } sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); const g = roomG.A1, d = g.getAbsolutePosition(); if (old === fp && st.cmdWas === 'cmd') st.seat = !st.seat;   // pressing 9 again flips between the two command vantages
+      if (st.seat) { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); }   // the chair itself, facing the scope
+      else { fp.position.set(d.x + .5, d.y + 2.15, d.z + 3.75); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x, d.y + 1.15, d.z - 1.9)); }   // room view (ported from the three.js CIC): back by the wall, 64 deg, the whole bridge in frame
+      st.zoom = null; }
     else if (m === 'fp') { sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); }
     else { sc.activeCamera = cam; cam.attachControl(cv, true); who.isVisible = true; plRoot.setEnabled(true);
       if (m === 'shoulder') { cam.lowerRadiusLimit = 1.4; cam.radius = 4.4; cam.beta = 1.15; cam.targetScreenOffset.set(-.3, -.06); }
       else { cam.lowerRadiusLimit = 3; cam.targetScreenOffset.set(0, 0); enter(st.room); } }
-    camBtns.forEach(b => b.classList.toggle('on', b.dataset.cam === st.cam)); hud();
+    st.cmdWas = m; camBtns.forEach(b => b.classList.toggle('on', b.dataset.cam === st.cam)); hud();
   }
   const camBox = document.createElement('div'); camBox.id = 'cams'; camBox.style.cssText = 'position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(170px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:3px';
-  const camBtns = [['orbit', '6  Orbit view'], ['shoulder', '7  Over the shoulder'], ['cmd', '9  Command view']].map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.cam = k; b.onclick = () => setCam(k); camBox.appendChild(b); return b; }); document.body.appendChild(camBox);
+  const camBtns = [['orbit', '6  Orbit view'], ['shoulder', '7  Over the shoulder'], ['cmd', '9  Command view (again = chair)']].map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.cam = k; b.onclick = () => setCam(k); camBox.appendChild(b); return b; }); document.body.appendChild(camBox);
   const ladBox = document.createElement('div'); ladBox.style.cssText = 'position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(242px + env(safe-area-inset-top,0px));display:none;flex-direction:column;gap:3px'; [['▲  Climb up (R)', 1], ['▼  Climb down (F)', -1]].forEach(([t, d]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => climbStep(d); ladBox.appendChild(b); }); document.body.appendChild(ladBox);
   cv.addEventListener('wheel', e => { if (st.cam === 'fp') { fp.fov = Math.max(.5, Math.min(1.7, fp.fov * (1 + Math.sign(e.deltaY) * .06))); e.preventDefault(); } }, { passive: false });
   function hud() { ladBox.style.display = st.room === 'T' && st.mode === 'room' ? 'flex' : 'none'; const r = roomG[st.room].metadata.room, n = Object.values(slots).filter(s => s.glb).length; const vw = ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: 'Command view' })[st.cam]; const tg = '<button id="hintbtn" type="button" style="pointer-events:auto;margin-left:8px;background:#1d3340;color:#d7e3ea;border:1px solid #3c6074;border-radius:3px;padding:1px 7px;font:11px inherit;cursor:pointer">' + (HINTS ? '\u25BE hints' : '\u25B8 hints') + '</button>'; { const sb = document.getElementById('stbox'); if (sb) sb.style.display = HINTS ? '' : 'none'; } { const tp = document.getElementById('tip'); if (tp) tp.style.display = HINTS ? '' : 'none'; }
@@ -737,6 +743,8 @@
     ringM.emissiveColor = B.Color3.FromHexString('#3ddbd0'); ringM.emissiveIntensity = .12 + .1 * Math.sin(t * 1.4);
     for (const c of life.crew) { if (c.y0 === undefined) { c.y0 = c.h.position.y; c.r0 = c.h.rotation.y; } c.h.position.y = c.y0 + .008 * Math.sin(t * 1.7 + c.ph); c.h.rotation.y = c.r0 + .05 * Math.sin(t * .35 + c.ph); } }
   eng.runRenderLoop(() => sc.render()); addEventListener('resize', () => eng.resize());
+  // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second
+  setInterval(() => { try { if (!window.TOON) return; if (st.mode !== 'room' || !roomG[st.room]) return window.TOON.refresh(sc, new B.Vector3(0, -9e5, 0), .001); const g = roomG[st.room], rr = g.metadata.room, p = g.getAbsolutePosition(); window.TOON.refresh(sc, new B.Vector3(p.x, p.y + 1.3, p.z), rr.r + 1.5); } catch (e) { } }, 900);
   place('A1', 0, 2.5); enter('A1'); cam.target = st.tgt.clone(); setCam('shoulder');
   window.SHIP_BJS.api = { radial: { open: radialOpen, close: radClose, tree: callTree, pick: radPick, state: RADIAL, stations: mkSTN }, posture: POSTURE, readiness: READY, bracing: BRC, shipTree, contactTree, toIntercom, stationDown, stationUp, airlock: LK && { L: LK, act: lkAct, dock: h => AIRLOCK.dock(LK, h), undock: () => AIRLOCK.undock(LK), arm: m => AIRLOCK.arm(LK, m), choose: i => AIRLOCK.choose(LK, i), status: () => AIRLOCK.status(LK), toLock: () => { goTo('B2'); } }, zoomTo, unzoom, scrTex, who, walkTo, cam, setCam, fp, st, goTo, enter, place, step, roomG, loadManifest: () => fetch('assets_manifest.json').then(r => r.json()).then(m => { manifest = m; return m; }) };
 })();
