@@ -29,13 +29,28 @@
   begin();
 
   // ---------- room ----------
+  // The shell is sized for presence, not for a diorama: a 8.5 m radius, 5.6 m tall wraparound with a ceiling, so the benches and crew read human-scale inside it
+  // (docs/cic_scale.md). RAD/WALLH are the two numbers to tune; everything else hangs off them.
+  const RAD = 8.5, WALLH = 5.6, GAP = .3;   // GAP: radians left open behind the CO couch (the hatch the crew came in by)
   { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#2b3b3f'; x.fillRect(0, 0, 512, 512); x.strokeStyle = '#18262a'; x.lineWidth = 3; for (let r = 0; r < 9; r++) for (let q = 0; q < 7; q++) { const ox = (r % 2) * 36; x.strokeRect(q * 72 + ox, r * 58, 72, 58); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.6, 2.6); const f = new THREE.Mesh(new THREE.CylinderGeometry(5.9, 5.9, .2, 64), toon(0xffffff, { map: t })); f.position.y = -.1; S3.add(f);
-    for (const r of [1.7, 3.0, 4.9]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(r, .02, 6, 96), new THREE.MeshBasicMaterial({ color: 0xb8cfcc })); rg.rotation.x = Math.PI / 2; rg.position.y = .005; S3.add(rg); }
-    const wl = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 3.6, 64, 1, true, Math.PI * .62, Math.PI * .76), toon(0x23353a, { side: THREE.DoubleSide })); wl.position.y = 1.8; S3.add(wl);
-    for (let i = 0; i < 13; i++) { const a = Math.PI * .62 + i * (Math.PI * .76) / 12; const rb = M(RB(.22, 3.6, .16, .05), K.steel, S3, 6 * Math.sin(a), 1.8, 6 * Math.cos(a)); rb.rotation.y = a; }
-    for (const y of [.55, 3.4]) { const pts = []; for (let i = 0; i <= 30; i++) { const a = Math.PI * .62 + i * (Math.PI * .76) / 30; pts.push(V(5.9 * Math.sin(a), y, 5.9 * Math.cos(a))); } M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .05, 8), K.brass, S3); }
-    const r1 = Slots.make('rack', () => rack(true)); r1.position.set(-1.7, 0, -5.4); S3.add(r1); const r2 = Slots.make('rack', () => rack(false)); r2.position.set(1.7, 0, -5.4); S3.add(r2); const b = Slots.make('breaker', () => breaker()); b.position.set(3.7, 1.5, -4.6); b.rotation.y = -.6; S3.add(b); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.6 * (RAD - .1) / 5.9, 2.6 * (RAD - .1) / 5.9); const f = new THREE.Mesh(new THREE.CylinderGeometry(RAD - .1, RAD - .1, .2, 72), toon(0xffffff, { map: t })); f.position.y = -.1; S3.add(f);
+    for (const r of [1.7, 3.0, 4.9, 7.0]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(r, .02, 6, 128), new THREE.MeshBasicMaterial({ color: 0xb8cfcc })); rg.rotation.x = Math.PI / 2; rg.position.y = .005; S3.add(rg); }
+    const a0 = GAP, aL = 2 * Math.PI - 2 * GAP, arc = (r, y, n) => { const pts = []; for (let i = 0; i <= n; i++) { const a = a0 + i * aL / n; pts.push(V(r * Math.sin(a), y, r * Math.cos(a))); } return pts; };
+    const wl = new THREE.Mesh(new THREE.CylinderGeometry(RAD, RAD, WALLH, 96, 1, true, a0, aL), toon(0x23353a, { side: THREE.DoubleSide })); wl.position.y = WALLH / 2; S3.add(wl);
+    const NR = Math.round(RAD * aL / 1.5);   // a rib about every 1.5 m of wall
+    for (let i = 0; i <= NR; i++) { const a = a0 + i * aL / NR; const rb = M(RB(.3, WALLH, .2, .05), K.steel, S3, RAD * Math.sin(a), WALLH / 2, RAD * Math.cos(a)); rb.rotation.y = a; }
+    for (const y of [.55, 3.4, WALLH - .25]) M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc(RAD - .1, y, 40)), 220, .06, 8), K.brass, S3);   // low rail, gallery rail, top trim
+    for (const y of [1.45, 2.4, 4.3, 5.0]) { const sm = new THREE.Mesh(new THREE.TorusGeometry(RAD - .04, .018, 4, 160), new THREE.MeshBasicMaterial({ color: 0x0f1c20 })); sm.rotation.x = Math.PI / 2; sm.position.y = y; S3.add(sm); }   // panel seams: the scale cue that makes the wall read tall
+    const onWall = (o, ang, r, y, sc) => { o.position.set(r * Math.sin(ang), y, r * Math.cos(ang)); o.rotation.y = ang + Math.PI; if (sc) o.scale.setScalar(sc); S3.add(o); return o; };
+    for (let i = 0; i < 9; i++) { const ang = Math.PI * (.42 + i * .145); if (Math.abs(ang - Math.PI) < .06) continue; onWall(Slots.make('rack', () => rack(i % 2 === 0)), ang, RAD - .55, 0, 1.4); }   // racks run back from the sides, 2.9 m tall
+    onWall(Slots.make('breaker', () => breaker()), Math.PI - .55, RAD - .15, 1.5, 1.3);
+    for (const ang of [Math.PI * .5, Math.PI * 1.5, Math.PI * 1.0 - .0]) { if (ang === Math.PI) continue; const d = new THREE.Group(); M(new THREE.TorusGeometry(1.15, .11, 8, 40), K.brass, d, 0, 1.15, 0); M(CYL(1.05, 1.05, .05, 40), 0x1a2a2e, d, 0, 1.15, -.03).rotation.x = Math.PI / 2; onWall(d, ang, RAD - .08, 0); }   // two round blast hatches: a 2.3 m door beside the consoles is the human yardstick
+    // ceiling: a disc, twelve radial trusses, lamp panels between them, and a ring of cable trays
+    M(CYL(RAD + .1, RAD + .1, .25, 72), 0x1b292d, S3, 0, WALLH + .1, 0);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, tr = M(RB(RAD - .6, .4, .35, .04), K.steel, S3, Math.sin(a) * (RAD - .6) / 2, WALLH - .25, Math.cos(a) * (RAD - .6) / 2); tr.rotation.y = a + Math.PI / 2; }
+    for (let i = 0; i < 12; i++) { const a = (i + .5) * Math.PI / 6; for (const r of [3.6, 6.6]) { const lp = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, .35), new THREE.MeshBasicMaterial({ color: r < 5 ? 0xd8f4ee : 0xa8d0c8 })); lp.position.set(Math.sin(a) * r, WALLH - .06, Math.cos(a) * r); lp.rotation.y = a + Math.PI / 2; S3.add(lp); } }
+    for (const r of [2.2, 5.0, 7.5]) { const tr = new THREE.Mesh(new THREE.TorusGeometry(r, .09, 6, 96), toon(0x2c3f45)); tr.rotation.x = Math.PI / 2; tr.position.y = WALLH - .5; S3.add(tr); }
+    S3.fog = new THREE.FogExp2(0x0c1618, .036); }   // far wall and ceiling sink into the room's own haze: depth, not a backdrop
 
   // ---------- annunciator hardware: painted from the live lamp states; tile rects kept for hover and click ----------
   const annC = document.createElement('canvas'); annC.width = 1536; annC.height = 220; const annG = annC.getContext('2d'), annT = new THREE.CanvasTexture(annC);
@@ -44,7 +59,7 @@
   function paintAnn(t) { const g = annG; g.fillStyle = '#060d0c'; g.fillRect(0, 0, 1536, 220); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const q of annTiles) { const L = annOut && annOut.lamps[q.id], st = L ? L.state : 'off', flash = L && L.flash && !L.acked && ((t * 3) | 0) % 2 === 0, c = LAMP[st] || LAMP.off; g.fillStyle = flash ? '#000' : c[0]; g.fillRect(q.x, q.y, q.w, q.h); g.fillStyle = flash ? c[0] : c[1]; g.font = 'bold 22px monospace'; g.fillText(q.tile.label, q.x + q.w / 2, q.y + q.h / 2); }
     g.textAlign = 'left'; annT.needsUpdate = true; }
-  const annObj = Slots.make('annunciator', () => annHW(annT)); annObj.position.set(0, 3.0, -5.0); annObj.rotation.x = -.6; S3.add(annObj); const annFB = annObj.children[0];
+  const annObj = Slots.make('annunciator', () => annHW(annT)); annObj.position.set(0, 3.0, -5.0); annObj.rotation.x = -.6; S3.add(annObj); for (const sx of [-1.3, 1.3]) M(CYL(.025, .025, WALLH - 3.2, 8), K.dark, S3, sx, 3.3 + (WALLH - 3.2) / 2, -5.0); /* hung from the ceiling on two rods */ const annFB = annObj.children[0];
 
   // ---------- couches: a FREE and a BRACE variant per seat, swapped by the brace state ----------
   const couches = [];
@@ -92,7 +107,7 @@
 
   // ---------- tiers ----------
   const w = (n, v) => BENCH[n].localToWorld(V(...v));
-  const VIEWS = { room: { p: V(.6, 4.4, 9.6), a: V(0, 1.0, -1.2), f: 42, t: 'ROOM' },
+  const VIEWS = { room: { p: V(.5, 2.2, 5.5), a: V(0, 1.6, -2.4), f: 64, t: 'ROOM' },
     sensors: { p: w('sensors', [1.05, 1.75, .7]), a: w('sensors', [-.3, 1.2, -1.6]), f: 56, t: 'SECTION · SENSORS' }, attack: { p: w('attack', [-1.05, 1.75, .7]), a: w('attack', [.3, 1.2, -1.6]), f: 56, t: 'SECTION · ATTACK' }, systems: { p: w('systems', [0, 1.9, 1.0]), a: w('systems', [0, 1.2, -1.6]), f: 58, t: 'SECTION · SYSTEMS' } };
   const upY = V(0, 1, 0); VIEWS.room.up = VIEWS.sensors.up = VIEWS.attack.up = VIEWS.systems.up = upY;
   const SCRN = { sensors: ['CONTACTS', 'FUSION', 'TARGET ID'], attack: ['TRACK / TMA', 'ENGAGE', 'PAYLOAD'], systems: ['THERMAL', 'DAMAGE', 'COMMAND NET'] };
