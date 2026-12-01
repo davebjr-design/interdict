@@ -95,14 +95,27 @@
         n.frustumCulled = false;
         if (n.isSkinnedMesh) { const o = new THREE.SkinnedMesh(n.geometry, OUTS); o.bind(n.skeleton, n.bindMatrix); o.frustumCulled = false; n.parent.add(o); } else n.add(new THREE.Mesh(n.geometry, OUT)); });
       return root; },
-    sit(c, file, opt) {   // put a seated officer in the FREE variant of couch c and hide its procedural stand-in
-      opt = opt || {}; return this.load(file).then(gl => { const r = this.spawn(gl), w = new THREE.Group(); w.add(r); w.position.set(0, opt.y == null ? .3 : opt.y, opt.z == null ? -.02 : opt.z);
-        c.free.traverse(n => { if (n.userData && n.userData.occ) n.visible = false; }); c.free.add(w);
-        const m = new THREE.AnimationMixer(r), a = m.clipAction(gl.animations[0]); a.play(); m.update(1.0);
-        let hips = null; r.traverse(n => { if (!hips && n.isBone && /hips|pelvis/i.test(n.name)) hips = n; });   // snap the pelvis onto the cushion: the clip's root sits behind the seat
-        if (hips) { c.free.updateMatrixWorld(true); const hp = new THREE.Vector3(); hips.getWorldPosition(hp); c.free.worldToLocal(hp); w.position.x += (opt.hx || 0) - hp.x; w.position.z += (opt.hz == null ? .02 : opt.hz) - hp.z; w.position.y += (opt.hy == null ? .86 : opt.hy) - hp.y; }
-        m.update(Math.random() * gl.animations[0].duration); this.mixers.push(m); return w; }); },
-    update(dt) { for (const m of this.mixers) m.update(dt); } };
+    bones(r) { const b = { sp: [], head: null, neck: null, hips: null }; r.traverse(n => { if (!n.isBone) return; if (/head$/i.test(n.name) && !/top|end/i.test(n.name)) b.head = n; else if (/neck/i.test(n.name)) b.neck = n; else if (/spine/i.test(n.name)) b.sp.push(n); else if (!b.hips && /hips|pelvis/i.test(n.name)) b.hips = n; }); return b; },
+    sit(c, file, opt) {   // a seated officer in BOTH variants of couch c (free, and braced lying back with the seat); the procedural stand-ins are hidden
+      opt = opt || {}; return this.load(file).then(gl => {
+        const mk = (host, tilt) => { const r = this.spawn(gl), w = new THREE.Group(); w.add(r); const hold = new THREE.Group(); hold.add(w);
+          if (tilt) { hold.position.set(0, .62, 0); hold.rotation.x = BR_TILT; } host.add(hold);
+          const m = new THREE.AnimationMixer(r), a = m.clipAction(gl.animations[0]); a.play(); m.update(1.0); const bn = this.bones(r);
+          w.position.set(0, opt.y == null ? .3 : opt.y, opt.z == null ? -.02 : opt.z); if (tilt) w.position.y -= .62;
+          if (bn.hips) { host.updateMatrixWorld(true); const hp = new THREE.Vector3(); bn.hips.getWorldPosition(hp); hold.worldToLocal(hp); const ty = (opt.hy == null ? .86 : opt.hy) - (tilt ? .62 : 0); w.position.x += (opt.hx || 0) - hp.x; w.position.z += (opt.hz == null ? .02 : opt.hz) - hp.z; w.position.y += ty - hp.y; }
+          return { m, bn, br: !!tilt, dur: gl.animations[0].duration }; };
+        const free = mk(c.free, false), brc = mk(c.br, true); [c.free, c.br].forEach(h => h.traverse(n => { if (n.userData && n.userData.occ) n.visible = false; }));
+        const off = Math.random() * free.dur; free.m.update(off); brc.m.update(off); this.mixers.push(free, brc); return free; }); },
+    stand(parent, file, x, z, rotY) {   // a standing crew member playing the file's clip
+      return this.load(file).then(gl => { const r = this.spawn(gl), w = new THREE.Group(); w.add(r); w.position.set(x, 0, z); w.rotation.y = rotY || 0; parent.add(w);
+        const m = new THREE.AnimationMixer(r); m.clipAction(gl.animations[0]).play(); m.update(Math.random() * gl.animations[0].duration); this.mixers.push({ m, bn: null, br: false, dur: gl.animations[0].duration }); return w; }); },
+    g: 0, lean: new THREE.Quaternion(), ax: new THREE.Vector3(1, 0, 0),
+    update(dt) {   // advance the clips, then slump the seated officers under load: head and spine pitch forward above about 1.5 g; a braced, reclined officer takes a quarter of it
+      const f0 = Math.max(0, Math.min(1, (this.g - 1.5) / 3));
+      for (const e of this.mixers) { e.m.update(dt); const bn = e.bn; if (!bn || !f0) continue; const f = f0 * (e.br ? .25 : 1);
+        if (bn.head) { this.lean.setFromAxisAngle(this.ax, this.sign * .45 * f); bn.head.quaternion.multiply(this.lean); }
+        if (bn.neck) { this.lean.setFromAxisAngle(this.ax, this.sign * .25 * f); bn.neck.quaternion.multiply(this.lean); }
+        for (const b of bn.sp) { this.lean.setFromAxisAngle(this.ax, this.sign * .12 * f); b.quaternion.multiply(this.lean); } } }, sign: 1 };
   const BENCH = {}, HW = {}, SCRMESH = {};
   function station(name, phi, def, occ, deskFn) { const dir = V(Math.sin(phi), 0, -Math.cos(phi)); const g = new THREE.Group(); g.position.copy(dir.clone().multiplyScalar(3.1)); g.rotation.y = Math.atan2(-dir.x, -dir.z); S3.add(g); const slot = Slots.make('bench_' + name, () => bench(def)); g.add(slot); g.userData.crts = slot.children[0].userData.crts; deskFn && deskFn(g); BENCH[name] = g; if (occ !== null) seatPair(g, { occ }, Math.PI); return g; }
   const SCR = {}; ['contacts', 'waterfall', 'tid', 'tma', 'engage', 'payload', 'thermal', 'damage', 'comms'].forEach(n => SCR[n] = LS.make(n));
@@ -159,7 +172,7 @@
   function snap() { cur.p.copy(tgt.p); cur.a.copy(tgt.a); cur.up.copy(tgt.up); cur.f = tgt.f; }
 
   // ---------- brace: FREE -> BRACING (2.5 s, klaxon) -> SECURE; the engine's s.brace wins when it exists ----------
-  let braceLocal = 'free', braceT = 0, brVisT = 0, brVis = false;
+  let braceLocal = 'free', braceT = 0, brVisT = 0, brVis = false, gS = 0;   // gS: the felt g, smoothed, drives the camera, the vignette and the officers' slump
   function braceState() { const b = S && S.brace; if (b === undefined || b === null) return braceLocal; if (typeof b === 'string') return b.toLowerCase(); if (typeof b === 'object') return String(b.state || b.co || 'free').toLowerCase(); return b ? 'secure' : 'free'; }
   function setBrace(on) {   // the engine owns brace when it has E.brace (s.brace 'free'|'bracing'|'secure'); strap-in goes through the helm order, standing easy is instant; else the local B state
     if (S && typeof S.brace === 'string' && typeof E.brace === 'function') { try { if (on) { if (!(A && A.order('helm', 'brace', 'Brace', { on: true }))) E.brace(S, true, 'co'); } else E.brace(S, false, 'co'); } catch (e) { } return; }
@@ -199,18 +212,20 @@
     if (!frame.g || now - frame.g > 200) { frame.g = now; const ss = S.sink.h, hull = S.hull / 100, mag = S.mag ? S.mag.total / 60 : 0, vent = S.vent.on ? 1 : S.sink.h * .3; const gs = { 'sensors.g0': ss, 'sensors.g1': S.sysEff || 1, 'attack.g0': hull, 'attack.g1': mag, 'systems.g0': ss, 'systems.g1': vent }; for (const k in gs) { const f = HW[k].children[0]; if (f.userData.set) f.userData.set(gs[k]); } }
     // camera: critically damped glide to the tier, plus head sway and shake
     const k = 1 - Math.exp(-dt * 5.2); cur.p.lerp(tgt.p, k); cur.a.lerp(tgt.a, k); cur.up.lerp(tgt.up, k); cur.f = ease(cur.f, tgt.f, k);
-    const sw = (view === 'screen' ? .35 : 1) * sway, bsx = bs === 'bracing' ? .35 : 0, amp = Math.min(1.2, shakeA + bsx + (bs === 'secure' && (S.speed === 'v5' || S.speed === 'ab') ? .06 : 0));
-    camP.copy(cur.p); camA.copy(cur.a); const dist = camP.distanceTo(camA);
+    const sw = (view === 'screen' ? .35 : 1) * sway, bsx = bs === 'bracing' ? .35 : 0, amp = Math.min(1.2, shakeA + bsx + Math.max(0, Math.max(S.gNow || 0, S.gSpin || 0, S.gForce && S.t < S.gForce.until ? S.gForce.g : 0) - 2) * .06 + (bs === 'secure' && (S.speed === 'v5' || S.speed === 'ab') ? .06 : 0));
+    const gRaw = Math.max(S.gNow || 0, S.gSpin || 0, S.gForce && S.t < S.gForce.until ? S.gForce.g : 0); gS += (gRaw - gS) * (1 - Math.exp(-dt * 3)); Crew.g = gS;
+    const brF = bs === 'secure' ? .35 : bs === 'bracing' ? .7 : 1, gx = Math.max(0, gS - .6) * brF, rumble = Math.max(0, gS - 2) * .09 * brF;   // braced crew lie back and feel less of it
+    camP.copy(cur.p); camA.copy(cur.a); const dist = camP.distanceTo(camA); camP.y -= .03 * gx; camA.y -= .02 * gx * dist * .15;
     camP.x += Math.sin(t * .55) * .006 * sw + noise(t) * .028 * amp; camP.y += Math.sin(t * .43 + 1) * .005 * sw + noise(t + 9.1) * .028 * amp; camP.z += Math.sin(t * .37 + 2) * .004 * sw;
     camA.x += Math.sin(t * .31) * .004 * dist * sw + noise(t + 3.3) * .02 * dist * amp; camA.y += Math.sin(t * .27 + 1.3) * .003 * dist * sw + noise(t + 5.7) * .02 * dist * amp;
-    cam.position.copy(camP); cam.up.copy(cur.up); cam.lookAt(camA); cam.fov = cur.f + amp * 1.2; cam.updateProjectionMatrix();
+    cam.position.copy(camP); cam.up.copy(cur.up); cam.lookAt(camA); const roll = Math.max(0, Math.min(6, S.gSpin || 0)) * .012 * (S.omega < 0 ? -1 : 1) * brF; if (roll) cam.rotateZ(roll); cam.fov = cur.f + amp * 1.2 - Math.min(6, gx * 1.2); cam.updateProjectionMatrix();
     fire('frame', dt, t);
     R.render(S3, cam); requestAnimationFrame(frame); window.__ready = true; }
   addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); OUT.uniforms.asp.value = cam.aspect; });
-  window.CIC = { stats, E, P, THREE, scene: S3, cam, R, Slots, HW, BENCH, SCR, SECT, SCRN, SCRMESH, NAV, holoHits, blips, holo, annObj, annFB, annTiles, couches, VIEWS, PLATE,
+  window.CIC = { gFelt: () => gS, tscale: () => tscale, stats, E, P, THREE, scene: S3, cam, R, Slots, HW, BENCH, SCR, SECT, SCRN, SCRMESH, NAV, holoHits, blips, holo, annObj, annFB, annTiles, couches, VIEWS, PLATE,
     get S() { return S; }, get A() { return A; }, get ANN() { return ANN; }, get annOut() { return annOut; }, get view() { return view; }, get sec() { return sec; }, get scr() { return scr; }, get tier() { return tgt.t; }, get tscale() { return tscale; }, get shakeA() { return shakeA; }, get flashA() { return flashA; }, get time() { return tm; },
     go, out, snap, setBrace, braceState, begin, shake, setTime(n) { tscale = n; }, on(k, f) { hooks[k].push(f); }, fire, paintAnn, set sway(v) { sway = v; } };
-  window.CIC3D = { Crew, couches, VIEWS, go, setBrace, S: () => S, A: () => A, E, Slots, view: () => view, brace: () => braceState(), step(n, dtReal) { for (let i = 0; i < n; i++) { E.tick(S, (dtReal || .1) / P.secPerMin * tscale); A.update(S, dtReal || .1); } annOut = ANN.update({ s: S, model: A.model, E }); } };
-  Slots.load().then(() => { requestAnimationFrame(frame); try { Crew.sit(couches[1], 'abara_sit.glb'); } catch (e) { } });
+  window.CIC3D = { gFelt: () => gS, Crew, couches, VIEWS, go, setBrace, S: () => S, A: () => A, E, Slots, view: () => view, brace: () => braceState(), step(n, dtReal) { for (let i = 0; i < n; i++) { E.tick(S, (dtReal || .1) / P.secPerMin * tscale); A.update(S, dtReal || .1); } annOut = ANN.update({ s: S, model: A.model, E }); } };
+  Slots.load().then(() => { requestAnimationFrame(frame); try { Crew.sit(couches[1], 'abara_sit.glb'); Crew.sit(couches[0], 'quill_sit.glb'); Crew.stand(BENCH.systems, 'castellan_idle.glb', 0, .15, Math.PI); } catch (e) { } });
   if (SHOT) { const [v, i] = SHOT.split(':'); if (v === 'brace') { setBrace(true); } if (['sensors', 'attack', 'systems'].includes(v)) go(v, i != null ? +i : null); window.__shot = SHOT; snap(); }
 })();
