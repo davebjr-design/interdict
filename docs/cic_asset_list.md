@@ -69,3 +69,8 @@ Pipeline notes:
 - rack (preview 01a232ec-90df-767c-8968-a47eb9f2c363, refine 01a232ed-7464-7481-8145-366719b7c463, remesh 01a232ee-4b65-7136-8549-085a993bb08c) and breaker (preview 01a232ec-9c0c-747b-873c-f0677d637fb0, refine 01a232ed-77f3-778c-ab8b-f144b9d66363, remesh 01a232ee-4ed8-70c6-95e7-e0acca79f427) are live as full GLB slots. 35 credits each via text-to-3d preview, refine, remesh, then 1024 webp.
 - Interactive hardware (keypad, trackball, joystick, fire box, gauge, rotary, toggles) stays hybrid: GLB housing plus procedural moving and live parts. Not started.
 - Animation catalog has sit clips: Chair Sit Idle Male/Female (32/33), Stand to Sit (57), Sit to Stand (52/53), Walk to Sit (60). Character step is next after hardware.
+
+## Characters in the CIC (2026-12-01)
+- Meshy animations on the existing Abara rig (rig 01a1843e-cd65-73f3-bca1-95d74e3d079b), 3 credits each: Chair Sit Idle Female (action 32, task 01a232f4-e0cd-7327-8efd-b40c6153e2d1), Sit to Stand Female (52, 01a232f4-e52c-72b4-a9a1-39bc3de86dc0), Chair Sit Idle Male (33, 01a232f4-b7c8-70de-99ae-c6954eb4cec1), Stand to Sit Male (57, 01a232f4-bc64-73bf-b01e-b0cffc83ff84). Raw GLBs are 14.5 MB; resize 512 + webp gives about 1.8 MB.
+- web/cic3d/cic3d.js `Crew`: loads a rigged GLB, clones with SkeletonUtils, toon material plus a skinned ink outline (OUTS), snaps the pelvis bone onto the cushion (the clip root sits behind the seat), plays the clip. `Crew.sit(couches[i], 'abara_sit.glb')`. Currently only seat 1 is occupied and brace swaps back to the procedural officer.
+- Open: recline (Meshy sit is an upright chair pose; the couch reclines), brace variant, the other four crew, stand-to-sit and walking in.

@@ -84,6 +84,25 @@
   const couches = [];
   const BR_TILT = -.8;   // braced: the whole seat, officer and straps lie back together about the seat pivot
   function seatPair(parent, opt, rotY) { const free = Slots.make('couch_' + (opt.co ? 'co' : 'crew'), () => couch(Object.assign({ recline: opt.co ? .15 : .2, gimbal: 0, leg: .45, harness: 'open' }, opt))), br = Slots.make('couch_' + (opt.co ? 'co' : 'crew') + '_br', () => { const pv = new THREE.Group(), c = couch(Object.assign({ recline: opt.co ? .15 : .2, gimbal: 0, leg: .45, harness: 'on' }, opt)); c.position.y = -.62; pv.add(c); pv.position.y = .62; pv.rotation.x = BR_TILT; pv.userData.tilted = true; return pv; }); [free, br].forEach(c => { c.rotation.y = rotY; parent.add(c); }); br.visible = false; couches.push({ free, br }); return { free, br }; }
+  // ---------- crew: rigged Meshy officers in the couches (skinned GLB + skeleton-aware ink outline), animated by Meshy clips ----------
+  const OUTS = new THREE.ShaderMaterial({ side: THREE.BackSide, skinning: true, uniforms: OUT.uniforms, vertexShader: 'uniform float t;uniform float asp;\n#include <skinning_pars_vertex>\nvoid main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);vec2 o=(projectionMatrix*vec4(n,0.)).xy;o=normalize(o+1e-6);p.xy+=vec2(o.x/asp,o.y)*t*p.w;gl_Position=p;}', fragmentShader: OUT.fragmentShader });
+  const Crew = { mixers: [], cache: {},
+    load(file) { return this.cache[file] || (this.cache[file] = new Promise((ok, no) => Slots.loader.load('../assets/props/glb/crew/' + file, gl => ok(gl), undefined, no))); },
+    spawn(gl) {   // an independent skinned clone in the room's toon look
+      const root = THREE.SkeletonUtils.clone(gl.scene), ms = []; root.traverse(n => { if (n.isMesh) ms.push(n); });
+      ms.forEach(n => { const old = n.material; if (old && old.map) { old.map.encoding = THREE.LinearEncoding; old.map.needsUpdate = true; }
+        n.material = new THREE.MeshToonMaterial({ color: 0xffffff, map: old && old.map || null, gradientMap: grad, skinning: !!n.isSkinnedMesh });
+        n.frustumCulled = false;
+        if (n.isSkinnedMesh) { const o = new THREE.SkinnedMesh(n.geometry, OUTS); o.bind(n.skeleton, n.bindMatrix); o.frustumCulled = false; n.parent.add(o); } else n.add(new THREE.Mesh(n.geometry, OUT)); });
+      return root; },
+    sit(c, file, opt) {   // put a seated officer in the FREE variant of couch c and hide its procedural stand-in
+      opt = opt || {}; return this.load(file).then(gl => { const r = this.spawn(gl), w = new THREE.Group(); w.add(r); w.position.set(0, opt.y == null ? .3 : opt.y, opt.z == null ? -.02 : opt.z);
+        c.free.traverse(n => { if (n.userData && n.userData.occ) n.visible = false; }); c.free.add(w);
+        const m = new THREE.AnimationMixer(r), a = m.clipAction(gl.animations[0]); a.play(); m.update(1.0);
+        let hips = null; r.traverse(n => { if (!hips && n.isBone && /hips|pelvis/i.test(n.name)) hips = n; });   // snap the pelvis onto the cushion: the clip's root sits behind the seat
+        if (hips) { c.free.updateMatrixWorld(true); const hp = new THREE.Vector3(); hips.getWorldPosition(hp); c.free.worldToLocal(hp); w.position.x += (opt.hx || 0) - hp.x; w.position.z += (opt.hz == null ? .02 : opt.hz) - hp.z; w.position.y += (opt.hy == null ? .86 : opt.hy) - hp.y; }
+        m.update(Math.random() * gl.animations[0].duration); this.mixers.push(m); return w; }); },
+    update(dt) { for (const m of this.mixers) m.update(dt); } };
   const BENCH = {}, HW = {}, SCRMESH = {};
   function station(name, phi, def, occ, deskFn) { const dir = V(Math.sin(phi), 0, -Math.cos(phi)); const g = new THREE.Group(); g.position.copy(dir.clone().multiplyScalar(3.1)); g.rotation.y = Math.atan2(-dir.x, -dir.z); S3.add(g); const slot = Slots.make('bench_' + name, () => bench(def)); g.add(slot); g.userData.crts = slot.children[0].userData.crts; deskFn && deskFn(g); BENCH[name] = g; if (occ !== null) seatPair(g, { occ }, Math.PI); return g; }
   const SCR = {}; ['contacts', 'waterfall', 'tid', 'tma', 'engage', 'payload', 'thermal', 'damage', 'comms'].forEach(n => SCR[n] = LS.make(n));
@@ -154,7 +173,7 @@
   const ease = (a, b, k) => a + (b - a) * k;
   function paintScreens(now) { const vs = view === 'room' ? null : sec;
     for (const n in SCR) { const isSec = vs && SECT[vs].indexOf(n) >= 0, period = isSec ? 110 : 450; if (now - (secPaint[n] || 0) < period) continue; secPaint[n] = now; SCR[n].paint(now); stats.paints++; } }
-  function frame(now) { const dt = Math.min(.25, (now - last) / 1000); last = now; const t = now / 1000; tm = t; stats.frames++; stats.ema += ((now - (stats.prev || now)) / 1000 - stats.ema) * .1; stats.prev = now;
+  function frame(now) { const dt = Math.min(.25, (now - last) / 1000); last = now; Crew.update(dt); const t = now / 1000; tm = t; stats.frames++; stats.ema += ((now - (stats.prev || now)) / 1000 - stats.ema) * .1; stats.prev = now;
     if (!FIXSCALE && now - govT > 2500) { govT = now; if (stats.ema > .05 && rscale > .5) { rscale = Math.max(.5, rscale * .75); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * rscale); R.setSize(innerWidth, innerHeight); } else if (stats.ema < .02 && rscale < 1) { rscale = Math.min(1, rscale / .85); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * rscale); R.setSize(innerWidth, innerHeight); } }
     const run = !S.over && !S.hold; if (run) E.tick(S, dt / P.secPerMin * tscale); const evs = A.update(S, S.over || S.hold ? 0 : dt * tscale); if (evs.length) fire('events', evs); annOut = ANN.update({ s: S, model: A.model, E }); LS.ctx.annOut = annOut;
     // brace
@@ -191,7 +210,7 @@
   window.CIC = { stats, E, P, THREE, scene: S3, cam, R, Slots, HW, BENCH, SCR, SECT, SCRN, SCRMESH, NAV, holoHits, blips, holo, annObj, annFB, annTiles, couches, VIEWS, PLATE,
     get S() { return S; }, get A() { return A; }, get ANN() { return ANN; }, get annOut() { return annOut; }, get view() { return view; }, get sec() { return sec; }, get scr() { return scr; }, get tier() { return tgt.t; }, get tscale() { return tscale; }, get shakeA() { return shakeA; }, get flashA() { return flashA; }, get time() { return tm; },
     go, out, snap, setBrace, braceState, begin, shake, setTime(n) { tscale = n; }, on(k, f) { hooks[k].push(f); }, fire, paintAnn, set sway(v) { sway = v; } };
-  window.CIC3D = { go, setBrace, S: () => S, A: () => A, E, Slots, view: () => view, brace: () => braceState(), step(n, dtReal) { for (let i = 0; i < n; i++) { E.tick(S, (dtReal || .1) / P.secPerMin * tscale); A.update(S, dtReal || .1); } annOut = ANN.update({ s: S, model: A.model, E }); } };
-  Slots.load().then(() => { requestAnimationFrame(frame); });
+  window.CIC3D = { Crew, couches, VIEWS, go, setBrace, S: () => S, A: () => A, E, Slots, view: () => view, brace: () => braceState(), step(n, dtReal) { for (let i = 0; i < n; i++) { E.tick(S, (dtReal || .1) / P.secPerMin * tscale); A.update(S, dtReal || .1); } annOut = ANN.update({ s: S, model: A.model, E }); } };
+  Slots.load().then(() => { requestAnimationFrame(frame); try { Crew.sit(couches[1], 'abara_sit.glb'); } catch (e) { } });
   if (SHOT) { const [v, i] = SHOT.split(':'); if (v === 'brace') { setBrace(true); } if (['sensors', 'attack', 'systems'].includes(v)) go(v, i != null ? +i : null); window.__shot = SHOT; snap(); }
 })();
