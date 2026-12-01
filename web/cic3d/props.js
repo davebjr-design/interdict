@@ -33,16 +33,17 @@ function couch(o){
  M(RB(.48,.1,.44,.035),K.olive,leg,0,-.26,0);for(const s of[-1,1])M(CYL(.014,.014,.34,10),K.grey,leg,s*.18,-.2,-.1);
  const fp=M(RB(.46,.035,.22,.012),K.steel,leg,0,-.52,.08);fp.rotation.x=.9;
  seat.updateMatrixWorld(true);g.updateMatrixWorld(true);
- if(o.harness){const bk=back,toS=v=>seat.worldToLocal(bk.localToWorld(v.clone()));const V=(x,y,z)=>new THREE.Vector3(x,y,z);const buck=V(0,.14,.02);
+ const mark=(fn,flag)=>{const pre=new Set();g.traverse(n=>pre.add(n));fn();g.traverse(n=>{if(!pre.has(n))n.userData[flag]=true})};
+ if(o.harness)mark(()=>{const bk=back,toS=v=>seat.worldToLocal(bk.localToWorld(v.clone()));const V=(x,y,z)=>new THREE.Vector3(x,y,z);const buck=V(0,.14,.02);
   if(o.harness==='on'){for(const s of[-1,1]){strap(seat,toS(V(s*.15,.86,.08)),buck,.05);strap(seat,V(s*.3,.14,-.22),buck,.05);}strap(seat,buck,V(0,.14,.3),.05);
    const b=M(CYL(.045,.045,.03,20),K.brass,seat,0,.15,.02);const r=M(new THREE.TorusGeometry(.045,.01,6,20),K.dark,b);r.rotation.x=Math.PI/2;}
-  else{for(const s of[-1,1]){strap(seat,toS(V(s*.15,.86,.08)),toS(V(s*.3,.42,.1)),.05);strap(seat,V(s*.3,.14,-.22),V(s*.46,-.14,-.15),.05);M(RB(.05,.04,.03,.01,1),K.brass,seat,s*.46,-.15,-.15);}}}
+  else{for(const s of[-1,1]){strap(seat,toS(V(s*.15,.86,.08)),toS(V(s*.3,.42,.1)),.05);strap(seat,V(s*.3,.14,-.22),V(s*.46,-.14,-.15),.05);M(RB(.05,.04,.03,.01,1),K.brass,seat,s*.46,-.15,-.15);}}},'keep');
 
- if(o.occ){const skin=0xc79a78,suit=o.occ;const V=(x,y,z)=>new THREE.Vector3(x,y,z);const toSe=v=>seat.worldToLocal(back.localToWorld(v.clone()));
+ if(o.occ)mark(()=>{const skin=0xc79a78,suit=o.occ;const V=(x,y,z)=>new THREE.Vector3(x,y,z);const toSe=v=>seat.worldToLocal(back.localToWorld(v.clone()));
   M(RB(.42,.52,.22,.07),suit,back,0,.40,.18);M(RB(.46,.14,.24,.06),suit,back,0,.68,.17);M(new THREE.SphereGeometry(.115,20,16),skin,back,0,.85,.19);
   const hr=M(new THREE.SphereGeometry(.12,16,12,0,6.3,0,1.5),0x3a2a20,back,0,.87,.18);
   for(const s of[-1,1]){limbC(seat,toSe(V(s*.25,.62,.17)),V(s*.36,.36,.0),.045,suit);limbC(seat,V(s*.36,.36,.0),V(s*.37,.36,.2),.04,suit);
-   limbC(seat,V(s*.12,.17,-.08),V(s*.12,.2,.34),.075,suit);limbC(leg,V(s*.12,-.02,.04),V(s*.12,-.42,.06),.06,suit);M(RB(.1,.07,.2,.03),K.black,leg,s*.12,-.47,.12);}}
+   limbC(seat,V(s*.12,.17,-.08),V(s*.12,.2,.34),.075,suit);limbC(leg,V(s*.12,-.02,.04),V(s*.12,-.42,.06),.06,suit);M(RB(.1,.07,.2,.03),K.black,leg,s*.12,-.47,.12);}},'occ');
  return g}
 
 function rail(){const g=new THREE.Group();const bar=M(CYL(.028,.028,.7,16),K.brass,g,0,0,.13);for(const s of[-1,1]){const st=M(CYL(.028,.028,.13,16),K.brass,g,0,s*.35,.065);st.rotation.x=Math.PI/2;M(CYL(.07,.07,.025,24),K.steel,g,0,s*.35,0).rotation.x=Math.PI/2;for(let k=0;k<4;k++){const a=k*Math.PI/2;M(CYL(.01,.01,.03,8),K.grey,g,Math.cos(a)*.052,s*.35+Math.sin(a)*.052,.012).rotation.x=Math.PI/2;}}return g}

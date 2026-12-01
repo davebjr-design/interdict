@@ -8,13 +8,13 @@ function labelTex(w, h, draw) { const c = document.createElement('canvas'); c.wi
 // a flat engraved plate lying on the bench top, facing up
 function plate3(w, d, texObj, parent, x, y, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: texObj.t, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); parent.add(m); return m; }
 
-function crt(w, h, tex) { const g = new THREE.Group(); M(RB(w * .86, h * .86, .34, .05), K.steel, g, 0, 0, -.2); M(RB(w * .6, h * .6, .2, .04), K.olive, g, 0, 0, -.42);
-  for (const s of [-1, 1]) { M(RB(.07, .07, .2, .03), K.brass, g, s * (w * .28), -h * .12, -.6); }
-  const ft = .075; M(RB(w, ft, .1, .02), K.olive, g, 0, h / 2 - ft / 2, 0); M(RB(w, ft, .1, .02), K.olive, g, 0, -h / 2 + ft / 2, 0); M(RB(ft, h, .1, .02), K.olive, g, -w / 2 + ft / 2, 0, 0); M(RB(ft * 1.9, h, .1, .02), K.olive, g, w / 2 - ft * .95, 0, 0);
-  M(RB(w + .02, .02, .105, .008, 1), K.brass, g, 0, h / 2, 0); M(RB(w + .02, .02, .105, .008, 1), K.brass, g, 0, -h / 2, 0);
+function crt(w, h, tex) { const g = new THREE.Group(), hz = new THREE.Group(); M(RB(w * .86, h * .86, .34, .05), K.steel, hz, 0, 0, -.2); M(RB(w * .6, h * .6, .2, .04), K.olive, hz, 0, 0, -.42);
+  for (const s of [-1, 1]) { M(RB(.07, .07, .2, .03), K.brass, hz, s * (w * .28), -h * .12, -.6); }
+  const ft = .075; M(RB(w, ft, .1, .02), K.olive, hz, 0, h / 2 - ft / 2, 0); M(RB(w, ft, .1, .02), K.olive, hz, 0, -h / 2 + ft / 2, 0); M(RB(ft, h, .1, .02), K.olive, hz, -w / 2 + ft / 2, 0, 0); M(RB(ft * 1.9, h, .1, .02), K.olive, hz, w / 2 - ft * .95, 0, 0);
+  M(RB(w + .02, .02, .105, .008, 1), K.brass, hz, 0, h / 2, 0); M(RB(w + .02, .02, .105, .008, 1), K.brass, hz, 0, -h / 2, 0);
   const sc = new THREE.Mesh(new THREE.PlaneGeometry(w - ft * 3.1, h - ft * 2), new THREE.MeshBasicMaterial({ map: tex })); sc.position.set(-ft * .45, 0, .034); sc.userData.screenPlane = true; g.add(sc); g.userData.screen = sc;
-  for (let i = 0; i < 4; i++) M(RB(.03, .04, .02, .008, 1), i < 2 ? K.orange : K.brass, g, w / 2 - ft * .95, h * .25 - i * .075, .055);
-  M(CYL(.025, .025, .03, 10), K.brass, g, w / 2 - ft * .95, -h * .3, .06).rotation.x = Math.PI / 2; return g; }
+  for (let i = 0; i < 4; i++) M(RB(.03, .04, .02, .008, 1), i < 2 ? K.orange : K.brass, hz, w / 2 - ft * .95, h * .25 - i * .075, .055);
+  M(CYL(.025, .025, .03, 10), K.brass, hz, w / 2 - ft * .95, -h * .3, .06).rotation.x = Math.PI / 2; g.add(typeof Slots !== 'undefined' ? Slots.make('crt_body', () => hz) : hz); return g; }
 
 // live dial: g.userData.set(v 0..1)
 function gaugeFace(label, warn) { return (x, v) => { x.fillStyle = '#161c1e'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#d8c27a'; x.lineWidth = 2; for (let i = 0; i <= 10; i++) { const a = Math.PI * (.8 + 1.4 * i / 10); x.beginPath(); x.moveTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); x.lineTo(64 + Math.cos(a) * (i % 5 ? 58 : 62), 64 + Math.sin(a) * (i % 5 ? 58 : 62)); x.stroke(); }

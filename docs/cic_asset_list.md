@@ -2,7 +2,7 @@
 
 Slots come from `docs/cic3d_build_plan.md` (`Slots.make(key, fallback)`; drop `assets/props/glb/<key>.glb` and list it in `manifest.json`). Style target: worn 1980s-90s military CIC, matte olive and grey metal, amber/green/cyan screen glow, taped labels, scuffs, cable runs. Real-scale, low-poly-friendly (game-ready, under about 20k tris per prop), PBR textured.
 
-Status: Meshy sign-in pending Dave's device approval. Nothing generated yet. Check the balance with `meshy` before spending; Dave approved up to 200 more credits for the 3D buildout.
+Status (2026-12-01): Meshy signed in, balance 3,415 at start. **Done and live in the CIC: couches and CRT housings** (70 credits). Everything else still procedural. See "Tier 1 run" at the bottom.
 
 ## Tier 1: biggest immersion per credit (generate first)
 | Slot | Prompt seed | Why |
@@ -43,3 +43,24 @@ keypad (B3), trackball (B4), joystick (B5), fire_box (B6, guarded hot switch wit
 - Live-number lines ("peaks at 3.2 g") either get quantised number clips stitched together, or go to a streaming TTS service at runtime; stitched clips are cheaper and offline-safe.
 - One distinct voice per officer; keep radio-filter post-processing in the audio chain so the clips match and compress well.
 - Service choice is open: evaluate for latency, per-character cost, licensing for shipped games, and voice-cloning terms before committing.
+
+
+## Tier 1 run (2026-12-01)
+Live in the scene (`assets/props/glb/manifest.json`, wired by `Slots`):
+| Slot | Source | Meshy tasks | Credits |
+|---|---|---|---|
+| couch_crew, couch_co (+ _br brace variants) | multi-image-to-3d from the four A1 reference views, textured (2k, no PBR), then remesh 15k | 01a232da-7fed-7288-8822-f63df99ea11b, remesh 01a232dc-ae7e-7625-bc40-fd79459614b0 | 35 |
+| crt_body (nine CRTs on the benches) | text-to-3d preview, refine (2k, no PBR), remesh 8k | preview 01a232da-a6e1-7767-9c78-5080826b718f, refine 01a232dc-b1cf-7436-8750-97957aa4ece0, remesh 01a232de-9cd7-76e8-9e9d-c90f81c4b7cf | 35 |
+
+Not generated, on purpose:
+- **Harness**: stays procedural. It is part of the brace pose and tilts with the seat; a static GLB strap set would not follow.
+- **Bench bodies**: stay procedural. They are crescent desks that the live hardware (keypads, gauges, rotaries) and the three CRT mounts are positioned against; a freeform bench would put controls in the air.
+- **Annunciator frame**: low value for the effort (it carries the live lamp texture and lamp meshes); later.
+
+Pipeline notes:
+- Style: the A1 reference sheet (hand-inked cartoon, olive, brass, steel-teal) is the style bible. Image-to-3D from a clean reference gave the couch exactly; text-to-3D with a style-first prompt ("Chunky hand-painted stylized game prop ...", palette named, positive wording) gave a CRT that matches. For future props, generate a reference in this style first, then image-to-3D.
+- Look in engine: `Slots.toon()` turns every loaded GLB into toon-shaded materials (painted map, linear encoding) plus the same inverted-hull outline as the procedural props. That is what makes Meshy output sit next to hand-built geometry.
+- Size: Meshy refine output was 317k triangles and 19 MB. Remesh to 8-15k in Meshy (5 credits), then `gltf-transform resize --width 1024 --height 1024` and `webp` (the bundled GLTFLoader reads WebP). Final: couch 1.0 MB, CRT 0.6 MB. Raw and task files live in `design/assets/cic_props/` (git-ignored: signed URLs).
+- Slot fixes made on the way: the manifest loaded after the scene was built, so swaps never ran (now `Slots.apply()` after load); fit boxes are measured in the slot's own space (rotated benches skewed them); the seated officer and harness straps are tagged `occ`/`keep` and survive a swap; loaded models are cached and cloned.
+- CRT mode: manifest `mode: "crt"` with `k` (scale) and `screen` (centre of the GLB's own glass and its width, in GLB units) puts the glass behind the live screen plane at the group origin.
+- Brace: the braced seat is now a rigid tilt (-0.8 rad about the seat pivot) of seat, officer and straps together, for both the procedural and the GLB couch.

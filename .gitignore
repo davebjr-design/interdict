@@ -6,3 +6,6 @@ design/assets/captain_v1_rig/
 design/assets/rooms/*_src.png
 design/assets/rooms/*_v2[a-f].png
 design/assets/rooms/*_v3[a-f].png
+
+# Meshy CIC prop workspace (task files hold signed URLs; big GLBs)
+design/assets/cic_props/

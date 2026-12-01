@@ -14,12 +14,31 @@
   // ---------- asset slot registry: procedural fallback now, Meshy GLB later (assets/props/glb/manifest.json) ----------
   const Slots = { manifest: {}, loader: typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null, used: {},
     make(key, fallback) { const g = new THREE.Group(); g.name = 'slot:' + key; g.userData.slot = key; const f = fallback(); g.add(f); (this.used[key] = this.used[key] || []).push(g); if (this.manifest[key]) this.swap(g, key, f); return g; },
-    swap(g, key, f) { if (!this.loader) return; const m = this.manifest[key], box = new THREE.Box3().setFromObject(f), sz = box.getSize(new THREE.Vector3());
-      this.loader.load('../assets/props/glb/' + (m.file || key + '.glb'), gl => { const o = gl.scene, b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); const k = (m.scale || 1) * (sz.y > 0 && s.y > 0 ? sz.y / s.y : 1); o.scale.setScalar(k); const c = new THREE.Box3().setFromObject(o);
-        o.position.y += box.min.y - c.min.y + (m.y || 0); o.position.x += (box.min.x + sz.x / 2) - (c.min.x + (c.max.x - c.min.x) / 2); o.position.z += (box.min.z + sz.z / 2) - (c.min.z + (c.max.z - c.min.z) / 2); if (m.rot) o.rotation.y = m.rot;
+    localBox(obj, root) {   // bounding box of obj's visible meshes, in root's local space (so a rotated parent does not skew it)
+      root.updateWorldMatrix(true, false); obj.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), b = new THREE.Box3(), v = new THREE.Vector3(), m4 = new THREE.Matrix4();
+      obj.traverse(n => { if (!n.isMesh || !n.geometry || (n.material && n.material.visible === false)) return; if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); const bb = n.geometry.boundingBox; m4.multiplyMatrices(inv, n.matrixWorld);
+        for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m4); b.expandByPoint(v); } }); return b; },
+    toon(o) {   // a loaded GLB gets the room's own look: cel-shaded with the painted map, plus the inked outline pass every procedural prop has
+      const ms = []; o.traverse(n => { if (n.isMesh) ms.push(n); }); ms.forEach(n => { const old = n.material; if (old && old.map) { old.map.encoding = THREE.LinearEncoding; old.map.needsUpdate = true; } const mat = new THREE.MeshToonMaterial({ color: 0xffffff, map: old && old.map || null, gradientMap: grad, side: old && old.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide }); n.material = mat; n.add(new THREE.Mesh(n.geometry, OUT)); }); },
+    cache: {}, fetch(file) { return this.cache[file] || (this.cache[file] = new Promise((ok, no) => this.loader.load('../assets/props/glb/' + file, gl => { this.toon(gl.scene); ok(gl.scene); }, undefined, no))); },
+    swap(g, key, f) { if (!this.loader) return; g.userData.pending = true; const m = this.manifest[key];
+      this.fetch(m.file || key + '.glb').then(base => {
+        const o = base.clone(true); g.updateWorldMatrix(true, true);
+        const keep = []; f.traverse(n => { if (n.isMesh && (n.userData.occ || n.userData.keep)) keep.push(n); });   // the seated officer and the harness straps stay procedural: they are posed, the furniture is not
+        const rx = f.userData.tilted ? f.rotation.x : 0; if (f.userData.tilted) { f.rotation.x = 0; f.updateWorldMatrix(true, true); } const box = this.localBox(f, g), sz = box.getSize(new THREE.Vector3()), s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); if (f.userData.tilted) { f.rotation.x = rx; f.updateWorldMatrix(true, true); }
+        if (m.mode === 'crt') {   // housing sized so the GLB's own screen opening sits behind the live screen plane at the group origin
+          const k = m.k, sc = m.screen; o.scale.setScalar(k); o.position.set(-sc.cx * k, -sc.cy * k, -sc.cz * k);
+          const plane = g.parent && g.parent.children.find(c => c.userData && c.userData.screenPlane); if (plane) { plane.position.set(0, 0, m.planeZ == null ? .012 : m.planeZ); }
+        } else {
+          const kk = (m.scale || 1) * (sz.y > 0 && s.y > 0 ? sz.y / s.y : 1); o.scale.setScalar(kk); g.add(o); const cb = this.localBox(o, g);
+          o.position.set((box.min.x + sz.x / 2) - (cb.min.x + cb.max.x) / 2 + (m.x || 0), box.min.y - cb.min.y + (m.y || 0), (box.min.z + sz.z / 2) - (cb.min.z + cb.max.z) / 2 + (m.z || 0)); if (m.rot) o.rotation.y = m.rot;
+        }
+        if (m.tilt) { const pv = new THREE.Group(); pv.position.set(0, m.pivotY == null ? .62 : m.pivotY, 0); o.position.y -= pv.position.y; pv.add(o); pv.rotation.x = m.tilt; g.add(pv); } else if (!o.parent) g.add(o);
+        keep.forEach(n => g.attach(n));
         [...f.children].forEach(ch => { if (ch.userData && ch.userData.part && !ch.userData.moves) g.add(ch); });   // keep the invisible hit boxes of static parts (hotspots survive the swap)
-        g.remove(f); g.add(o); g.userData.glb = true; }, undefined, () => { }); },
-    load() { return fetch('../assets/props/glb/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { this.manifest = m || {}; }).catch(() => { }); } };
+        g.remove(f); g.userData.glb = true; g.userData.pending = false; }).catch(() => { g.userData.pending = false; }); },
+    apply() { for (const key in this.used) if (this.manifest[key]) for (const g of this.used[key]) if (!g.userData.glb && !g.userData.pending) this.swap(g, key, g.children[0]); },
+    load() { return fetch('../assets/props/glb/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { this.manifest = m || {}; this.apply(); }).catch(() => { }); } };
   window.Slots = Slots;
 
   // ---------- live hunt + crew ----------
@@ -63,7 +82,8 @@
 
   // ---------- couches: a FREE and a BRACE variant per seat, swapped by the brace state ----------
   const couches = [];
-  function seatPair(parent, opt, rotY) { const free = Slots.make('couch_' + (opt.co ? 'co' : 'crew'), () => couch(Object.assign({ recline: opt.co ? .15 : .2, gimbal: 0, leg: .45, harness: 'open' }, opt))), br = couch(Object.assign({ recline: 1.05, gimbal: .5, leg: 1.15, harness: 'on' }, opt)); [free, br].forEach(c => { c.rotation.y = rotY; parent.add(c); }); br.visible = false; couches.push({ free, br }); return { free, br }; }
+  const BR_TILT = -.8;   // braced: the whole seat, officer and straps lie back together about the seat pivot
+  function seatPair(parent, opt, rotY) { const free = Slots.make('couch_' + (opt.co ? 'co' : 'crew'), () => couch(Object.assign({ recline: opt.co ? .15 : .2, gimbal: 0, leg: .45, harness: 'open' }, opt))), br = Slots.make('couch_' + (opt.co ? 'co' : 'crew') + '_br', () => { const pv = new THREE.Group(), c = couch(Object.assign({ recline: opt.co ? .15 : .2, gimbal: 0, leg: .45, harness: 'on' }, opt)); c.position.y = -.62; pv.add(c); pv.position.y = .62; pv.rotation.x = BR_TILT; pv.userData.tilted = true; return pv; }); [free, br].forEach(c => { c.rotation.y = rotY; parent.add(c); }); br.visible = false; couches.push({ free, br }); return { free, br }; }
   const BENCH = {}, HW = {}, SCRMESH = {};
   function station(name, phi, def, occ, deskFn) { const dir = V(Math.sin(phi), 0, -Math.cos(phi)); const g = new THREE.Group(); g.position.copy(dir.clone().multiplyScalar(3.1)); g.rotation.y = Math.atan2(-dir.x, -dir.z); S3.add(g); const slot = Slots.make('bench_' + name, () => bench(def)); g.add(slot); g.userData.crts = slot.children[0].userData.crts; deskFn && deskFn(g); BENCH[name] = g; if (occ !== null) seatPair(g, { occ }, Math.PI); return g; }
   const SCR = {}; ['contacts', 'waterfall', 'tid', 'tma', 'engage', 'payload', 'thermal', 'damage', 'comms'].forEach(n => SCR[n] = LS.make(n));
