@@ -64,3 +64,8 @@ Pipeline notes:
 - Slot fixes made on the way: the manifest loaded after the scene was built, so swaps never ran (now `Slots.apply()` after load); fit boxes are measured in the slot's own space (rotated benches skewed them); the seated officer and harness straps are tagged `occ`/`keep` and survive a swap; loaded models are cached and cloned.
 - CRT mode: manifest `mode: "crt"` with `k` (scale) and `screen` (centre of the GLB's own glass and its width, in GLB units) puts the glass behind the live screen plane at the group origin.
 - Brace: the braced seat is now a rigid tilt (-0.8 rad about the seat pivot) of seat, officer and straps together, for both the procedural and the GLB couch.
+
+## Tier 2 run (2026-12-01): static props
+- rack (preview 01a232ec-90df-767c-8968-a47eb9f2c363, refine 01a232ed-7464-7481-8145-366719b7c463, remesh 01a232ee-4b65-7136-8549-085a993bb08c) and breaker (preview 01a232ec-9c0c-747b-873c-f0677d637fb0, refine 01a232ed-77f3-778c-ab8b-f144b9d66363, remesh 01a232ee-4ed8-70c6-95e7-e0acca79f427) are live as full GLB slots. 35 credits each via text-to-3d preview, refine, remesh, then 1024 webp.
+- Interactive hardware (keypad, trackball, joystick, fire box, gauge, rotary, toggles) stays hybrid: GLB housing plus procedural moving and live parts. Not started.
+- Animation catalog has sit clips: Chair Sit Idle Male/Female (32/33), Stand to Sit (57), Sit to Stand (52/53), Walk to Sit (60). Character step is next after hardware.

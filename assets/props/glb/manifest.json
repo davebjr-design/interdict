@@ -1,7 +1,33 @@
 {
-  "couch_crew":    { "file": "couch_crew.glb" },
-  "couch_co":      { "file": "couch_crew.glb" },
-  "couch_crew_br": { "file": "couch_crew.glb", "tilt": -0.8 },
-  "couch_co_br":   { "file": "couch_crew.glb", "tilt": -0.8 },
-  "crt_body":      { "file": "crt_body.glb", "mode": "crt", "k": 0.58, "screen": { "cx": -0.04, "cy": 0.17, "cz": 0.585, "w": 1.15 } }
+ "couch_crew": {
+  "file": "couch_crew.glb"
+ },
+ "couch_co": {
+  "file": "couch_crew.glb"
+ },
+ "couch_crew_br": {
+  "file": "couch_crew.glb",
+  "tilt": -0.8
+ },
+ "couch_co_br": {
+  "file": "couch_crew.glb",
+  "tilt": -0.8
+ },
+ "crt_body": {
+  "file": "crt_body.glb",
+  "mode": "crt",
+  "k": 0.58,
+  "screen": {
+   "cx": -0.04,
+   "cy": 0.17,
+   "cz": 0.585,
+   "w": 1.15
+  }
+ },
+ "rack": {
+  "file": "rack.glb"
+ },
+ "breaker": {
+  "file": "breaker.glb"
+ }
 }
