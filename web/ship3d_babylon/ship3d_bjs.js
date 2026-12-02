@@ -13,7 +13,7 @@
   R.push({ id: 'D2', name: 'Engineering lower', bay: 'D', xf: 101, r: 5, h: 5.6, kind: 'reactor2' });
   R.forEach(r => { r.y = yOf(r.xf); });
   const INK = !!window.CIC_INKED;   // cic.html: the CIC alone, in the inked illustrated style (claude/art-pipeline-cic-stations.md)
-  if (INK) { const a1 = R.find(q => q.id === 'A1'); a1.r = 5.6; a1.h = 3.2; }   // Dave 2026-12-02: a little roomier (spec cell 10 m across, 2.9 m clear)
+  if (INK) { const a1 = R.find(q => q.id === 'A1'), CL = window.CIC_LAYOUT; a1.r = CL ? CL.room.R : 5.6; a1.h = CL ? CL.room.rim : 3.0; }   // Dave 2026-12-02: a little roomier (spec 9.6 m); rim 3.0 m under the dome (hull spec). Source: hunt/cic_layout.js
 
   const cv = document.getElementById('c'), QP = new URLSearchParams(location.search), QUAL = QP.get('q') || 'auto', eng = new B.Engine(cv, QUAL !== 'low', { preserveDrawingBuffer: !!navigator.webdriver, powerPreference: 'high-performance' }), sc = new B.Scene(eng);   // MSAA off on low; the drawing buffer is only kept for automated screenshots
   sc.useRightHandedSystem = true; sc.clearColor = new B.Color4(.047, .09, .094, 1);
@@ -81,7 +81,7 @@
   }
   const LOCK_LEN = 4.2, LK = window.AIRLOCK ? AIRLOCK.create() : null; let LKV = null;   // spec: 2.8 m round chamber, 4.2 m long, lying radially from the junction wall through the annulus to the dorsal collar (x about 31)
   // ---- collision: solid props register a room-local box (y relative to the room floor); the player is a .32 m disc. Used by keyboard walking, click-to-walk (A* path planner) and spawn.
-  const SOLID = new Set(['ink_nav', 'ink_tactical', 'ink_science', 'ink_seat', 'ink_coffee', 'console', 'couch', 'messtable', 'reactor', 'pumptower', 'bunk', 'tubebase', 'galley_range', 'galley_fridge', 'suit_locker', 'captain_bunk', 'captain_desk', 'med_cot', 'head_unit', 'shower_pod', 'washer', 'command_chair', 'dc_locker', 'supply_crate', 'warhead']);
+  const SOLID = new Set(['ink_seat', 'console', 'couch', 'messtable', 'reactor', 'pumptower', 'bunk', 'tubebase', 'galley_range', 'galley_fridge', 'suit_locker', 'captain_bunk', 'captain_desk', 'med_cot', 'head_unit', 'shower_pod', 'washer', 'command_chair', 'dc_locker', 'supply_crate', 'warhead']);
   const SOLIDN = /^(ctframe|pellbase|dais_none|table|hub|lockbench|partition|pump|tank|tube|gallery|tower|net|board|crate|post)$/, PR = .32;
   function addObs(node, hint, isMesh) {
     let n = hint; while (n && !(n.metadata && n.metadata.room)) n = n.parent; if (!n) return; let mn, mx;
@@ -248,11 +248,11 @@
   function cicDress(g, r, h) {
     const BP = g.metadata.brace = [];   // brace points: { x, z, y, type, seat? } in room-local metres
     // ceiling collar: 24 panels between the console ring and the wall, each tied to its wall segment so it fades with it; a lamp strip in each
-    for (let i = 0; i < 24; i++) { const a = (i + .5) * 2 * Math.PI / 24, rr = r - .75, pn = box('ceil', 1.15, .08, 1.5, ceilM, g, Math.cos(a) * rr, h - .05, Math.sin(a) * rr); pn.rotation.y = -a + Math.PI / 2; pn.isPickable = false;
+    if (!INK) for (let i = 0; i < 24; i++) { const a = (i + .5) * 2 * Math.PI / 24, rr = r - .75, pn = box('ceil', 1.15, .08, 1.5, ceilM, g, Math.cos(a) * rr, h - .05, Math.sin(a) * rr); pn.rotation.y = -a + Math.PI / 2; pn.isPickable = false;
       const ln = box('ceillamp', .7, .03, .12, lampM, g, Math.cos(a) * (rr - .1), h - .1, Math.sin(a) * (rr - .1)); ln.rotation.y = -a + Math.PI / 2; ln.isPickable = false; (g.metadata.ceil = g.metadata.ceil || []).push(pn, ln); }
     life.glow.push({ m: lampM, lo: .7, hi: 1.0, sp: .3 });
     // pipe and cable runs high on the wall
-    for (const [yy, d, c] of [[h - .28, .07, '#7f95a1'], [h - .16, .05, '#a8321f'], [h - .4, .045, '#c9a24a']]) { const t = B.MeshBuilder.CreateTorus('pipe', { diameter: (r - .12) * 2, thickness: d, tessellation: 72 }, sc); t.material = pbr(c, { metal: .6, rough: .4 }); t.parent = g; t.position.y = yy; t.isPickable = false; }
+    if (!INK) for (const [yy, d, c] of [[h - .28, .07, '#7f95a1'], [h - .16, .05, '#a8321f'], [h - .4, .045, '#c9a24a']]) { const t = B.MeshBuilder.CreateTorus('pipe', { diameter: (r - .12) * 2, thickness: d, tessellation: 72 }, sc); t.material = pbr(c, { metal: .6, rough: .4 }); t.parent = g; t.position.y = yy; t.isPickable = false; }
     // command dais under the chair: a low round step with a compass inlay and a lit edge
     { const dm = pbr('#ffffff', { metal: .35, rough: .6 }); dm.albedoTexture = ptex('daisTex', 256, 256, (q, w, hh) => { q.fillStyle = '#2b3f49'; q.fillRect(0, 0, w, hh); speckle(q, w, hh, 2000, .1); q.strokeStyle = '#c9a24a'; q.lineWidth = 3; q.beginPath(); q.arc(128, 128, 112, 0, 7); q.stroke(); q.beginPath(); q.arc(128, 128, 70, 0, 7); q.stroke(); for (let d = 0; d < 360; d += 30) { const an = d * Math.PI / 180; q.beginPath(); q.moveTo(128 + Math.cos(an) * 70, 128 + Math.sin(an) * 70); q.lineTo(128 + Math.cos(an) * 112, 128 + Math.sin(an) * 112); q.stroke(); } q.fillStyle = '#c9a24a'; q.beginPath(); q.moveTo(128, 8); q.lineTo(138, 40); q.lineTo(118, 40); q.closePath(); q.fill(); }, 1, 1);
       const dais = cyl('dais', 3.0, .14, dm, g, 0, .07, INK ? -.55 : -.9); dais.isPickable = false; const edge = B.MeshBuilder.CreateTorus('daisedge', { diameter: 3.0, thickness: .04, tessellation: 64 }, sc); edge.material = pbr('#101010', { emit: '#e0a020', ei: .9 }); edge.parent = g; edge.position.set(0, .14, INK ? -.55 : -.9); edge.isPickable = false; }
@@ -273,7 +273,7 @@
     if (!INK) for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, sx = Math.sin(a) * 3.15, sz = -Math.cos(a) * 3.15; belt(sx, .62, sz, -a + Math.PI, 'station' + i); }
     belt(0, .62, (INK ? -.55 : -.9) + .25, 0, 'command');
     if (!INK) for (let i = 0; i < 10; i++) { const a = -1.5 + i * .33 - (i > 4 ? 0 : 0), hx = Math.sin(a) * (r - .25), hz = -Math.cos(a) * (r - .25); const bar = box('handhold', .05, .55, .05, pbr('#e8c23a', { metal: .4, rough: .5 }), g, hx, 1.2, hz); bar.isPickable = false; BP.push({ x: hx, z: hz, y: 1.2, type: 'handhold' }); }
-    for (const sx of [-1, 1]) { const bar = box('hatchbar', .05, .9, .05, pbr('#e8c23a', { metal: .4, rough: .5 }), g, sx * (r - .3), 1.0, .85); bar.isPickable = false; BP.push({ x: sx * (r - .3), z: .85, y: 1.0, type: 'handhold' }); }
+    if (!INK) for (const sx of [-1, 1]) { const bar = box('hatchbar', .05, .9, .05, pbr('#e8c23a', { metal: .4, rough: .5 }), g, sx * (r - .3), 1.0, .85); bar.isPickable = false; BP.push({ x: sx * (r - .3), z: .85, y: 1.0, type: 'handhold' }); }
     window.BRACE_POINTS = window.BRACE_POINTS || {}; window.BRACE_POINTS.A1 = BP;
     // one soft cyan fill from the scope so the front of the room reads
     const L = new B.PointLight('scopeFill', new B.Vector3(0, 2.0, 3.5), sc); L.parent = g; L.diffuse = B.Color3.FromHexString('#7fe8ff'); L.intensity = .5; L.range = 7;
@@ -291,41 +291,131 @@
       if (window.INK_FLIPX) p.scaling.x = -1; if (window.INK_FLIPY !== false) p.scaling.y = -1;   // the screen canvases are uploaded with invertY off, as on the old planes
       p.metadata = { deco: sp.n === 'thrace', screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh, console: file + '#' + holder.uniqueId, pages: sp.pages || null, page: 0, ca, sx: p.scaling.x, sy: p.scaling.y }; p.isPickable = sp.n !== 'thrace'; });
   }
-  // grounding (Dave, 2026-12-02: "the way objects sit doesn't look natural"): soft contact shadows under everything on the floor, and a soft shadow on the wall
-  // behind everything hung on it. Cheap (one small texture each, a few alpha planes) and in keeping with the inked look; no real-time shadow maps.
+  // ---- the inked control room, rev 2 (Dave, 2026-12-02): built from hunt/cic_layout.js. The wall is 24 bays grouped into UNITS; every unit shares
+  // one trim (pilasters at unit boundaries, mullions inside wide units, a cable-tray cornice and a plinth, both continuous rings) and whatever a unit
+  // holds is built into it. Pieces still waiting for their generated models are placeholders in code. The ceiling is the hull spec's dome (3.0 m at
+  // the rim, 5.0 m at the centre). Every hatch carries a live PRESS / VACUUM lamp. Layout is checked by tools/cic_layout_check.js.
   function inkGround(g, r, A) {
     const mk = (name, draw) => { const t = new B.DynamicTexture(name, 128, sc, true); const c = t.getContext(); draw(c); t.update(); t.hasAlpha = true; const m = new B.StandardMaterial(name + 'M', sc); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.disableLighting = true; m.emissiveColor = new B.Color3(0, 0, 0); m.specularColor = new B.Color3(0, 0, 0); m.backFaceCulling = false; m.zOffset = -3; return m; };
     const blobM = mk('blobTex', c => { const gr = c.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(.55, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); });
     const wallM = mk('wallShTex', c => { c.clearRect(0, 0, 128, 128); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 26; c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(34, 34, 60, 60); });
-    const P = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
     const blob = (x, z, w, d, ry, y) => { const p = B.MeshBuilder.CreateGround('blob', { width: w, height: d }, sc); p.material = blobM; p.parent = g; p.position.set(x, (y || 0) + .012, z); p.rotation.y = ry || 0; p.isPickable = false; return p; };
-    const wallSh = (a, y, w, hh, dr) => { const [x, z] = P(a, r - (dr || .03)); const p = B.MeshBuilder.CreatePlane('wallsh', { width: w, height: hh }, sc); p.material = wallM; p.parent = g; p.position.set(x, y, z); p.rotation.y = face(a) + Math.PI; p.isPickable = false; return p; };
-    [[A.aT, r - 1.05, 2.0, 1.35], [A.aN, r - 1.05, 2.0, 1.35], [A.aS, r - .62, 4.3, 1.5]].forEach(([a, R, w, d]) => { const [x, z] = P(a, R); blob(x, z, w, d, face(a)); });   // consoles
-    [[A.aT, r - 1.05 - 1.0], [A.aN, r - 1.05 - 1.0], [A.aS, r - .62 - 1.1]].forEach(([a, R]) => { const [x, z] = P(a, R); blob(x, z, 1.05, 1.05, 0); });   // seats and their officers
-    blob(0, -.55, 1.5, 1.8, 0, .14);   // command chair on the dais
-    { const [x, z] = P(A.aC, r - .62); blob(x, z, 1.3, 1.05, face(A.aC)); }   // coffee station
-    wallSh(A.aE, 1.42, 2.6, 1.45); wallSh(A.aE + .28, 1.62, 1.25, 1.25); wallSh(Math.PI / 2, 1.72, 3.9, 1.5, .05);   // engineering panel, annunciator, main viewer
+    const wallSh = (a, y, w, hh, R0) => { const p = B.MeshBuilder.CreatePlane('wallsh', { width: w, height: hh }, sc); p.material = wallM; p.parent = g; p.position.set(Math.cos(a) * R0, y, Math.sin(a) * R0); p.rotation.y = face(a) + Math.PI; p.isPickable = false; return p; };
+    for (const b of A.blobs) blob(...b);
+    for (const w of A.walls) wallSh(...w);
   }
   function inkCIC(g, r, h) {
-    cicDress(g, r, h); { const cl = cyl('ceil', r * 2, .1, ceilM, g, 0, h + .05, 0); cl.isPickable = false; }   // the deck above is hidden in this build: close the ceiling
-    const BP = g.metadata.brace, P = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
-    const aT = Math.PI / 2 - .68, aN = Math.PI / 2 + .68, aS = -Math.PI / 2, aE = .42;   // front = +z: tactical on the captain's left, navigation on the right (TNG's conn), science aft, engineering report on the left wall
-    { const [x, z] = P(Math.PI / 2, r - .45); slot('ink_viewer_wide', rt => box('ivfb', 3.6, 1.1, .2, steel, rt, 0, 0, 0), g, x, 1.8, z, { id: 'ink_viewer', ry: face(Math.PI / 2) + Math.PI, size: 4.3, onload: hd => { inkMount(hd, 'ink_situation_viewer_wide.glb', [{ n: 'overview', passive: true }]); setTimeout(() => { const v = sc.meshes.find(m => m.name === 'pscr:overview' && m.isDescendantOf(hd)); if (!v) return; v.computeWorldMatrix(true); v.metadata.frameH = B.Vector3.TransformNormal(new B.Vector3(0, v.metadata.sh, 0), v.getWorldMatrix()).length() * 1.45; }, 0); } }); }   // Dave 2026-12-02: wide, no buttons, a little larger; the zoom frames the bezel   // the wall bracket is deep: flatten it against the wall
-    { const [x, z] = P(aE, r - .14); slot('ink_eng', rt => box('iefb', 2, 1, .1, steel, rt, 0, 0, 0), g, x, 1.5, z, { id: 'ink_eng', ry: face(aE), size: 2.1, onload: hd => { const S0 = window.INK_SCREENS && INK_SCREENS['ink_engineering_panel.glb']; if (S0 && !S0.dials) { S0.dials = true; S0.screens.push({ center: [.205, -.005, .056], normal: [0, 0, 1], up: [0, 1, 0], right: [1, 0, 0], w: .4, h: .3 }); }   /* over the painted dials */
-      inkMount(hd, 'ink_engineering_panel.glb', [{ n: 'eng', st: 2 }, { n: 'engdials', st: 2 }]); } }); }
-    { const aA = aE + .28, [x, z] = P(aA, r - .08); slot('ink_viewer', rt => box('iafb', 1, 1, .1, steel, rt, 0, 0, 0), g, x, 1.72, z, { id: 'ink_annun', ry: face(aA), size: .95, onload: hd => { hd.scaling.z *= .35; inkMount(hd, 'ink_situation_viewer.glb', [{ n: 'annun', passive: true }]); } }); }   // the ship's annunciator, beside engineering's (Dave, 2026-12-02)
-    const station = (key, file, a, R, size, specs, byX, crew) => { const [x, z] = P(a, R); slot(key, rt => box(key + 'fb', 1.2, 1.4, .6, steel, rt, 0, .7, 0), g, x, 0, z, { id: key, ry: face(a), ground: true, size, onload: hd => inkMount(hd, file, specs, byX) });
-      if (!crew) return; const [sx, sz] = P(a, R - crew.back), ry = face(a) + Math.PI;
-      slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, sx, 0, sz, { id: 'seat_' + key, ry, ground: true, size: 1.0 });
-      BP.push({ x: sx, z: sz, y: 1, type: 'belt', tag: key });
-      if (window.CREWANIM) { _ci(); CREWANIM.actor(g, { who: crew.who, body: crew.clip, clip: crew.clip, x: sx, z: sz, ry, hipY: window.INK_HIPY == null ? .56 : window.INK_HIPY, hipZ: window.INK_HIPZ == null ? -.06 : window.INK_HIPZ }).catch(e => console.warn('crewanim', crew.who, e)); } };
-    station('ink_nav', 'ink_nav_station.glb', aN, r - 1.05, 1.55, [{ n: 'nav', st: 3 }, { n: 'helm', passive: true }, { n: 'comms', st: 3 }], false, { who: 'Abara', clip: 'abara_sit.glb', back: 1.0 });
-    station('ink_tactical', 'ink_tactical_station.glb', aT, r - 1.05, 1.55, [{ n: 'tac', st: 1 }, { n: 'tid', st: 1 }, { n: 'fire', st: 1, pages: ['fire', 'engage', 'payload', 'probes'] }], false, { who: 'Dace', clip: 'dace_sit.glb', back: 1.0 });
-    station('ink_science', 'ink_science_bank.glb', aS, r - .62, 3.7, [{ n: 'em', st: 0 }, { n: 'opt', st: 0 }, { n: 'ir', st: 0 }, { n: 'contacts', st: 0 }], true, { who: 'Quill', clip: 'quill_sit.glb', back: 1.1 });
-    slot('ink_couch', rt => box('icfb', .8, 1, 1.6, pbr('#3a4038'), rt, 0, .5, 0), g, 0, .14, -.55, { id: 'cochair', ry: 0, ground: true, size: 1.6 });   // on the dais
-    // the coffee station (Dave, 2026-12-02): on the right wall, opposite engineering; everything on it clamps down. Brand plate: THRACE CAFE (for Kara Thrace)
-    { const aC = Math.PI - .42, [x, z] = P(aC, r - .62); slot('ink_coffee', rt => box('ikfb', .9, 1.1, .7, steel, rt, 0, .55, 0), g, x, 0, z, { id: 'ink_coffee', ry: face(aC), ground: true, size: 1.45, onload: hd => inkMount(hd, 'ink_coffee_station.glb', [{ n: 'thrace', passive: true }]) }); }
-    inkGround(g, r, { aT, aN, aS, aE, aC: Math.PI - .42 });
+    const L = window.CIC_LAYOUT, RM = L.room, Dg = Math.PI / 180, bayW = 360 / RM.bays, P = (a, R) => [Math.cos(a * Dg) * R, Math.sin(a * Dg) * R];
+    cicDress(g, r, h);
+    const BP = g.metadata.brace, room = g.metadata.room, obs = room.obs = room.obs || [], shadows = { blobs: [], walls: [] };
+    const M = { panel: pbr('#1f433c'), panelD: pbr('#16312c'), frame: pbr('#12282a'), brass: pbr('#c9a24a'), dark: pbr('#081210'), pipe: pbr('#3f5b66'), hot: pbr('#8c3a26'), gas: pbr('#9c7c2c'), red: pbr('#a8321f'), paper: pbr('#c9d6cf'), kit: pbr('#1e2f38'), hood: pbr('#24493f') };
+    const parts = new Map(); const keep = (m) => { if (!m) return m; m.isPickable = false; const a = parts.get(m.material) || []; a.push(m); parts.set(m.material, a); return m; };
+    // a frame at angle a (deg) on the wall: local +x is the viewer's right facing the wall, +z points into the room, origin on the wall at floor level
+    const frameAt = (name, a, R0) => { const n = new B.TransformNode(name, sc); n.parent = g; const [x, z] = P(a, R0 == null ? RM.R : R0); n.position.set(x, 0, z); n.rotation.y = face(a * Dg); n.computeWorldMatrix(true); return n; };
+    const bx = (n, par, w, hh, d, m, x, y, z) => { const q = box('cicu', w, hh, d, m, par, x, y, z); return keep(q); };
+    const cy = (n, par, d, len, m, x, y, z, rx) => { const q = B.MeshBuilder.CreateCylinder('cicu', { diameter: d, height: len, tessellation: 14 }, sc); q.material = m; q.parent = par; q.position.set(x, y, z); if (rx) q.rotation.x = rx; return keep(q); };
+    const ring = (par, d, th, m, x, y, z) => { const q = B.MeshBuilder.CreateTorus('cicu', { diameter: d, thickness: th, tessellation: 28 }, sc); q.material = m; q.parent = par; q.position.set(x, y, z); q.rotation.x = Math.PI / 2; return keep(q); };
+    const obsArc = (a0, a1, r0, r1, y1) => { const n = Math.max(1, Math.ceil((a1 - a0) / 5)); for (let i = 0; i < n; i++) { const b0 = a0 + (a1 - a0) * i / n, b1 = a0 + (a1 - a0) * (i + 1) / n, Q = [P(b0, r0), P(b1, r0), P(b0, r1), P(b1, r1)];
+      obs.push({ x0: Math.min(...Q.map(q => q[0])), x1: Math.max(...Q.map(q => q[0])), z0: Math.min(...Q.map(q => q[1])), z1: Math.max(...Q.map(q => q[1])), y0: 0, y1, unit: true }); } };
+    const chord = 2 * RM.R * Math.sin(bayW / 2 * Dg), pw = RM.pilaster.w, inner = chord - pw, Hk = RM.plinth[1], Hc = RM.cornice[0], H2 = Hc - Hk;
+    // screens mounted on code-built frames (main viewer, annunciator, chart table) behave exactly like the ones mounted in generated models
+    const mountScreen = (par, n, passive, w, hh, x, y, z, con, extra) => { const t = passive ? pTex(n) : scrTex(n), ca = t.o.c.width / t.o.c.height, ra = w / hh, W = ra > ca ? hh * ca : w, Hh = ra > ca ? hh : w / ca;
+      const p = B.MeshBuilder.CreatePlane((passive ? 'pscr:' : 'scr:') + n, { width: W, height: Hh, sideOrientation: B.Mesh.DOUBLESIDE }, sc); p.material = t.m; p.parent = par; p.position.set(x, y, z);
+      if (window.INK_FLIPX) p.scaling.x = -1; if (window.INK_FLIPY !== false) p.scaling.y = -1; p.metadata = Object.assign({ deco: false, screen: n, passive, station: -1, sh: Hh, console: con, pages: null, page: 0, ca, sx: p.scaling.x, sy: p.scaling.y }, extra || {}); p.isPickable = true; return p; };
+    // ---- the dome, its ribs and lamp hub
+    { const rise = RM.apex - RM.rim, Rs = (RM.R * RM.R + rise * rise) / (2 * rise), c0 = RM.apex - Rs, f0 = Math.asin(RM.R / Rs), prof = [], N = 18;
+      for (let i = 0; i <= N; i++) { const f = f0 * (1 - i / N); prof.push(new B.Vector3(Math.max(Rs * Math.sin(f), .001), c0 + Rs * Math.cos(f), 0)); }
+      const domeTex = ptex('domeTex', 256, 256, (q, w, hh) => { q.fillStyle = '#16302b'; q.fillRect(0, 0, w, hh); q.fillStyle = '#1f3d37'; q.fillRect(10, 10, w - 20, hh - 20); q.strokeStyle = '#071210'; q.lineWidth = 7; q.strokeRect(3, 3, w - 6, hh - 6); for (const [x, y] of [[22, 22], [w - 22, 22], [22, hh - 22], [w - 22, hh - 22]]) { q.fillStyle = '#071210'; q.beginPath(); q.arc(x, y, 5, 0, 7); q.fill(); } q.fillStyle = 'rgba(79,138,124,.18)'; q.fillRect(16, 16, w - 32, 8); }, 12, 3);
+      const dm = pbr('#ffffff'); dm.albedoTexture = domeTex; dm.backFaceCulling = false;
+      const dome = B.MeshBuilder.CreateLathe('dome', { shape: prof, tessellation: 96, sideOrientation: B.Mesh.DOUBLESIDE }, sc); dome.material = dm; dome.parent = g; dome.isPickable = false; dome.metadata = { outlineW: .004 };
+      const rib = []; for (let k = 0; k < 12; k++) { const a = (k * 30 + 7.5) * Dg, path = prof.slice(0, N - 1).map(v => new B.Vector3(Math.cos(a) * v.x * .985, v.y - .04, Math.sin(a) * v.x * .985)); const t = B.MeshBuilder.CreateTube('cicu', { path, radius: .055, tessellation: 8 }, sc); t.material = M.frame; t.parent = g; keep(t);
+        const mid = prof[Math.floor(N * .5)], lx = Math.cos(a) * mid.x * .97, lz = Math.sin(a) * mid.x * .97, lp = cyl('ceillamp', .1, .08, lampM, g, lx, mid.y - .16, lz); lp.isPickable = false;   // a small caged lamp hung on each rib
+        const cg = B.MeshBuilder.CreateTorus('cicu', { diameter: .15, thickness: .015, tessellation: 12 }, sc); cg.material = M.brass; cg.parent = g; cg.position.set(lx, mid.y - .16, lz); keep(cg); cy('lampst', g, .03, .1, M.frame, lx, mid.y - .08, lz); }
+      const hub = cyl('cicu', 1.8, .16, M.frame, g, 0, RM.apex - .1, 0); keep(hub); const hl2 = cyl('ceillamp', 1.15, .04, lampM, g, 0, RM.apex - .19, 0); hl2.isPickable = false;
+      const hr = B.MeshBuilder.CreateTorus('cicu', { diameter: 1.84, thickness: .06, tessellation: 40 }, sc); hr.material = M.brass; hr.parent = g; hr.position.y = RM.apex - .18; keep(hr); }
+    // ---- cornice (cable tray) and plinth: continuous rings, so nothing can break or run into a wall
+    { const lathe = (name, pts, m) => { const q = B.MeshBuilder.CreateLathe(name, { shape: pts.map(([x, y]) => new B.Vector3(x, y, 0)), tessellation: 96, closed: true, sideOrientation: B.Mesh.DOUBLESIDE }, sc); q.material = m; q.parent = g; q.isPickable = false; return q; };
+      const corn = lathe('cornice', [[RM.R, Hc], [RM.R - .32, Hc], [RM.R - .32, RM.cornice[1]], [RM.R, RM.cornice[1]]], M.kit);
+      const lip = B.MeshBuilder.CreateTorus('cornice', { diameter: (RM.R - .32) * 2, thickness: .035, tessellation: 96 }, sc); lip.material = M.brass; lip.parent = g; lip.position.y = Hc; lip.isPickable = false;
+      for (let k = 0; k < 3; k++) { const cb = B.MeshBuilder.CreateTorus('cornice', { diameter: (RM.R - .12 - k * .07) * 2, thickness: .045, tessellation: 96 }, sc); cb.material = [M.dark, M.hot, M.pipe][k]; cb.parent = g; cb.position.y = Hc + .09; cb.isPickable = false; }
+      lathe('plinth', [[RM.R, 0], [RM.R - .32, 0], [RM.R - .32, Hk], [RM.R, Hk]], M.frame); }
+    // ---- units
+    const owner = []; L.units.forEach(u => u.bays.forEach(b => { owner[b] = u.id; }));
+    const units = L.units.map(u => { const a0 = (Math.min(...u.bays) - .5) * bayW, a1 = (Math.max(...u.bays) + .5) * bayW; return Object.assign({}, u, { a0, a1, a: (a0 + a1) / 2 }); });
+    // pilasters at unit boundaries, mullions inside wide units
+    for (let k = 0; k < RM.bays; k++) { const a = (k - .5) * bayW, same = owner[k] === owner[(k + RM.bays - 1) % RM.bays], f = frameAt('pil', a);
+      if (same) bx('mull', f, .05, H2, .08, M.frame, 0, Hk + H2 / 2, .04);
+      else { bx('pil', f, pw, H2, .34, M.frame, 0, Hk + H2 / 2, .17); bx('pilcap', f, pw + .04, .07, .38, M.brass, 0, Hc - .035, .19); bx('pilcap', f, pw + .04, .07, .38, M.brass, 0, Hk + .035, .19); bx('pilface', f, .05, H2 - .3, .02, M.brass, 0, Hk + H2 / 2, .345); } }
+    // a back panel on every bay, the unit's own colour
+    for (const u of units) for (const b of u.bays) { const f = frameAt('bay', b * bayW, RM.R * Math.cos(bayW / 2 * Dg)); bx('bay', f, inner, H2, .04, u.type === 'console' ? M.panelD : M.panel, 0, Hk + H2 / 2, -.01); }
+    const HATCH = window.SHIP_HATCHES = window.SHIP_HATCHES || { st: {}, lamps: {}, set(id, s) { this.st[id] = s; const l = this.lamps[id]; if (l) l.draw(); }, get(id) { return this.st[id] || 'press'; } };
+    const hatchLamp = (par, id, x, y, z) => { const t = new B.DynamicTexture('hatchlamp_' + id, { width: 128, height: 200 }, sc, true), m = new B.StandardMaterial('hatchlampM_' + id, sc); m.disableLighting = true; m.emissiveTexture = t; m.backFaceCulling = false;
+      const p = B.MeshBuilder.CreatePlane('hatchlamp:' + id, { width: .18, height: .28, sideOrientation: B.Mesh.DOUBLESIDE }, sc); p.material = m; p.parent = par; p.position.set(x, y, z); p.isPickable = false; bx('lampbox', par, .22, .32, .05, M.dark, x, y, z - .03);
+      let blink = 0; const draw = () => { const c = t.getContext(), s = HATCH.get(id), on = s === 'press', vac = s === 'vacuum'; c.fillStyle = '#0b1210'; c.fillRect(0, 0, 128, 200); c.strokeStyle = '#c9a24a'; c.lineWidth = 6; c.strokeRect(3, 3, 122, 194);
+        const lamp = (y0, col, lit) => { c.fillStyle = lit ? col : '#1d2522'; c.beginPath(); c.arc(64, y0, 26, 0, 7); c.fill(); c.lineWidth = 4; c.strokeStyle = '#000'; c.stroke(); if (lit) { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(56, y0 - 8, 8, 0, 7); c.fill(); } };
+        lamp(46, '#3fd38a', on); lamp(132, '#ff4a3d', vac && blink % 2 === 0);
+        c.fillStyle = '#d7e3ea'; c.font = 'bold 20px monospace'; c.textAlign = 'center'; c.fillText('PRESS', 64, 92); c.fillText('VACUUM', 64, 180); t.update(false); };
+      HATCH.lamps[id] = { draw }; draw(); setInterval(() => { if (HATCH.get(id) === 'vacuum') { blink++; draw(); } }, 450); };
+    const pushToWall = (hd, rt, a, gap) => { const gp = g.getAbsolutePosition(); let mx = 0; hd.getChildMeshes().forEach(m => { m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { mx = Math.max(mx, Math.hypot(v.x - gp.x, v.z - gp.z)); }); });
+      const dR = (RM.R - (gap == null ? .06 : gap)) - mx, [dx, dz] = P(a, 1); rt.position.x += dx * dR; rt.position.z += dz * dR; };
+    for (const u of units) {
+      const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
+      if (u.type === 'shaft') {   // flush door unit: 1.2 m round hatch into the hull bump-out, striped rim, grab rails, PRESS / VACUUM lamp on the upper corner
+        bx('door', f, inner, H2, .15, M.panel, 0, Hk + H2 / 2, .075); const dc = B.MeshBuilder.CreateDisc('cicu', { radius: u.door / 2 - .04, tessellation: 32 }, sc); dc.material = M.kit; dc.parent = f; dc.position.set(0, 1.0, .16); dc.rotation.y = Math.PI; keep(dc);
+        const rim = B.MeshBuilder.CreateTorus('hatchrim', { diameter: u.door, thickness: .1, tessellation: 40 }, sc); rim.material = hazM; rim.parent = f; rim.position.set(0, 1.0, .17); rim.rotation.x = Math.PI / 2; rim.isPickable = false;
+        ring(f, .36, .04, M.brass, 0, 1.0, .22); cy('spoke', f, .03, .36, M.brass, 0, 1.0, .22, 0); const sp2 = cy('spoke', f, .03, .36, M.brass, 0, 1.0, .22, 0); sp2.rotation.z = Math.PI / 2;
+        for (const sx of [-1, 1]) { cy('rail', f, .045, .9, M.brass, sx * .6, .95, .26); bx('railst', f, .04, .04, .1, M.brass, sx * .6, .55, .21); bx('railst', f, .04, .04, .1, M.brass, sx * .6, 1.35, .21); const [bxp, bzp] = P(u.a + sx * (.6 / RM.R) / Dg, RM.R - .26); BP.push({ x: bxp, z: bzp, y: .95, type: 'handhold', tag: u.id }); }
+        hatchLamp(f, u.id, .51, 1.66, .2); obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); continue; }
+      if (u.type === 'doorside') { bx('ds', f, .14, .1, .16, M.brass, -.32, .85, .08); bx('ds', f, .14, .1, .16, M.brass, -.32, 1.85, .08); cy('rail', f, .05, 1.1, M.brass, -.32, 1.35, .16); bx('recess', f, .36, .7, .06, M.dark, .25, 1.05, .03); cy('ext', f, .16, .5, M.red, .25, 1.0, .12); cy('extn', f, .05, .12, M.dark, .25, 1.31, .12);
+        const gr = B.MeshBuilder.CreateDisc('cicu', { radius: .13, tessellation: 20 }, sc); gr.material = M.dark; gr.parent = f; gr.position.set(.2, 2.42, .05); gr.rotation.y = Math.PI; keep(gr); ring(f, .27, .025, M.brass, .2, 2.42, .05);
+        const [hx, hz] = P(u.a - (.32 / RM.R) / Dg, RM.R - .16); BP.push({ x: hx, z: hz, y: 1.35, type: 'handhold', tag: u.id }); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
+      if (u.type === 'services') { bx('chan', f, .8, H2, .05, M.dark, -.05, Hk + H2 / 2, .03); [[-.3, .1, M.pipe], [-.08, .08, M.hot], [.12, .065, M.gas]].forEach(([x, d, m]) => { cy('pipe', f, d, H2, m, x, Hk + H2 / 2, .14); for (const y of [.5, 2.4]) ring(f, d + .05, .025, M.pipe, x, y, .14); });
+        ring(f, .3, .035, M.brass, -.08, 1.3, .26); bx('jbox', f, .26, .4, .2, M.kit, .42, 1.75, .11); bx('jboxl', f, .2, .03, .02, M.brass, .42, 1.6, .22); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
+      if (u.type === 'locker') { bx('lock', f, 1.02, 2.3, .26, M.kit, 0, 1.33, .13); bx('lockd', f, .02, 2.2, .01, M.dark, 0, 1.33, .265); bx('lockh', f, .04, .22, .05, M.brass, -.07, 1.35, .285); bx('lockh', f, .04, .22, .05, M.brass, .07, 1.35, .285); for (let k = 0; k < 4; k++) bx('lockv', f, .7, .025, .01, M.dark, 0, 2.15 + k * .07, .265); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
+      if (u.type === 'breaker') { bx('brk', f, .82, .95, .24, M.kit, -.05, 1.55, .12); bx('brkd', f, .7, .82, .01, M.panelD, -.05, 1.55, .245); for (const x of [-.25, .1]) { const d = B.MeshBuilder.CreateDisc('cicu', { radius: .07, tessellation: 20 }, sc); d.material = M.paper; d.parent = f; d.position.set(x, 1.78, .252); d.rotation.y = Math.PI; keep(d); ring(f, .15, .02, M.dark, x, 1.78, .252); }
+        cy('cond', f, .08, Hc - 2.02, M.pipe, .3, (2.02 + Hc) / 2, .1); cy('cond', f, .08, 1.08 - Hk, M.pipe, .3, (1.08 + Hk) / 2, .1); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
+      if (u.type === 'viewer') {   // three-bay main viewer: one large screen recessed in a framed surround (code-built until its generated unit arrives; no hanging cables)
+        const sw = 2.4, sh = 1.35, yc = (u.h[0] + u.h[1]) / 2 + .02, d0 = RM.R - RM.R * Math.cos(1.4 / RM.R), vf = frameAt('viewer', u.a, RM.R - .02 - d0);
+        bx('vsur', vf, sw + .5, sh + .44, .26, M.frame, 0, yc, .13); bx('vbez', vf, sw + .16, sh + .14, .06, M.brass, 0, yc, .28); bx('vglass', vf, sw + .02, sh + .02, .02, M.dark, 0, yc, .31); bx('vhood', vf, sw + .62, .12, .42, M.hood, 0, yc + sh / 2 + .3, .2); bx('vsill', vf, sw + .62, .1, .36, M.hood, 0, yc - sh / 2 - .27, .18);
+        const v = mountScreen(vf, 'overview', true, sw, sh, 0, yc, .335, 'viewer#' + u.id, { frameH: (sh + .44) * 1.08 }); shadows.walls.push([u.a * Dg, yc, sw + .9, sh + .8, RM.R - .03 - d0]); continue; }
+      if (u.type === 'engineering') {   // engineering unit: the annunciator (code-built frame) and the engineering panel (generated model) side by side in one unit
+        const aA = u.a0 + 5.5, fa2 = frameAt('annun', aA, RM.R - .02); bx('afr', fa2, .66, .56, .12, M.frame, 0, 1.6, .06); bx('abez', fa2, .58, .46, .03, M.brass, 0, 1.6, .13);
+        const an = mountScreen(fa2, 'annun', true, .52, .39, 0, 1.6, .15, 'eng#' + u.id); const aE = u.a0 + 19.5, [ex, ez] = P(aE, RM.R - .14);
+        slot('ink_eng', rt => box('iefb', 1.9, 1, .1, steel, rt, 0, 0, 0), g, ex, 1.5, ez, { id: 'ink_eng', ry: face(aE * Dg), size: 1.9, onload: (hd, rt) => { pushToWall(hd, rt, aE, .03); const S0 = window.INK_SCREENS && INK_SCREENS['ink_engineering_panel.glb']; if (S0 && !S0.dials) { S0.dials = true; S0.screens.push({ center: [.205, -.005, .056], normal: [0, 0, 1], up: [0, 1, 0], right: [1, 0, 0], w: .4, h: .3 }); }
+          inkMount(hd, 'ink_engineering_panel.glb', [{ n: 'eng', st: 2 }, { n: 'engdials', st: 2 }]); const con = sc.meshes.find(m => m.name === 'scr:eng' && m.isDescendantOf(hd)); if (con) an.metadata.console = con.metadata.console; } });
+        shadows.walls.push([aE * Dg, 1.42, 2.4, 1.4, RM.R - .03]); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.2); continue; }
+      if (u.type === 'console' || u.type === 'coffee') {   // a station built into its unit: the generated console pushed back to the wall, side cheeks and an overhead cowl in code until its generated unit arrives
+        const spec = { tactical: ['ink_tactical', 'ink_tactical_station.glb', 1.55, [{ n: 'tac', st: 1 }, { n: 'tid', st: 1 }, { n: 'fire', st: 1, pages: ['fire', 'engage', 'payload', 'probes'] }], false, { who: 'Dace', clip: 'dace_sit.glb' }],
+          nav: ['ink_nav', 'ink_nav_station.glb', 1.55, [{ n: 'nav', st: 3 }, { n: 'helm', passive: true }, { n: 'comms', st: 3 }], false, { who: 'Abara', clip: 'abara_sit.glb' }],
+          science: ['ink_science', 'ink_science_bank.glb', 3.3, [{ n: 'em', st: 0 }, { n: 'opt', st: 0 }, { n: 'ir', st: 0 }, { n: 'contacts', st: 0 }], true, { who: 'Quill', clip: 'quill_sit.glb' }],
+          coffee: ['ink_coffee', 'ink_coffee_station.glb', 1.25, [{ n: 'thrace', passive: true }], false, null] }[u.id];
+        const [key, file, size, specs, byX, crew] = spec, [x, z] = P(u.a, RM.R - u.depth / 2);
+        slot(key, rt => box(key + 'fb', 1.2, 1.4, .6, steel, rt, 0, .7, 0), g, x, 0, z, { id: key, ry: face(u.a * Dg), ground: true, size, onload: (hd, rt) => { pushToWall(hd, rt, u.a, .08); inkMount(hd, file, specs, byX); } });
+        if (u.type === 'console') { for (const ae of [u.a0, u.a1]) { const sgn = ae === u.a0 ? 1 : -1, fc = frameAt('cheek', ae + sgn * (pw / 2 + .03) / RM.R / Dg); bx('cheek', fc, .06, 1.42, u.depth - .05, M.hood, 0, Hk + .71, (u.depth - .05) / 2); bx('cheekcap', fc, .08, .05, u.depth - .03, M.brass, 0, Hk + 1.44, (u.depth - .03) / 2); }
+          for (const b of u.bays) { const fb2 = frameAt('cowl', b * bayW, RM.R * Math.cos(bayW / 2 * Dg)); const cw = bx('cowl', fb2, inner, .1, .62, M.hood, 0, 2.38, .3); cw.rotation.x = -.42; bx('cowlf', fb2, inner, .3, .05, M.hood, 0, 2.6, .05); }
+          shadows.blobs.push([...P(u.a, RM.R - u.depth - .15), (u.a1 - u.a0) * Dg * RM.R * .8, .6, face(u.a * Dg)]); }
+        else shadows.blobs.push([...P(u.a, RM.R - u.depth / 2 - .1), 1.2, .9, face(u.a * Dg)]);
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, u.h || 1.45);
+        if (crew) { const s = L.floor.find(q => q.id === 'seat_' + u.id), [sx, sz] = P(s.a, s.Rc), ry = face(s.a * Dg) + Math.PI;
+          slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, sx, 0, sz, { id: 'seat_' + key, ry, ground: true, size: 1.0 });
+          BP.push({ x: sx, z: sz, y: 1, type: 'belt', tag: key }); shadows.blobs.push([sx, sz, 1.05, 1.05, 0]);
+          if (window.CREWANIM) { _ci(); CREWANIM.actor(g, { who: crew.who, body: crew.clip, clip: crew.clip, x: sx, z: sz, ry, hipY: window.INK_HIPY == null ? .56 : window.INK_HIPY, hipZ: window.INK_HIPZ == null ? -.06 : window.INK_HIPZ }).catch(e => console.warn('crewanim', crew.who, e)); } }
+        continue; }
+    }
+    // ---- floor furniture from the layout
+    const fl = id => L.floor.find(q => q.id === id), dais = fl('dais');
+    slot('ink_couch', rt => box('icfb', .8, 1, 1.6, pbr('#3a4038'), rt, 0, .5, 0), g, dais.x, .14, dais.z, { id: 'cochair', ry: 0, ground: true, size: 1.6 }); shadows.blobs.push([dais.x, dais.z, 1.5, 1.8, 0, .14]);
+    { const t = fl('chart_table'), [x, z] = P(t.a, t.Rc), ch = L.eye.chair, ang = Math.atan2(ch[2] - z, ch[0] - x), n = new B.TransformNode('charttable', sc); n.parent = g; n.position.set(x, 0, z); n.rotation.y = Math.atan2(Math.cos(ang), Math.sin(ang));   // local +z toward the chair
+      bx('ctped', n, .6, .8, .45, M.kit, 0, .4, 0); bx('ctbase', n, .9, .06, .7, M.frame, 0, .03, 0); const top = bx('cttop', n, t.w, .07, t.d, M.frame, 0, t.h - .03, 0); bx('ctrim', n, t.w + .04, .03, t.d + .04, M.brass, 0, t.h + .01, 0);
+      const st2 = B.MeshBuilder.CreatePlane('chartscr', { width: t.w - .26, height: t.d - .22 }, sc); const cm2 = new B.StandardMaterial('chartscrM', sc); cm2.disableLighting = true; cm2.emissiveTexture = ptex('chartScrTex', 256, 192, (q, w, hh) => { q.fillStyle = '#050a09'; q.fillRect(0, 0, w, hh); q.strokeStyle = 'rgba(61,219,208,.18)'; q.lineWidth = 1; for (let k = 16; k < w; k += 16) { q.beginPath(); q.moveTo(k, 0); q.lineTo(k, hh); q.stroke(); } for (let k = 16; k < hh; k += 16) { q.beginPath(); q.moveTo(0, k); q.lineTo(w, k); q.stroke(); } }, 1, 1); st2.material = cm2; st2.parent = n; st2.position.set(0, t.h + .03, 0); st2.rotation.x = Math.PI / 2; st2.isPickable = false;
+      for (const [dx, dz, w2, d2] of [[0, -t.d / 2 - .1, t.w + .2, .04], [0, t.d / 2 + .1, t.w + .2, .04], [-t.w / 2 - .1, 0, .04, t.d + .2], [t.w / 2 + .1, 0, .04, t.d + .2]]) bx('ctrail', n, w2, .04, d2, M.brass, dx, t.h - .06, dz);
+      for (const [dx, dz] of [[0, -t.d / 2 - .1], [0, t.d / 2 + .1], [-t.w / 2 - .1, 0], [t.w / 2 + .1, 0]]) { const v = B.Vector3.TransformCoordinates(new B.Vector3(dx, 0, dz), n.computeWorldMatrix(true)), gp = g.getAbsolutePosition(); BP.push({ x: v.x - gp.x, z: v.z - gp.z, y: t.h, type: 'rail', tag: 'chart' }); }
+      const r2 = Math.hypot(t.w, t.d) / 2 + .05; obs.push({ x0: x - r2 * .8, x1: x + r2 * .8, z0: z - r2 * .8, z1: z + r2 * .8, y0: 0, y1: t.h }); shadows.blobs.push([x, z, t.w + .4, t.d + .4, n.rotation.y]); }
+    { const pp = fl('pell_pedestal'); obs.push({ x0: pp.x - pp.r, x1: pp.x + pp.r, z0: pp.z - pp.r, z1: pp.z + pp.r, y0: 0, y1: pp.h }); shadows.blobs.push([pp.x, pp.z, .9, .9, 0]); }
+    // ---- weld the code-built kit per material: a handful of draw calls, one ink outline width
+    let wi = 0; for (const [mat, ms] of parts) { const mm = ms.length > 1 ? B.Mesh.MergeMeshes(ms, true, true, undefined, false, false) : ms[0]; if (!mm) continue; mm.material = mat; mm.name = 'cickit' + (wi++); mm.setParent(g); mm.isPickable = false; mm.metadata = { outlineW: .008 }; }
+    inkGround(g, r, shadows);
+    window.CIC_SHELL = { units: units.map(u => ({ id: u.id, type: u.type, a0: u.a0, a1: u.a1 })), obs: obs.filter(o => o.unit).length };
   }
   function prop(kind, g, r, h) {
     if (kind === 'cic' && INK) inkCIC(g, r, h);
@@ -397,9 +487,10 @@
     g.metadata.segAdd = segAdd;
     for (let i = 0; i < NS; i++) { const w = B.MeshBuilder.CreateCylinder('wall' + i, { diameter: r.r * 2, height: r.h, tessellation: 4, arc: 1 / NS, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.BACKSIDE }, sc); w.material = wallM; w.parent = g; w.position.y = r.h / 2; w.rotation.y = -((i + 1.5) * DA); w.isPickable = false; g.metadata.segs[i].items.push(w);
       if (!INK) { const rb = box('rib', .14, r.h, .16, steel, g, Math.cos(i * DA) * (r.r - .07), r.h / 2, Math.sin(i * DA) * (r.r - .07)); rb.rotation.y = -i * DA + Math.PI / 2; rb.isPickable = false; g.metadata.segs[i].items.push(rb); } }   // inked room: no vertical ribs (Dave, 2026-12-02)
-    for (const yy of [.12, r.h - .06]) { const t = B.MeshBuilder.CreateTorus('trim', { diameter: r.r * 2 - .3, thickness: yy < 1 ? .16 : .1, tessellation: 64 }, sc); t.material = INK ? steel : brass; t.parent = g; t.position.y = yy; t.isPickable = false; }
+    const inkA1 = INK && r.id === 'A1';   // the inked control room builds its own trim, shaft doors and dome from hunt/cic_layout.js (inkCIC)
+    if (!inkA1) for (const yy of [.12, r.h - .06]) { const t = B.MeshBuilder.CreateTorus('trim', { diameter: r.r * 2 - .3, thickness: yy < 1 ? .16 : .1, tessellation: 64 }, sc); t.material = INK ? steel : brass; t.parent = g; t.position.y = yy; t.isPickable = false; }
     if (!INK) for (const rr of [r.r * .35, r.r * .7, r.r - .2]) { const t = B.MeshBuilder.CreateTorus('ring', { diameter: rr * 2, thickness: .04, tessellation: 64 }, sc); t.material = ringM; t.parent = g; t.position.y = .04; t.isPickable = false; }
-    for (const sx of [-1, 1]) { slot('hatch', rt => { const d = B.MeshBuilder.CreateTorus('door', { diameter: 1.2, thickness: .12 }, sc); d.material = brass; d.parent = rt; d.rotation.z = Math.PI / 2; d.isPickable = false; return d; }, g, sx * (r.r - .05), 1.0, 0, { id: 'hatch:' + r.id + (sx < 0 ? 'p' : 's'), ry: sx < 0 ? Math.PI / 2 : -Math.PI / 2, onload: h => segAdd(sx < 0 ? Math.PI : 0, h.getChildMeshes()) }); segAdd(sx < 0 ? Math.PI : 0, [slots['hatch:' + r.id + (sx < 0 ? 'p' : 's')].fb]); }
+    if (!inkA1) for (const sx of [-1, 1]) { slot('hatch', rt => { const d = B.MeshBuilder.CreateTorus('door', { diameter: 1.2, thickness: .12 }, sc); d.material = brass; d.parent = rt; d.rotation.z = Math.PI / 2; d.isPickable = false; return d; }, g, sx * (r.r - .05), 1.0, 0, { id: 'hatch:' + r.id + (sx < 0 ? 'p' : 's'), ry: sx < 0 ? Math.PI / 2 : -Math.PI / 2, onload: h => segAdd(sx < 0 ? Math.PI : 0, h.getChildMeshes()) }); segAdd(sx < 0 ? Math.PI : 0, [slots['hatch:' + r.id + (sx < 0 ? 'p' : 's')].fb]); }
     prop(r.kind, g, r.r, r.h);
     // wall annunciator strips: a dark plate with three LEDs (per-LED blink phase), at the panel seams, skipping the two door positions
     const hs = r.kind === 'tubes' ? [2, 8, 14, 20, 26] : [1.9], step = r.kind === 'tubes' ? 4 : 2;
@@ -898,7 +989,7 @@
       else { PERF.lowSince = 0; PERF.highSince = 0; } }
     if (PERF.on) { PERF.el.style.display = 'block'; PERF.el.textContent = PERF.fps.toFixed(0) + ' fps  ' + PERF.ms.toFixed(1) + ' ms\n' + PERF.draws + ' draws  ' + sc.getActiveMeshes().length + ' meshes\n' + eng.getRenderWidth() + 'x' + eng.getRenderHeight() + '  quality ' + PERF.q + (PERF.res < 1 ? ' ' + Math.round(PERF.res * 100) + '%' : '') + (window.TOON && !TOON.ink ? '  no ink' : ''); } }, 500);
   setTimeout(() => {   // static geometry never moves: skip its world-matrix work every frame (skinned crew and anything that animates are left alone)
-    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|blob|wallsh|p?scr:.*)$/;
+    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|blob|wallsh|dome|cornice|plinth|hatchrim|cickit\d*|chartscr|p?scr:.*)$/;
     let n = 0; sc.meshes.forEach(m => { if (!m.skeleton && STATIC.test(m.name) && !m.isWorldMatrixFrozen) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); n++; } }); PERF.frozen = n; }, 15000);
   eng.runRenderLoop(() => sc.render()); addEventListener('resize', () => eng.resize());
   // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second

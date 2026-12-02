@@ -12,9 +12,9 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const t0 = await p.evaluate(() => CIC.S.t); await p.waitForTimeout(3000); r = await p.evaluate(() => CIC.S.t); ok('the practice clock runs', r > t0, [t0, r]);
   await p.screenshot({ path: out + '/1_home.png' });
   r = await p.evaluate(() => { const v = SHIP_BJS.sc.meshes.find(m => m.name === 'pscr:overview'); return { file: v && v.metadata.console, tex: v && v.material.emissiveTexture.getSize() }; });
-  ok('main viewer is the wide model with a wide picture', /ink_situation_viewer_wide/.test(r.file) && r.tex.width === 1280 && r.tex.height === 720, r);
+  ok('main viewer is the wide three-bay unit with a wide picture', /^viewer#/.test(r.file) && r.tex.width === 1280 && r.tex.height === 720, r);
   r = await p.evaluate(() => ({ coffee: !!SHIP_BJS.sc.meshes.find(m => m.name === 'pscr:thrace'), blobs: SHIP_BJS.sc.meshes.filter(m => m.name === 'blob').length, wall: SHIP_BJS.sc.meshes.filter(m => m.name === 'wallsh').length }));
-  ok('coffee station with its THRACE CAFE plate; contact and wall shadows', r.coffee && r.blobs >= 8 && r.wall === 3, r);
+  ok('coffee station with its THRACE CAFE plate; contact and wall shadows', r.coffee && r.blobs >= 8 && r.wall >= 2, r);
   // look at the coffee station
   await p.evaluate(() => { const c = SHIP_BJS.sc.activeCamera, m = SHIP_BJS.sc.meshes.find(x => x.name === 'pscr:thrace'), q = m.getAbsolutePosition(); const dir = new BABYLON.Vector3(q.x, 0, q.z).normalize(); window.__hold = q.subtract(dir.scale(2.2)).add(new BABYLON.Vector3(0, .9, 0)); c.position = window.__hold.clone(); c.setTarget(q.add(new BABYLON.Vector3(0, .25, 0))); SHIP_BJS.sc.onBeforeRenderObservable.add(() => { if (window.__hold) c.position.copyFrom(window.__hold); }); });
   await p.waitForTimeout(5000); await p.screenshot({ path: out + '/2_coffee.png' }); await p.evaluate(() => { window.__hold = null; });

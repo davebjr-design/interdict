@@ -25,7 +25,7 @@
 
   T.set = function (on) { T.on = !!on; T.mats.forEach(p => { p._material && p._material.markAsDirty(B.Material.MiscDirtyFlag | B.Material.LightDirtyFlag); }); T.refresh(); };
   /* ink: renderOutline on the meshes the camera can plausibly see (the current room's props and crew), capped; walls, floors, ceilings and glass are skipped */
-  const SKIP = /^(wall|floor|ceil|deck|hull|sky|planet|star|dust|glass|scr|pscr|net|ribs?|panel|arc|seg|ring|plume|oglow|coreglow|locklamp|pellcore|nav)/i;
+  const SKIP = /^(wall|floor|ceil|deck|hull|dome|cornice|plinth|hatchlamp|chartscr|sky|planet|star|dust|glass|scr|pscr|net|ribs?|panel|arc|seg|ring|plume|oglow|coreglow|locklamp|pellcore|nav)/i;
   T.eligible = m => m && m.getTotalVertices && m.getTotalVertices() > 8 && m.isVisible !== false && !(m.name && SKIP.test(m.name)) && !m.name.startsWith('scr') && m.material && m.material.alpha >= 1 && !m.material.metadata_notoon;
   T.refresh = function (scene, center, rad) {
     scene = scene || (window.SHIP_BJS && window.SHIP_BJS.sc); if (!scene) return; const c = center || T.center, r2 = (rad || T.rad || 7) * (rad || T.rad || 7); if (center) { T.center = center; T.rad = rad; }
