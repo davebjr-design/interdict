@@ -1,0 +1,40 @@
+{
+  "model": "nano-banana-pro",
+  "refs": [
+    "design/art_style/r1_console_gemini.png",
+    "design/art_style/cic_concept_aft_v1.png"
+  ],
+  "blocks": {
+    "STYLE": "Using the exact art style of the first image (hand-painted cel-shaded, bold black ink outlines of varying weight, flat banded shading with hard-edged shadows, hand-painted grime and rust streaks, gunmetal teal paint with chipped brass trim) and the round domed room of the second image",
+    "ROOM": "A perfectly round, drum-shaped control room about eleven metres across under a shallow ribbed dome with a round lamp hub at the top. Seen from INSIDE the room, at standing eye height: the curved wall wraps round the view; no cutaway, nothing outside the room is visible.",
+    "UNITS": "THE KEY IDEA: the whole circular wall is built from identical structural bays, like a ring of cabinetry fitted into the ship. Between every bay stands the same brass-capped structural pilaster; one continuous cable-tray band runs round the top of the wall under the dome, and one continuous dark plinth runs round the foot. Everything in the room is BUILT INTO a bay: each console grows out of its bay's back panel with a sloped top cowl and side cheeks that sweep back and tuck under the pilasters, so there is no gap behind anything and nothing stands loose in front of the wall. Screens are set flush into angled fascias, never hung on brackets.",
+    "DOOR": "Each ladder-shaft door is a bay of its own: one round pressure hatch, about the height of a crouching person, set in a reinforced framed panel, with a yellow-and-black striped rim, and at its upper corner a small box holding two status lamps, one green and one red, above blank label plates.",
+    "SCREENS": "Every screen is completely blank: a flat matte black rectangle inside its bezel, with no image, no graphics, no glow, no reflections and no text.",
+    "NOCONTROLS": "Consoles carry no knobs, switches, buttons, keyboards, joysticks or trackballs: below the screens only a plain sloped desk lip with a padded hand rest.",
+    "CREW": "Crew wear patched civilian working clothes, coveralls and utility jackets, with no insignia, no armour, no helmets and no weapons.",
+    "NOTEXT": "No words, letters or numbers anywhere; small abstract stencil marks and hazard stripes instead.",
+    "NOTNAVY": "No corridor, no portholes, no windows, no anchors or navy motifs. Even painted lighting, no fog."
+  },
+  "jobs": [
+    {
+      "name": "cic_units_forward",
+      "aspect": "16:9",
+      "prompt": "{STYLE}, draw the interior of a small warship's control room. {ROOM} {UNITS} VIEW: from just behind an empty padded crash couch on a low round dais in the middle, looking forward at the front half of the wall, which reads as one continuous built-in run, left to right: at the far left a ladder-shaft door bay; a two-bay engineering wall panel with three screens set flush in it; a two-bay crew console built into the wall with three screens and a crew member seated at it, back to us; in the centre a three-bay main viewer, one large wide screen recessed in a deep framed surround that spans all three bays; a matching two-bay console on the right with a seated crew member; a one-bay coffee niche built into the wall with a pot clamped in a bracket and mugs in spring clips; at the far right the other ladder-shaft door bay. {DOOR} A round floor hatch with a striped rim in the floor in front of the couch. {SCREENS} {NOCONTROLS} {CREW} {NOTEXT} {NOTNAVY}"
+    },
+    {
+      "name": "cic_units_aft",
+      "aspect": "16:9",
+      "prompt": "Using the exact art style of the first image, the wall-bay system of the second image (brass-capped pilasters between bays, a cable-tray band along the top, a plinth along the bottom, everything set flush inside its bay) and the round domed room of the third image, draw the interior of a small warship's control room. {ROOM} {UNITS} VIEW: from near the front wall looking back across the room at the aft half of the wall, which reads as one continuous built-in run: at the far left and far right the two ladder-shaft door bays; then, on each side moving toward the middle, a bay with a vertical grab rail and an extinguisher held in a recess, a bay with a vertical bundle of three pipes and a hand-wheel valve recessed into the panel, a bay whose whole panel is a tall locker door set flush between the pilasters, and a bay with a breaker cabinet recessed into its panel; nothing stands loose on the floor in front of the wall; in the middle, a three-bay crew console bank built into the wall with four equal screens and a crew member seated at it, back to us. Every pipe runs inside its bay from the top cable-tray band down into the plinth. In the room, the back of an empty crash couch on its dais, and off to the left a standing-height chart table whose whole top is one horizontal screen. {DOOR} {SCREENS} {NOCONTROLS} {CREW} {NOTEXT} {NOTNAVY}",
+      "refs": [
+        "design/art_style/r1_console_gemini.png",
+        "design/art_style/cic_units_elevation_v1.png",
+        "design/art_style/cic_units_forward_v1.png"
+      ]
+    },
+    {
+      "name": "cic_units_elevation",
+      "aspect": "16:9",
+      "prompt": "{STYLE}, draw a flat, straight-on front elevation, like an architect's drawing but fully painted, of five adjacent wall bays from a small warship's control room, side by side, no perspective. {UNITS} The five bays, left to right: a bay with a vertical grab rail and an extinguisher in a recess; a ladder-shaft door bay; a two-bay engineering wall panel with three screens set flush in it; a two-bay crew console built into the wall with three screens, its sloped cowl and side cheeks sweeping back to tuck under the pilasters either side. {DOOR} Show clearly how each unit meets the shared pilasters, the cable-tray band along the top and the plinth along the bottom, so that the whole strip reads as one built-in wall. No room, no people, no floor beyond the plinth: just the strip of wall on a plain flat mid-grey background, even lighting. {SCREENS} {NOCONTROLS} {NOTEXT}"
+    }
+  ]
+}

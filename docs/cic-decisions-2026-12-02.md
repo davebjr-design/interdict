@@ -49,6 +49,15 @@ Answers to the questions in `claude/cic-and-hunt-design.md` s8. Read this togeth
 - Soft contact shadows under everything on the floor and behind everything on the wall, so objects sit in the room instead of floating.
 - Every fitting is welded per material into a handful of meshes, each with a fixed ink outline width. Measured: 157 draw calls standing, 107 in the chair; 196k and 171k triangles. Budget is 300 draws and 400k triangles.
 
+## The rebuild: Dave's notes on the plan (later on 2026-12-02)
+- **The layout is fine.** The floor plan in `docs/cic-rebuild-plan.md` stands.
+- **The wall is built of units.** Each 15° segment of the wall is a unit. Whatever goes in it (console, screen, locker, hatch) is built in, with fairings that blend into the shared trim (pilasters, cornice, plinth), so nothing looks dropped into the room.
+- **Shaft hatches lead into bump-outs** along the outside of the hull (as on some Russian submarines), which carry the ladder runs and other services.
+- **Every hatch has a PRESS / VACUUM lamp** beside it, so the crew know opening it will not vent the room.
+- **The ship's small diameter is acceptable**, and probably right.
+- **Next: the same floor plan for every deck, and the whole ship in profile**, once this room is settled.
+- **The captain's floor hatch:** Dave asked what it is for. It is held in reserve pending his answer.
+
 ## The room as built (after Dave's notes, later on 2026-12-02)
 | Console | Screens, left to right as you face it | F key |
 |---|---|---|

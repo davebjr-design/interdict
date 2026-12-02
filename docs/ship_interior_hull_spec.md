@@ -387,6 +387,15 @@ The ship was built for about 75 and is flown by five or six, so most crew space 
 
 **Moving about.** Two 1.4 m round stair shafts, one port and one starboard, run the full height of bays A, B, C and D, each with a ladder and a 1.2 m round side door into every deck. It is the Rocinante's skyscraper model, standing on its tail with the bow at the top: going up a deck means climbing toward the bow. The shafts are built into the cell wall, half in the room and half in the annulus, because in C and D the thermal tower and the 8.4 m reactor shield well take the middle of the room (the shafts clear the shield by about 0.1 m). Two shafts are also two routes: if one is on fire, flooded or blocked, the other still works. In the game the player clicks the ladder and a short animation plays (grab a rung, swing through the door), not free climbing. From the control room to the reactor is one straight line of about 80 m and about fifteen hatches; the missile hold is the long middle, 31 m that the gantry car runs on the axis (the shafts continue there as caged ladders with a landing about every 6 m). A 1.2 m crawl along the keel line, in the annulus outside the cells, is a second route for damage control. Under thrust above about 1 g nobody walks. The CIC has its tilted couches for the three officer stations and the CO, and every other bay has wall-folded brace couches.
 
+**Amended (Dave, 2026-12-02): the shafts move outboard into bump-outs.**
+- The two ladder shafts no longer sit half inside the room. Each runs in a bump-out along its flank of the hull, as on some Russian submarines. The bump-out carries the ladder trunk plus cable and pipe runs. Inside, each deck has a 1.2 m round hatch in its wall into the bump-out.
+- **Every hatch on the ship has a PRESS / VACUUM status lamp beside it.** PRESS lit means the far side holds air and the hatch is safe to open; VACUUM lit means opening it would vent this room.
+- Not yet settled; for the whole-ship floor-plan pass:
+  - the bump-out's size and length along the hull;
+  - how it crosses the annulus tanks and the radiator channels (open item 7);
+  - the hull diameter, now that the control room is 11.2 m across in the build. Hull = room + wall + 2 m annulus each side: about 15.6 m, against the 14 m above.
+- Control-room details: `docs/cic-rebuild-plan.md`.
+
 ## Damage zones, game mapping and open questions
 
 Each sealed cell is a damage zone, so the damage control screen can draw seven cells, the bow array, the lithium tank groups, the water tanks and the two pods as one schematic.

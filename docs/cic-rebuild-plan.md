@@ -1,134 +1,191 @@
-# Control room rebuild: plan for approval (2026-12-02)
+# Control room rebuild: plan for approval (2026-12-02, revision 2)
 
-Dave, 2026-12-02: the procedural fit-out "went badly" (objects overlapping, ladders to nowhere, cables in front of screens). He approved rebuilding the room from generated pieces, stations without physical controls, keeping everything the room has now, done step by step with approval, and consistent with the documentation.
+**History.**
+- Dave, 2026-12-02: the procedural fit-out "went badly" (objects overlapping, ladders to nowhere, cables in front of screens). He approved rebuilding the room from generated pieces: stations without physical controls, everything the room has now kept, done step by step and consistent with the docs.
+- Revision 1 (floor plan, two concept images): the layout is fine.
+- Revision 2 answers his notes on it:
+  - the art still looked like objects dropped into the room, so the wall becomes units with a shared trim;
+  - the side hatches lead into bump-outs along the hull;
+  - every hatch gets a PRESS / VACUUM lamp;
+  - he asked what the captain's hatch is for (section 4).
 
-**Status:** step 0 done (the procedural pipes, ladders and wall kit are removed; shadows kept; commit 43c93e5). This plan, the floor plan and two concept images are step 1, for approval. No other credits spent.
+**Status.**
+- Step 0 done: the procedural fit-out is removed, shadows kept (commit 43c93e5).
+- The layout file, checker and floor plan are revised.
+- Five concept images made, 54 credits in all. Nothing else spent.
 
-## 1. How overlaps are prevented this time
+## 1. The wall as units, with one trim
 
-- **One layout file is the only source of positions:** `web/ship3d_babylon/hunt/cic_layout.js`. The build places from it, the floor plan is drawn from it, and a checker tests it.
-- **The checker** (`tools/cic_layout_check.js`, run as a test) fails on any of these:
-  - two floor units overlap, or stand less than 0.3 m apart;
-  - a floor unit reaches into the wall kit;
-  - something stands in a door approach or on the floor hatch;
-  - wall items overlap each other or a shaft casing;
-  - a screen hangs over anything but a plain wall bay;
-  - the captain cannot see the main viewer, the engineering panel or the annunciator from the chair;
-  - a station, door, the hatch, the chart table or the coffee cannot be walked to.
-- **The wall is 24 bays of 15° (1.47 m each)**, each given a type: shaft, plain, vent, services, locker, breaker or doorside. Height bands are fixed:
+Every 15° segment of the wall (24 bays of 1.47 m) belongs to exactly one **unit**, one, two or three bays wide.
 
-  | Band | Height | What goes there |
-  |---|---|---|
-  | Kick plate | 0 to 0.15 m | One continuous ring, built in code |
-  | Wall kit | 0.15 to 2.75 m | Generated pieces, at most 0.30 m deep |
-  | Cornice cable tray | 2.75 to 3.0 m | One continuous ring, built in code |
-  | Dome | 3.0 m at the wall to 5.0 m at the centre | Shell and ribs in code, generated lamp hub |
+**Shared trim, the same everywhere:**
+- a brass-capped **pilaster** at every unit boundary (a thin mullion inside wide units);
+- one continuous **cable-tray cornice** at 2.75 to 3.0 m;
+- one continuous **plinth** at 0 to 0.15 m.
 
-- **Anything that runs round the room is one continuous ring in code**, so it cannot break or end in a wall. **Anything generated starts and ends inside its own bay**: its pipes run straight from the cornice down to the kick plate. Each piece is scaled to its envelope, and the checker is re-run.
+The cornice and plinth are built in code as continuous rings, so they cannot break.
 
-Drawing: `docs/img/cic_floor_plan.png` (plan and unrolled wall).
+**What goes in a unit is built into it.**
+- A console grows out of its unit's back panel: a sloped top cowl, and side cheeks that sweep back and tuck under the pilasters.
+- Screens sit flush in angled fascias, never on brackets.
+- Lockers, pipes, breakers and extinguishers sit inside the bay, not in front of it.
+- Pipes run inside their bay from the cornice down into the plinth.
+- Nothing stands loose against the wall. The only things on the floor are the furniture: crew seats, the command chair on its dais, Pell's pedestal and the chart table.
 
-## 2. Checked against the documentation
+**How the kit is made.**
+- The pilaster is generated once and reused at every boundary.
+- Each unit is generated with plain side flanges that tuck behind the pilasters, so neighbouring units always meet cleanly.
+
+| Bays | Unit | Holds |
+|---|---|---|
+| 0 | Shaft door (left) | 1.2 m round hatch into the bump-out, PRESS / VACUUM lamp |
+| 1–2 | Engineering | Annunciator, engineering screen, nine-dial screen, intercom grille |
+| 3–4 | Tactical (Dace) | Console: TARGET ID, TACTICAL, FIRE CONTROL |
+| 5–7 | Main viewer | One 2.4 × 1.35 m screen recessed in a framed surround |
+| 8–9 | Nav / helm (Abara) | Console: HELM, NAV PLANNER, COMMAND NET |
+| 10 | Coffee niche | Pot and mugs clamped in a recess, THRACE CAFÉ plate |
+| 11, 13, 23 | Door side | Grab rail, extinguisher in a recess, 1MC grille |
+| 12 | Shaft door (right) | As bay 0 |
+| 14, 22 | Services | Three pipes and a hand-wheel valve in a recessed channel |
+| 15, 21 | Locker | Full-height flush locker door |
+| 16, 20 | Breaker | Recessed breaker cabinet |
+| 17–19 | Science bank (Quill) | Console: EM, OPTICAL, THERMAL IR, CONTACTS |
+
+The front half is one continuous built-in run: engineering, tactical, main viewer, nav, coffee.
+
+## 2. How overlaps are prevented
+
+All positions come from one file, `web/ship3d_babylon/hunt/cic_layout.js`. The build places from it, the floor plan is drawn from it, and the checker (`tools/cic_layout_check.js`) tests it.
+
+The checker fails if:
+- a bay is in no unit or in two;
+- furniture overlaps a unit or other furniture, or stands closer than 0.3 m;
+- a door approach or the hatch is blocked;
+- a hatch lacks its PRESS / VACUUM lamp;
+- the captain cannot see the main viewer or the engineering unit from the chair;
+- a station, door, the hatch, the chart table or the coffee cannot be walked to.
+
+It passes now. Drawing: `docs/img/cic_floor_plan.png`, the plan with the wall unrolled under it.
+
+## 3. Hatches, the bump-outs, and the PRESS / VACUUM lamp
+- **Bump-outs** (Dave): each ladder shaft runs in a bump-out along its flank of the hull, as on some Russian submarines. It carries the ladder trunk plus cable and pipe runs. In this room the shaft door is a flush wall unit: a 1.2 m round hatch, striped rim, grab rails. The ladder is beyond it, in the bump-out, going down; this is the top deck.
+- **PRESS / VACUUM lamp on every hatch.** A small two-lamp box on the door panel's upper corner:
+  - PRESS (green) lit: the far side holds air, safe to open;
+  - VACUUM (red) lit: opening the hatch would vent the room.
+- **The lamp is live, not painted.**
+  - The model carries blank label plates; the words are painted in code, because the image model garbles lettering.
+  - The lamps are driven by game state: PRESS normally, VACUUM if the trunk is breached. This gives damage control something to show.
+- **Recorded in the hull spec** as an amendment to "Moving about". The bump-out's size and its route past the tanks and radiator channels are settled in the whole-ship pass.
+
+## 4. The captain's floor hatch (Dave asked what it is for)
+- The hull spec puts the captain's stateroom on the deck below (A2): a 3.4 m pod "under the CIC's floor hatch", with "the only door on the ship that closes".
+- The hatch would be the captain's private ladder down to his quarters, which is where Dave decided the patron's briefing call can be taken.
+- The alternative is to drop it and reach the quarters by the shafts like everyone else, one deck down. The pod's side door on A2 already exists in the spec.
+- **Held in reserve until Dave decides.** It costs nothing until then.
+
+## 5. The ship's diameter (Dave: small should be fine)
+- The hull spec's hull is **14 m across**, built round a **9.6 m** control room: a 10 m pressure cell plus a 2 m tank ring each side. An Ohio-class submarine is 12.8 m.
+- This build's room is **11.2 m** (Dave: "a little roomier"). Carried through the same way, that makes the hull **about 15.6 m**, and about 19 m across the bump-outs.
+- Both are small. Which one stands is the first question of the whole-ship pass.
+
+## 6. Checked against the documentation
 
 | The docs say | Where | The plan |
 |---|---|---|
-| The control room is a round puck; ceiling 3.0 m at the rim rising to 5.0 m at the centre (the bay's forward head is its dome) | `ship_interior_hull_spec.md` (room schedule; open item 6); `command_experience.md` build step 5 "CIC rebuilt to match (dome…)" | **Domed ceiling.** Today's room has a flat 3.2 m ceiling, which both docs flagged |
-| Room 9.6 m across | hull spec | Keeps Dave's 11.2 m ("a little roomier", today). Noted, not changed |
-| No free-standing ladders. Two 1.4 m stair shafts, port and starboard, built into the wall (half inside the room), each with a ladder and a **1.2 m round side door** into every deck | hull spec, "Moving about"; decided 15 November | **Two shaft casings on the side walls, each with a round hatch.** The ladders are inside the shafts. The CIC is the top deck, so they only go down |
-| Science bank aft, "between the two ladders" | `claude/cic-and-hunt-design.md` §2 (Dave) | The science bank fills the aft wall between the two side-wall shafts. My fit-out's two ladders beside the science bank contradicted the hull spec and are gone |
-| The captain's stateroom is a 3.4 m pod on A2 **under the CIC's floor hatch** | hull spec, room schedule and "Berths" | **A round floor hatch in front of the chair**, with a short ladder down. When A2 is built, the pod goes under it |
-| The centre of every deck stays clear for the room's own business | hull spec | The centre holds only the dais, the chair and the hatch |
-| No gravity at coast; rails everywhere; brace points | hull spec; `mechanics_brace.md` | Grab rails beside both hatches and on the door-side bays; belts at every seat. The brace-point list is rebuilt from the layout |
-| Hazard stripes on hatch rims; brass fittings on our ship only | hull spec, colour cues | Striped hatch rims, brass trim |
-| Stations, officers and screens | `cic-decisions-2026-12-02.md` | Unchanged: same screens, same F keys, same crew |
-| Engineering panel on a side wall in the captain's glance; annunciator beside it | decisions doc | Left wall. The checker confirms the chair sees all of both |
-| Coffee station | decisions doc | Right wall, unchanged |
-| Chart table aft of the command chair, between the chair and the science bank | `ftl-and-chart-table.md` | **Aft right of the chair.** Straight aft leaves only 1 m between the dais and Quill's seat, too little to walk round a table. The table is built now; its screen stays black until the FTL work |
-| No words on anything; blank black screens; civilian crew; no navy motifs; teal and brass palette | `claude/art-pipeline-cic-stations.md` | In every prompt |
-| Remove the physical controls (Dave, today) | — | Consoles come back with a plain desk lip and hand rest. FIRE stays on the screen and the bottom bar. Kept as part of the story or fiction: the engineering panel's intercom grille (how Castellan is reached), Pell's pedestal with its dead key slot, the coffee station's clamps |
+| Round puck; ceiling 3.0 m at the rim rising to 5.0 m at the centre (the forward head is its dome) | `ship_interior_hull_spec.md`; `command_experience.md` build step 5 | Domed ceiling; today's is flat at 3.2 m |
+| Ladder shafts, port and starboard, with 1.2 m round side doors | hull spec, now amended (bump-outs) | Two flush shaft-door units on the side walls |
+| Science bank aft, "between the two ladders" | `claude/cic-and-hunt-design.md` §2 | The science bank fills the aft wall between the two side-wall shafts |
+| No gravity at coast; rails everywhere; brace points | hull spec; `mechanics_brace.md` | Grab rails built into the door and door-side units; belts at every seat; brace points rebuilt from the layout |
+| Hazard stripes on hatch rims; brass on our ship only | hull spec, colour cues | Striped hatch rims, brass pilaster caps |
+| Stations, officers, screens, F keys | `cic-decisions-2026-12-02.md` | Unchanged |
+| Engineering panel in the captain's glance; annunciator beside it | decisions doc | Engineering unit, bays 1–2, annunciator included; 100% visible from the chair |
+| Chart table aft of the chair | `ftl-and-chart-table.md` | Aft right of the chair (straight aft leaves 1 m); its screen stays black until the FTL work |
+| No words; blank screens; civilian crew; no navy motifs | `claude/art-pipeline-cic-stations.md` | In every prompt; hatch-lamp words painted in code |
+| Remove physical controls (Dave) | — | Plain desk lip and hand rest. FIRE stays on screen. The intercom grille, Pell's pedestal and the coffee clamps stay |
 
-## 3. Everything in the room now, and what happens to it
+## 7. Everything in the room now, and what happens to it
 
 | Element | Plan |
 |---|---|
-| Main viewer | Regenerated **without the hanging cables**, mounted flush; screen 2.2 × 1.24 m (now 1.48 × 0.83) |
-| Tactical station (Dace) and seat | Regenerated without controls; three 4:3 screens: TARGET ID, TACTICAL, FIRE CONTROL |
-| Nav / helm station (Abara) and seat | Regenerated without controls; three 4:3 screens: HELM, NAV PLANNER, COMMAND NET. The side screens grow from 19 cm wide to about 44 cm |
-| Science bank (Quill) and seat | Regenerated without controls; four equal 4:3 screens: EM, OPTICAL, THERMAL IR, CONTACTS |
-| Engineering panel | Regenerated: two 4:3 screens side by side (status, and the nine live dials as a screen) plus the intercom grille |
-| Annunciator | Regenerated as a plain framed screen (today it borrows the old viewer model, buttons and all) |
-| Coffee station, THRACE CAFÉ plate | Kept as is |
-| Command couch, crew seats, the dais | Kept |
-| Pell's pedestal | Kept |
-| The two shaft hatches | Replaced by generated shaft casings with round hatches |
-| Flat ceiling, its lamp collar, the three pipe rings | Replaced by the dome, the cornice tray and the kick plate |
+| Main viewer | Becomes the 3-bay viewer unit: 2.4 × 1.35 m screen (now 1.48 × 0.83), no hanging cables |
+| Tactical and nav stations, seats | 2-bay console units without controls; same three screens each; nav side screens grow from 19 cm to about 44 cm wide |
+| Science bank, seat | 3-bay console unit without controls; four equal screens |
+| Engineering panel and annunciator | One 2-bay engineering unit with all three screens and the intercom grille |
+| Coffee station, THRACE CAFÉ plate | Rebuilt as a coffee niche unit; the plate is kept |
+| Command couch, crew seats, dais, Pell's pedestal | Kept |
+| Shaft hatches | Flush shaft-door units with PRESS / VACUUM lamps |
+| Flat ceiling, its lamp collar, the pipe rings | Replaced by the dome, cornice and plinth |
 | Contact and wall shadows | Kept, placed from the layout |
-| Crew, live screens, menus, 1MC and action-stations lighting, exterior feed | Unchanged |
+| Crew, live screens, menus, 1MC and action-stations light, exterior feed | Unchanged |
 
-## 4. Pieces to generate
+## 8. Concept images (54 credits)
 
-Each piece: one Gemini image (9 credits), which I review against the spec and show you, then a Meshy model (15 credits), then its screens are measured and mounted.
+`design/art_style/`: `cic_concept_forward_v1`, `cic_concept_aft_v1` (revision 1), `cic_units_forward_v1`, `cic_units_aft_v2`, `cic_units_elevation_v1` (revision 2).
 
-| Piece | Envelope (w × h × d) | Screens (all blank black in the art) | Notes |
-|---|---|---|---|
-| Wall fixture: services | 0.9 × 2.6 × 0.3 m | none | Three pipes from the cornice to the kick plate, hand-wheel valve, junction box |
-| Wall fixture: locker | 0.9 × 2.6 × 0.3 m | none | Damage-control locker |
-| Wall fixture: breaker | 0.9 × 2.6 × 0.3 m | none | Breaker cabinet, conduit up to the cornice, two small dials |
-| Wall fixture: door side | 0.9 × 2.6 × 0.3 m | none | Grab rail, extinguisher in a bracket, 1MC speaker grille |
-| Shaft casing with hatch | 1.5 × 2.75 × 0.7 m, half-round | none | 1.2 m round hatch, striped rim |
-| Captain's floor hatch | 0.9 m round, flush | none | Striped rim, fold-down rail |
-| Main viewer | 2.5 × 1.65 × 0.25 m | 1 × 16:9, 2.2 × 1.24 m | Flush wall mount, no cables, no buttons |
-| Tactical station | 1.6 × 1.45 × 1.0 m | 3 × 4:3: centre 0.56 × 0.42 m, sides 0.44 × 0.33 m angled in | Heavier, angular body |
-| Nav station | 1.6 × 1.45 × 1.0 m | 3 × 4:3, same sizes | Lighter, rounder body, so the two read apart |
-| Science bank | 3.4 × 1.45 × 0.95 m | 4 × 4:3, each 0.52 × 0.39 m | Gently curved |
-| Engineering panel | 2.0 × 1.2 × 0.25 m | 2 × 4:3, each 0.72 × 0.54 m | Intercom grille at the right |
-| Annunciator frame | 0.75 × 0.6 × 0.15 m | 1 × 4:3, 0.56 × 0.42 m | Plain riveted frame |
-| Chart table | 1.5 × 0.95 × 1.0 m | 1 × 4:3 horizontal, 1.2 × 0.9 m | Standing height, rails round it |
-| Dome lamp hub | 1.8 m round | none | Seen from below |
-
-## 5. Concept images (look target, 18 credits)
-
-`design/art_style/cic_concept_forward_v1.png` and `cic_concept_aft_v1.png` (spec `design/art_style/specs/cic_round5_concept.json`).
-
-What they get right:
-- A round drum room with a ribbed dome, a lamp hub and caged lamps along the ribs, and a cable-tray ring where the wall meets the dome.
-- Shaft doors with striped rims on both side walls, and the floor hatch in front of the chair.
-- The engineering panel and annunciator on the left wall, the coffee cabinet on the right.
-- Pipes running straight from the tray to the floor, valve wheels, lockers and breaker cabinets on the aft wall.
-- The chart table aft left in the aft view, which is the chair's right.
-- Nothing hanging in front of a screen.
+What the revision 2 images show:
+- **The elevation** shows the trim system itself:
+  - brass-capped pilasters, the cable-tray band along the top, the plinth;
+  - the door bay with its two-lamp box over blank label plates;
+  - a door-side bay with grab rail and extinguisher;
+  - an engineering screen bay, and a console whose cowl meets the pilasters.
+- **Looking forward:** the front half as one built-in run, with the main viewer recessed across its bays, the coffee niche in the wall and status lamps over both doors.
+- **Looking aft:** pipes, lockers and the extinguisher sit flush in their bays; the science bank is built into the wall.
 
 What the build will not copy:
-- The hatches are drawn as tall ovals. The spec says 1.2 m round, so the build makes them round.
-- The chair is a sofa in one image and an office chair in the other. The real crash couch stays.
-- The science bank shows three screens instead of four, and the consoles still carry small keypads. This is why each station is generated on its own with an exact screen count, then checked.
-- Both images are cut-away dioramas, seen from outside the wall. In the game you stand inside.
+- the oval hatches (the spec says 1.2 m round);
+- the office chair (the real crash couch stays);
+- three screens on the science bank instead of four, and small keypads on the consoles;
+- a coffee niche on the aft wall.
 
-## 6. Steps and approval gates
+That is why each unit is generated on its own with exact screen counts, then measured.
 
-0. ~~Strip the procedural fit-out~~ (done).
-1. **This plan, the floor plan, two concept images. Approval.**
-2. **The room shell in code.** No credits. Dome, cornice tray, kick plate, plain and vent bays; the shaft casings and floor hatch as placeholders; every existing piece re-placed from the layout file. The checker runs as a test. Screenshots to you.
-3. **Wall kit.** Images of the four fixtures, the shaft casing and the floor hatch go to you first, then models, then placement.
-4. **Stations without controls.** Images of the six pieces go to you as a set, then models, then the screens are measured and mounted, then the tests run.
+## 9. Pieces to generate
+
+Each piece: a Gemini image (9 credits), which I check and show you, then a Meshy model (15 credits), then its screens are measured and mounted.
+
+| Piece | Bays | Screens (blank black in the art) |
+|---|---|---|
+| Pilaster (reused at every boundary) | — | none |
+| Shaft door unit | 1 | none; two-lamp box with blank plates |
+| Door-side unit | 1 | none |
+| Services unit | 1 | none |
+| Locker unit | 1 | none |
+| Breaker unit | 1 | none |
+| Coffee niche unit | 1 | THRACE CAFÉ plate (existing canvas) |
+| Engineering unit | 2 | 3 × 4:3: annunciator 0.5 × 0.38 m, engineering 0.64 × 0.48 m, dials 0.64 × 0.48 m |
+| Tactical console unit | 2 | 3 × 4:3: centre 0.6 × 0.45 m, sides 0.48 × 0.36 m angled in |
+| Nav console unit | 2 | 3 × 4:3, same sizes; lighter, rounder body so the two read apart |
+| Main viewer unit | 3 | 1 × 16:9, 2.4 × 1.35 m |
+| Science console unit | 3 | 4 × 4:3, each 0.52 × 0.39 m |
+| Chart table (furniture) | — | 1 × 4:3 horizontal, 1.2 × 0.9 m |
+| Dome lamp hub | — | none |
+| Captain's floor hatch | — | only if Dave keeps it |
+
+The dome shell and ribs, cornice and plinth are built in code and painted in the same style.
+
+## 10. Steps and approval gates
+0. ~~Strip the procedural fit-out.~~ Done.
+1. ~~Plan, floor plan, concept images.~~ Done; revision 2 is this document. **Approval.**
+2. **Room shell in code** (no credits):
+   - dome, cornice, plinth, pilasters as placeholders;
+   - every unit as a placeholder block in its bays;
+   - the PRESS / VACUUM lamps working;
+   - every existing piece re-placed from the layout file;
+   - the checker running as a test.
+   Screenshots to you.
+3. **Trim and small units:** pilaster, shaft door, door side, services, locker, breaker, coffee niche. Images to you first, then models.
+4. **Station units:** engineering, tactical, nav, main viewer, science. Images to you as a set, then models, then the screens are measured and mounted, then the tests run.
 5. **Chart table and dome hub.**
-6. **Finish.** Performance check (budget 300 draw calls, 400k triangles), all tests, docs, hosted build and zip.
+6. **Finish:** performance check (300 draw calls, 400k triangles), tests, docs, hosted build and zip.
+7. **Then (Dave): the same floor plan for every deck and the whole ship in profile.** First questions: the hull diameter, the bump-outs' size and route, the captain's hatch.
 
-## 7. Credits
+## 11. Credits
 
 | Item | Credits |
 |---|---|
-| Concept images (2), spent | 18 |
-| Wall kit (6 pieces) | 144 |
-| Stations (6 pieces) | 144 |
+| Concept images so far | 54 (spent) |
+| Trim and small units (7) | 168 |
+| Station units (5) | 120 |
 | Chart table and dome hub | 48 |
 | Reserve for redos (about 3) | 70 |
-| **Total** | **about 425 of 2,887** |
-
-This is up from the ~260 first quoted, because the doc check added the shaft casings, the floor hatch, the dome hub and the chart table.
-
-## 8. Defaults taken (say if any should change)
-- The captain's floor hatch sits between the chair and the main viewer.
-- The chart table sits aft right of the chair.
-- The tactical station loses its guarded firing lever; FIRE stays on screen.
-- The room stays 11.2 m across.
+| **Total** | **about 460 of the 2,887 there were** |
