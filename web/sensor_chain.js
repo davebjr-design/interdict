@@ -48,9 +48,9 @@
   const partsOf = o => o.sinkFull > 0 ? o.parts.map((q, i) => i ? q : { T: q.T + (560 - q.T) * o.sinkFull * 0.6, eps: q.eps + (0.85 - q.eps) * o.sinkFull, A: q.A }) : o.parts;
 
   // ---- observers: sensor hardware (physics) and interpretation modules (rate). Noise floors are the game-scale constants.
-  const OBSERVER = { p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, hull: 140,
-    thermal: { neiL: 2.6e-13, neiM: 1.2e-13, res: 2e-5 },            // noise-equivalent irradiance W m^-2 (LWIR, MWIR); single-look bearing error (rad) at SNR 1
-    optical: { nef: 3.5e-12, res: 2e-6 },                           // noise-equivalent flux W m^-2; bearing error at SNR 1
+  const OBSERVER = { p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, hull: 140, baseK: 1,   // baseK: converts cross-range speed to real baseline metres when the caller scales distances
+    thermal: { neiL: 2.6e-13, neiM: 1.2e-13, res: 2e-4 },            // noise-equivalent irradiance W m^-2 (LWIR, MWIR); single-look bearing error (rad) at SNR 1
+    optical: { nef: 3.5e-12, res: 2e-5 },                           // noise-equivalent flux W m^-2; bearing error at SNR 1
     em: { gainDb: 20, tsys: 290, rbw: 1e3, res: 5e-3, pingRange: 9e7 },
     modules: { thermal: 1, optical: 1, em: 1 } };
   const makeObserver = over => { const o = Object.assign({}, OBSERVER, over); for (const b of BANDS) o[b] = Object.assign({}, OBSERVER[b], over && over[b]); o.modules = Object.assign({}, OBSERVER.modules, over && over.modules); o.p = { ...o.p }; o.v = { ...o.v }; return o; };
@@ -90,7 +90,7 @@
     cruiser: { sd: { logT: 0.06, logA: 0.12, glint: 0.2 }, pBurn: 0.5, pEmit: 0.5, warship: true },
     battleship: { sd: { logT: 0.06, logA: 0.12, glint: 0.2 }, pBurn: 0.5, pEmit: 0.5, warship: true } };
   for (const k in TYPES) TYPES[k].mean = trueFeatures(makeObject(k));
-  const RULES = { on: 1.5, off: 0.8, strong: 8, triageT: 20, bg: 0.25, featRate: 0.125, idThr: 0.9, idHold: 45, loseT: 120, tau: 90, posRef: 2.0e6, velRef: 400, lockOn: 0.8, lockWork: 0.3, aMax: 30 };
+  const RULES = { on: 1.5, off: 0.8, strong: 8, triageT: 20, bg: 0.25, featRate: 0.125, idThr: 0.9, idHold: 45, loseT: 120, tau: 90, posRef: 3.0e5, velRef: 2000, lockOn: 0.8, lockWork: 0.3, aMax: 30 };
 
   // ---- Layer 5: the contact file
   function newFile(id, seed) {
@@ -122,8 +122,8 @@
       if (sg.thermal.burn || sg.optical.burn) { const b0 = file.burnSec; file.burnSec += dt * Math.max(k('thermal'), k('optical')) / att; if (b0 < 3 && file.burnSec >= 3) ev('burn', {}); }
       for (const e of sg.em.emitters) if (e.snr >= R.on) { const c0 = file.emitSec[e.cat] || 0, c1 = c0 + dt * k('em') / att; file.emitSec[e.cat] = c1; if (c0 < 2 && c1 >= 2) ev('emitter', { cat: e.cat }); }
       // track looks: bearing from the sharpest band; range from the hull baseline plus our own cross-range motion; closing speed from Doppler when something emits
-      let wb = 0; for (const b of BANDS) if (sg.snr[b] > 0.5) { const e = obs[b].res * Math.max(1 / sg.snr[b], 0.05); wb += k(b) / (e * e); } file.w.brg += wb * dt;
-      const sb1 = wb > 0 ? 1 / Math.sqrt(wb) : 1, B = obs.hull + Math.abs(g.vt) * 30, er = g.d * g.d * sb1 / B; file.w.rng += dt / (er * er);
+      let wb = 0; for (const b of BANDS) if (sg.snr[b] > 0.5) { const e = obs[b].res * Math.max(1 / sg.snr[b], 0.25); wb += k(b) / (e * e); } file.w.brg += wb * dt;
+      const sb1 = wb > 0 ? 1 / Math.sqrt(wb) : 1, B = obs.hull + Math.abs(g.vt) * 30 * (obs.baseK || 1), er = g.d * g.d * sb1 / B; file.w.rng += dt / (er * er);
       const dop = sg.em.emitters.reduce((m, e) => e.snr > (m ? m.snr : R.on) ? e : m, null); if (dop) { const e = 8 / Math.sqrt(dop.snr); file.w.vr += k('em') * dt / (e * e); }
     } else if (file.stage >= 2 && file.stage < 4 && file.lastT != null && file.t - file.lastT > R.loseT) { file.stage = 1; file.phase = 'sweep'; file.triage = 0; ev('faded', {}); }
     if (opts.ping && g.d <= obs.em.pingRange && !(opts.env && opts.env.blocked)) { file.w.rng = Math.max(file.w.rng, 1 / (500 * 500)); file.w.brg = Math.max(file.w.brg, 1 / (1e-4 * 1e-4)); file.pinged = file.t; if (file.stage === 1) { file.stage = 2; file.phase = 'anomaly'; file.firstT = file.t; file.seen = true; file.lastT = file.t; ev('anomaly', { band: 'em' }); } }

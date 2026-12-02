@@ -22,7 +22,7 @@ const WEAK = { thermal: { neiL: 2.6e-11, neiM: 1.2e-11 }, optical: { nef: 3.5e-1
   chk('strong readings expedite triage; faint ones take the triage time', d.T[3] === 0 && s.T[3] > 10, 'stealth t3 ' + s.T[3] + ' s');
   chk('a cold stealth ship fails to resolve: an hour on, still quiet ship or debris', cold.stage === 3 && cold.conf < 0.9 && cold.p.stealth + cold.p.debris > 0.95, 'stealth ' + cold.p.stealth.toFixed(2) + ' debris ' + cold.p.debris.toFixed(2));
   chk('it resolves within a minute of burning', s.f.stage === 4 && s.f.id_.type === 'stealth' && s.T[4] >= 3600 && s.T[4] < 3660, 't4 ' + s.T[4] + ' s');
-  chk('identified type is correct for rock, decoy, cruiser, battleship', ['rock', 'decoy', 'cruiser', 'battleship'].every(k => { const r = run(k, 3e7); return r.f.stage === 4 && r.f.id_.type === k; }));
+  chk('identified type is correct for rock, decoy, cruiser, battleship', ['rock', 'decoy', 'cruiser', 'battleship'].every(k => { const r = run(k, 3e7, { T: 3600, obs: { v: { x: 0, y: 300 } } }); return r.f.stage === 4 && r.f.id_.type === k; }));
   const weak = run('destroyer', 3e7, { T: 14400, obs: WEAK }); chk('a weak sensor ship still gets there, much later', weak.f.stage === 4 && weak.f.id_.type === 'destroyer' && weak.T[4] > 3 * d.T[4], 'weak ' + weak.T[4] + ' s, normal ' + d.T[4] + ' s'); }
 var cold;
 // interpretation rate: officer skill, instrument modules, attention
@@ -42,7 +42,7 @@ var cold;
   chk('a contact that goes quiet keeps its identity while its track decays', quiet.f.stage === 4 && quiet.f.id_.type === 'destroyer' && c1 > 0.8 && c2 < 0.3, c1.toFixed(2) + ' -> ' + c2.toFixed(2));
   const hid = run('stealth', 4.5e7, { T: 30, script: (t, o) => { o.ping = t >= 10; } }); chk('a hidden ship that pings is at stage 3 at once, with a bearing and no lock', hid.T[3] === 10 && hid.f.trk.bearingErr < 0.01 && hid.f.trk.lock !== 'locked'); }
 // symmetry and determinism
-{ const us = SC.makeObject('destroyer', { p: { x: 0, y: 0 } }), them = SC.makeObserver({ p: { x: 3e7, y: 0 }, v: { x: 0, y: 0 } }), f = SC.newFile(9); for (let t = 0; t < 600; t++) SC.update(f, us, them, 1, { focus: true });
+{ const us = SC.makeObject('destroyer', { p: { x: 0, y: 0 } }), them = SC.makeObserver({ p: { x: 3e7, y: 0 }, v: { x: 0, y: 300 } }), f = SC.newFile(9); for (let t = 0; t < 1800; t++) SC.update(f, us, them, 1, { focus: true });
   chk('the same chain lets an enemy observer identify us', f.stage === 4 && f.id_.type === 'destroyer');
   const a = run('cruiser', 3e7, { seed: 7 }), b = run('cruiser', 3e7, { seed: 7 }); chk('same seed, same result', a.T[4] === b.T[4] && a.f.trk.range === b.f.trk.range);
   const full = SC.signal(SC.makeObject('stealth', { p: { x: 4.5e7, y: 0 }, sinkFull: 1 }), SC.makeObserver()), empty = SC.signal(SC.makeObject('stealth', { p: { x: 4.5e7, y: 0 } }), SC.makeObserver());

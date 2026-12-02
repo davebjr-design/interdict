@@ -1,7 +1,8 @@
 // Interdict hunt engine v4: REAL TIME with analyst reports. Time unit = game minutes (UI maps real seconds to game minutes).
 // Three analysts (thermal / reactor / occlusion) read contacts on their own schedule; the player directs attention, interprets, locks, tracks, fires.
 const HuntRT = (() => {
-  const FL = (typeof Flight !== 'undefined' && Flight) || require('./flight_model.js');   // Newtonian flight (web/flight_model.js, docs/mechanics_flight.md): SI inside, km and game minutes out
+  const FL = (typeof Flight !== 'undefined' && Flight) || require('./flight_model.js');
+  const SC = (typeof SensorChain !== 'undefined' && SensorChain) || (typeof require !== 'undefined' ? require('./sensor_chain.js') : null);   // the unified sensor chain (web/sensor_chain.js): physical objects -> signal -> contact file. On when RULES.chain is 1.   // Newtonian flight (web/flight_model.js, docs/mechanics_flight.md): SI inside, km and game minutes out
   // RULES: the world, the same for every ship. Never trimmed, never scaled by difficulty.
   const RULES = { dmgExp: 2, sensRef: 40, visDiv: 0.2, visFloor: 0.06, visCap: 0.85, ventSig: 1, floorM: 0.12, blockM: 0.12, edge: 18, N: 8, nreal: 2, nlure: 3, arena: 240, sub: 0.05, secPerMin: 16, halfLife: 3, bait: 0.75, blastSat: 1.6, launchDetect: 1, launchSym: 1, visTier: 0, precharge: 0, tubeKinds: 0, tubeSwap: 0.3, capTime: 0.5, capHold: 0.32, visOn: 0.4, visOff: 0.28, visTrans: 0.14 };   // launchDetect 0: the off switch (docs/mechanics_vampire_detect.md): no launch is ever detected, every volley is first seen when its seeker lights, and our own launches use the old flat roll. launchSym 0: only our launches use the old flat roll
   // PLAYER: our ship and our actions. Copied into s.me for each hunt; trims, Pell assists and decision moments touch only s.me (applyPlayer).
@@ -293,6 +294,40 @@ const HuntRT = (() => {
     if (t >= RULES.visOn || (was === 'contact' && t >= RULES.visOff)) return 'contact';
     return t >= RULES.visTrans ? 'transient' : 'unseen';
   }
+  // ---- the unified sensor chain (claude/unification-audit-2026-12-02.md). Every contact gets a physical object record built from its ship and what it is doing;
+  //   our sensors run SC.update on it into a contact file (a.cf); every hunter runs the same code on our own record into its file on us (a.tf). Off unless RULES.chain is 1.
+  const CH = { scale: 300, ourPreset: { parts: [{ T: 230, eps: 0.35, A: 400 }], albedo: 0.2, spec: 0.5, plume: { T: 2200, A: 300 }, emitters: ['drive', 'search', 'chatter'] } };   // scale: sensor metres per arena metre (the game-scale constant)
+  const chM = q => ({ x: q.x * KM * CH.scale, y: q.y * KM * CH.scale }), chV = v => ({ x: v.vx * MS * CH.scale, y: v.vy * MS * CH.scale });
+  function chainPreset(a) { if (a.kind === 'real') return a.load && a.load.id === 'shade' ? 'stealth' : (a.load && SC.PRESETS[a.load.cls] ? a.load.cls : 'destroyer'); if (a.kind === 'friend') return 'cruiser'; if (a.kind === 'lure') return 'decoy'; return a.id % 2 ? 'rock' : 'debris'; }
+  function chainObject(s, a) {   // layer 1: what that body physically is and is doing right now
+    const o = a.co || (a.co = SC.makeObject(chainPreset(a))), base = a.co0 || (a.co0 = o.parts.map(q => ({ ...q })));
+    o.p = chM(truePos(a, s.t)); o.v = chV(legVel(a, s.t)); o.thrust = a.state === 'disabled' ? 0 : enemyThrust(a, s.t);
+    o.ping = !!(a.spike && s.t < a.spike.until && a.spike.em >= 0.5) || (a.lit || 0) > 0.5; o.lock = !!(a.kind === 'real' && a.aware && (a.know || 0) > 0.8); o.sinkFull = a.vent ? 1 : 0;
+    o.parts = a.state === 'disabled' ? base.map(q => ({ T: 60, eps: q.eps, A: q.A })) : base; return o;
+  }
+  function chainOurObject(s) {   // our own record, as engineering would publish it: heat state, drive, pings
+    const o = s.co || (s.co = SC.makeObject(CH.ourPreset)), v = ourVis(s); o.p = chM(s.player); o.v = chV(s.vel || { vx: 0, vy: 0 }); o.thrust = s.thrust || 0;
+    o.parts = [{ T: 200 + 380 * v, eps: 0.25 + 0.6 * v, A: 400 }].concat(s.vent && s.vent.on ? [{ T: 750, eps: 0.9, A: 150 }] : []); o.ping = !!(s.pingUntil && s.t < s.pingUntil) || !!(s.emSpike && s.t < s.emSpike.until); o.emitters[2].when = s.t < s.quietUntil ? 'never' : 'always'; return o;
+  }
+  function chainObserver(s) { const ob = s.cobs || (s.cobs = SC.makeObserver()), k = Math.max(0.2, s.me.sensor || 1), m = s.me.modules || {}; ob.p = chM(s.player); ob.v = chV(s.vel || { vx: 0, vy: 0 }); ob.baseK = 1 / CH.scale;
+    ob.thermal.neiL = SC.OBSERVER.thermal.neiL / k; ob.thermal.neiM = SC.OBSERVER.thermal.neiM / k; ob.optical.nef = SC.OBSERVER.optical.nef / k; ob.modules = { thermal: m.thermal || 1, optical: m.optical || 1, em: m.em || 1 }; return ob; }
+  function chainTheirObserver(s, a) { const ob = a.cobs || (a.cobs = SC.makeObserver()), L = a.load || {}, se = L.sens || {}; ob.p = chM(truePos(a, s.t)); ob.v = chV(legVel(a, s.t)); ob.baseK = 1 / CH.scale;
+    ob.thermal.neiL = SC.OBSERVER.thermal.neiL / (se.thermal || 1); ob.thermal.neiM = SC.OBSERVER.thermal.neiM / (se.thermal || 1); ob.optical.nef = SC.OBSERVER.optical.nef / (se.optical || 1); ob.em.gainDb = SC.OBSERVER.em.gainDb + 10 * Math.log10(se.em || 1); return ob; }
+  function updateChain(s, h) {   // h in game minutes
+    if (!RULES.chain || !SC) return; const dt = h * GM, obs = chainObserver(s), us = chainOurObject(s), skill = (s.me.sensSkill || 1) * crewEff(s, 'Quill');
+    for (const a of s.an) {
+      const f = a.cf || (a.cf = SC.newFile(a.id, ((s.seed || 1) * 7919 + a.id * 104729) >>> 0)), was = f.stage, p = truePos(a, s.t), n0 = f.events.length;
+      const focus = a.state === 'locked' || s.chainFocus === a.id || s.analysts.some(w => w.task === a.id && !w.hold);
+      SC.update(f, chainObject(s, a), obs, dt, { skill, focus, ping: !!a.chainPing, env: { blocked: blocked(s, s.player, p), backdrop: backdrop(s, a) } }); a.chainPing = false;
+      if (f.stage !== was) evt(s, 'chain_stage', { id: a.id, n: a.id + 1, from: was, stage: f.stage, phase: f.phase, type: f.id_.type, conf: f.id_.conf, outcome: f.outcome });
+      for (let i = n0; i < f.events.length; i++) { const e = f.events[i]; if (e.type === 'burn' || e.type === 'emitter') evt(s, 'chain_event', { id: a.id, n: a.id + 1, what: e.type, cat: e.cat }); }
+      if (a.kind === 'real' && a.state !== 'disabled') { const tf = a.tf || (a.tf = SC.newFile(1000 + a.id, ((s.seed || 1) * 31337 + a.id) >>> 0)); SC.update(tf, us, chainTheirObserver(s, a), dt, { skill: (a.load && a.load.crew) || 1, focus: true, env: { blocked: blocked(s, p, s.player) } }); }
+    }
+  }
+  const chainView = f => f ? { stage: f.stage, phase: f.phase, outcome: f.outcome, type: f.id_ ? f.id_.type : null, idConf: f.id_ ? f.id_.conf : 0, probs: f.id_ ? f.id_.probs : null, warship: f.id_ ? f.id_.warship : 0, lock: f.trk ? f.trk.lock : 'none', trackConf: f.trk ? f.trk.conf : 0,
+    bearing: f.trk ? f.trk.bearing : null, bearingErr: f.trk ? f.trk.bearingErr : null, rangeKm: f.trk && f.trk.range != null ? f.trk.range / KM / CH.scale : null, rangeErrKm: f.trk && f.trk.rangeErr != null ? f.trk.rangeErr / KM / CH.scale : null, posErrKm: f.trk && f.trk.posErr != null ? f.trk.posErr / KM / CH.scale : null, age: f.trk ? f.trk.age : null, bands: f.bands } : null;
+  const chainFile = (s, id) => chainView(s.an[id] && s.an[id].cf), chainThem = (s, id) => chainView(s.an[id] && s.an[id].tf);
+  function chainSummary(s) { const by = { 1: 0, 2: 0, 3: 0, 4: 0 }; for (const a of s.an) by[a.cf ? a.cf.stage : 1]++; let worst = 0; for (const a of s.an) if (a.tf) worst = Math.max(worst, a.tf.stage + (a.tf.trk && a.tf.trk.lock === 'locked' ? 1 : 0)); return { byStage: by, theirBest: worst }; }
   function updateVisibility(s) {
     if (!RULES.visTier) return;
     for (const a of s.an) { if (a.state === 'out') continue; const bd = a.vb = visBreakdown(s, a), ns = seenState(s, a, bd), was = a.seen || 'unseen';
@@ -344,9 +379,9 @@ const HuntRT = (() => {
     if (c.queue.length) { const q = c.queue.splice(0); for (const o of q) { if (s.t > o.until || s.over) continue; if (!fire(s, o.id, null, o.cone, o.kind, o.homing, o.rs, true)) { if (s.t <= o.until && s.an[o.id] && s.an[o.id].state === 'locked') c.queue.push(o); } } }   // fire when ready
   }
   function setLaunch(s, mode) { if (!LAUNCH[mode] || s.me.launch === mode) return false; s.me.launch = mode; if (s.cap) for (const u of s.cap.t) { u.on = false; if (mode === 'gas') u.q = 0; } report(s, 'Abara', mode === 'gas' ? 'Tubes set to cold-gas launch. Quiet on the radio, a cold puff on the optics, and slow to cycle. The gas costs us heat to keep cold.' : 'Tubes set to rail launch. Fast cycle. Every shot is a loud power pulse on the radio.', 'info'); return true; }
-  const shownAn = s => s.an.filter(a => !RULES.visTier || a.seen === 'contact');
+  const shownAn = s => RULES.chain ? s.an.filter(a => a.cf && a.cf.stage >= 2) : s.an.filter(a => !RULES.visTier || a.seen === 'contact');
   const phenOf = a => a && a.kind === 'ghost' && a.phen ? PHEN[a.phen] : null;
-  const isShown = (a, s) => !RULES.visTier || (a.seen === 'contact' || a.seen === 'transient' || (a.seen === undefined && !s));
+  const isShown = (a, s) => RULES.chain ? !!(a.cf && a.cf.stage >= 2) || (!a.cf && !s) : !RULES.visTier || (a.seen === 'contact' || a.seen === 'transient' || (a.seen === undefined && !s));
   function infoMult(s, a, ch) {   // how fast one read on this contact teaches us anything
     const p = truePos(a, s.t), d = Math.hypot(p.x - s.player.x, p.y - s.player.y), v = enemyVis(s, a), hot = a.vent ? 1.6 : 1;
     const sig = ch === 'thermal' ? (0.25 + 0.9 * v) * hot : ch === 'reactor' ? 0.55 + 0.5 * v : 1, R = (ch === 'thermal' ? s.me.sensR : ch === 'reactor' ? s.me.sensR * 0.67 : s.me.sensR * 1.3) * pmv(a, 'sensR', 1);
@@ -683,7 +718,7 @@ const HuntRT = (() => {
   function pingContact(s, id, mod) {   // mod (decision moment M02, narrow ping): { glow, alert, rounds, scan }   // directional active ping: a crisp fix, and anything listening hears it
     const a = s.an[id]; if (s.over || !a || !['open', 'locked'].includes(a.state) || a.idStatus === 'plan' || s.t < s.pingCd || s.t < s.quietUntil) return false;
     s.pingCd = s.t + s.me.pingCd; s.pingUntil = s.t + s.me.pingDur; s.pingMul = mod && mod.glow != null ? mod.glow : 1; const dp = displayPos(s, a); s.pingFx.push({ x: dp.x, y: dp.y, t: s.t });
-    const bl = blocked(s, s.player, truePos(a, s.t));
+    const bl = blocked(s, s.player, truePos(a, s.t)); a.chainPing = true;
     if (bl) report(s, 'Dace', `Active ping on contact ${id + 1} went into the planet. Nothing useful came back, but everyone heard it.`, 'bad', true);
     else if (a.state === 'locked') { a.track = Math.max(a.track, 2); scan(s, a, mod && mod.scan != null ? mod.scan : 1.2); a.pingSolve = s.t + s.me.pingSolve; a.stale = false; report(s, 'Dace', `Active ping on contact ${id + 1}. Fresh fix; it will firm up the solution in about ${mins(s.me.pingSolve)}.`, 'good', true); }
     else { for (let k = 0; k < (mod && mod.rounds != null ? mod.rounds : s.me.pingRounds); k++) for (const c of ['thermal', 'reactor', 'occlusion']) obsRead(s, a, c, s.me.pingWeight, 0.2, 1); report(s, 'Dace', `Active ping on contact ${id + 1}. Every channel just sharpened.`, 'good', true); }
@@ -708,7 +743,7 @@ const HuntRT = (() => {
     s.t += h; moveShip(s, h); foes(s); if (s.over) return;
     { const hs = stealthState(s); if (hs !== (s.heat || 'cold')) { const was = s.heat || 'cold'; s.heat = hs; if (hs === 'hot') report(s, 'Dace', 'We are running hot. Anything listening can hear us. Ease off the sensors or go quiet.', 'danger'); else if (was === 'hot') report(s, 'Dace', 'Heat is coming down. We are not shouting any more.', 'good'); } }
     enemyAI(s, h); sinkStep(s, h); if (s.over) return;
-    updateVisibility(s); capStep(s, h);
+    updateVisibility(s); updateChain(s, h); capStep(s, h);
     braceStep(s, h);
     probeStep(s, h);
     if (s.spool && s.t >= s.spool.at) { s.spool = null; evt(s, 'jump', { escaped: s.an.filter(a => a.kind === 'real' && a.state !== 'disabled').length }); s.escaped = s.an.filter(a => a.kind === 'real' && a.state !== 'disabled').length; s.over = s.dog ? 'jump' : s.disabled ? 'breach' : 'breach0'; report(s, 'Abara', s.dog && s.escaped ? 'Breach drive spooled. Jumping, with hostiles left behind. Expect them to warn the next sector.' : 'Breach drive spooled. Jumping.', s.dog && s.escaped ? 'danger' : 'bad'); return; }
@@ -1302,6 +1337,6 @@ const HuntRT = (() => {
     }
   }
   function setPellAct(s, on) { s.pellAct = !!on && s.integration >= 75; }
-  return { flipAhead, setLaunch, setCharge, setTubeKind, tubeKind, TUBE_KINDS, capOf, capEm, capSum, shownAn, phenOf, PHEN, LAUNCH, theirVis, CATS, CAT_NAME, visBreakdown, ourSigCat, updateVisibility, isShown, knowledge, rsFx, firingSolution, hunchFor, hunchAnswer, launchDecoy, decoyPos, decoyLit, commandDestruct, NAV_STYLES, G_DETENTS, snapG, gBand, autoRoute, previewRoute, gPhys: gPhysNow, gState, upcomingLoad, forceLoad, knockOut, moveKo, captainTakes, captainLeaves, koOf, evt, brgOf, setPD, probe: probeSalvo, markHostile, pdIntercept, emit, setDifficulty, getDifficulty, DIFFICULTY, applyPlayer, RULES, PLAYER, AI, maneuver, trackState, redlineBurn, navBlocked, reanalyze, investigate, heatRate, visIf, arenaPlan, PARTS, MODULES, salvage, reactOf, WARHEAD, HPMAX, dmgEst, landings, perf, symbolFor, shipClass, LOADOUTS, startVent, stopVent, ourVis, enemyVis, infoMult, backdrop, blocked, rangeF, refreshSolution, uncertainty, missilePos, setRoute, relBearing, planInfo, navState, navStart, enemyThrust, enemyState, solveInfo, resolution, P, POSTURE, ANALYSTS, THRESH, goQuiet, advice, setPellAct, newHunt, tick, assign, lockContact, dismissContact, fire, retreat, fanInfo, estAt, spreadAt, START, setOrder, setSpeed, pingContact, displayPos, SPEED, truePos, selfRisk, fireClose, closeInfo, volleyFx, cat, exposure, classify, stealthState, challenge, hailContact, hailLine, HAIL, roleOf, PSET, deployProbes, setProbeLink, recoverProbes, linkNeeded, MOMENTS, MOMENT_RULES, PREP, momentCheck, momentPing, moment, prep, brace, stunned, seenInc, detectLevel, SEEKER_LINEAGE, setBrace: (s, on) => brace(s, on, 'co'), braceNeeded, crewEff, treat, GLOAD, CREW };
+  return { chainFile, chainThem, chainSummary, updateChain, CHAIN: CH, flipAhead, setLaunch, setCharge, setTubeKind, tubeKind, TUBE_KINDS, capOf, capEm, capSum, shownAn, phenOf, PHEN, LAUNCH, theirVis, CATS, CAT_NAME, visBreakdown, ourSigCat, updateVisibility, isShown, knowledge, rsFx, firingSolution, hunchFor, hunchAnswer, launchDecoy, decoyPos, decoyLit, commandDestruct, NAV_STYLES, G_DETENTS, snapG, gBand, autoRoute, previewRoute, gPhys: gPhysNow, gState, upcomingLoad, forceLoad, knockOut, moveKo, captainTakes, captainLeaves, koOf, evt, brgOf, setPD, probe: probeSalvo, markHostile, pdIntercept, emit, setDifficulty, getDifficulty, DIFFICULTY, applyPlayer, RULES, PLAYER, AI, maneuver, trackState, redlineBurn, navBlocked, reanalyze, investigate, heatRate, visIf, arenaPlan, PARTS, MODULES, salvage, reactOf, WARHEAD, HPMAX, dmgEst, landings, perf, symbolFor, shipClass, LOADOUTS, startVent, stopVent, ourVis, enemyVis, infoMult, backdrop, blocked, rangeF, refreshSolution, uncertainty, missilePos, setRoute, relBearing, planInfo, navState, navStart, enemyThrust, enemyState, solveInfo, resolution, P, POSTURE, ANALYSTS, THRESH, goQuiet, advice, setPellAct, newHunt, tick, assign, lockContact, dismissContact, fire, retreat, fanInfo, estAt, spreadAt, START, setOrder, setSpeed, pingContact, displayPos, SPEED, truePos, selfRisk, fireClose, closeInfo, volleyFx, cat, exposure, classify, stealthState, challenge, hailContact, hailLine, HAIL, roleOf, PSET, deployProbes, setProbeLink, recoverProbes, linkNeeded, MOMENTS, MOMENT_RULES, PREP, momentCheck, momentPing, moment, prep, brace, stunned, seenInc, detectLevel, SEEKER_LINEAGE, setBrace: (s, on) => brace(s, on, 'co'), braceNeeded, crewEff, treat, GLOAD, CREW };
 })();
 if (typeof module !== 'undefined') module.exports = HuntRT;
