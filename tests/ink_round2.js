@@ -1,0 +1,41 @@
+// Inked CIC round 2: facing forward on Babylon 9, station radials (REPORT + BRACE, no posture), A/D screen stepping and S back-off,
+// Alt look toggle, exterior view in and out, exterior camera on the main viewer, Inspector loads. Screenshots to $OUT (default /tmp/r2).
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), out = process.env.OUT || '/tmp/r2', types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png' };
+fs.mkdirSync(out, { recursive: true });
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0, async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:' + srv.address().port + '/web/ship3d_babylon/cic.html?mission=0&mute=1'); await p.waitForFunction(() => window.CTL_HOST && window.SHIP_BJS && window.CIC && CIC.S, { timeout: 120000 }); await p.waitForTimeout(10000);
+  const res = []; const ok = (n, c, d) => { res.push(!!c); console.log((c ? 'ok    ' : 'FAIL  ') + n + '  ' + JSON.stringify(d)); };
+  const zoomed = () => p.evaluate(() => SHIP_BJS.api.zoomed()), waitZ = async (want, ms) => { const t0 = Date.now(); let z; while (Date.now() - t0 < (ms || 20000)) { z = await zoomed(); if (want(z)) return z; await p.waitForTimeout(400); } return z; };
+  let r = await p.evaluate(() => { const c = SHIP_BJS.sc.activeCamera, f = c.getForwardRay().direction; return { name: c.name, fz: +f.z.toFixed(2), ver: BABYLON.Engine.Version }; });
+  ok('Babylon 9, first person facing forward', /^9\./.test(r.ver) && r.fz > .8, r); await p.screenshot({ path: out + '/1_start.png' });
+  r = await p.evaluate(() => { const t = SHIP_BJS.api.radial.tree(); return t.map(i => i.lab + (i.kids ? ':' + i.kids.map(k => k.lab).join('/') : '')); });
+  ok('CALL radial: six stations with REPORT, then BRACE and MAIN VIEWER, no posture', r.length === 8 && r.slice(0, 6).every(x => /:REPORT$/.test(x)) && r[6] === 'BRACE' && /^MAIN VIEWER:/.test(r[7]) && !r.join().includes('POSTURE'), r);
+  r = await p.evaluate(() => { const s = SHIP_BJS.api.radial.stations(); return Object.keys(s).map(k => k + ':' + s[k].map(i => i.lab).join('/')); });
+  ok('station hold radials match (REPORT each)', r.every(x => /:REPORT$/.test(x)), r);
+  r = await p.evaluate(async () => { const t = SHIP_BJS.api.radial.tree(), got = []; t[1].kids[0].fn(); await new Promise(r => setTimeout(r, 300)); got.push((document.body.innerText.match(/ABARA: [^\n]*/) || [''])[0]); t[0].kids[0].fn(); await new Promise(r => setTimeout(r, 300)); got.push((document.body.innerText.match(/DACE: [^\n]*/) || [''])[0]); return got; });
+  ok('NAV report from Abara, TACTICAL report from Dace', r && r.some(x => /^ABARA: Speed/.test(x)) && r.some(x => /^DACE: /.test(x)), r);
+  r = await p.evaluate(() => document.body.innerText.match(/STANDING WATCH[^\n]*/)); ok('readiness lamp shows no posture', r && !/CRUISE/.test(r[0]), r);
+  await p.keyboard.press('F3'); let z = await waitZ(z => z === 'scr:fire'); ok('F3: tactical fire screen', z === 'scr:fire', z); await p.waitForTimeout(2500);
+  await p.keyboard.press('KeyD'); z = await waitZ(z => z && z !== 'scr:fire'); ok('D: next screen on the tactical console', z && z !== 'scr:fire', z); await p.waitForTimeout(3500); await p.screenshot({ path: out + '/2_stepD.png' });
+  await p.keyboard.press('KeyA'); z = await waitZ(z => z === 'scr:fire'); ok('A: back to the fire screen', z === 'scr:fire', z); await p.waitForTimeout(2500);
+  await p.keyboard.down('KeyS'); await p.waitForTimeout(500); await p.keyboard.up('KeyS'); z = await waitZ(z => !z, 5000); ok('S backs off the station', !z, z);
+  await p.keyboard.press('AltLeft'); r = await p.evaluate(() => SHIP_LOOK.mode); ok('Alt switches to mouse look', r === 'mouse', r); await p.keyboard.press('AltLeft'); r = await p.evaluate(() => SHIP_LOOK.mode); ok('Alt switches back to hold-to-look', r === 'drag', r);
+  const before = await p.evaluate(() => SHIP_BJS.sc.activeCamera.position.asArray().map(v => +v.toFixed(2)));
+  await p.keyboard.press('Digit8'); await p.waitForTimeout(3000);
+  r = await p.evaluate(() => ({ on: SHIP_EXT.on, cam: SHIP_BJS.sc.activeCamera.name, inside: SHIP_BJS.sc.meshes.find(m => m.name === 'scr:fire').isEnabled(), hull: SHIP_BJS.sc.getMeshByName('hull').isEnabled() }));
+  ok('8: exterior view, interior switched off', r.on && r.cam === 'cam' && !r.inside && r.hull, r); await p.screenshot({ path: out + '/3_exterior.png' });
+  await p.keyboard.press('Digit8'); await p.waitForTimeout(1500);
+  r = await p.evaluate(() => ({ on: SHIP_EXT.on, cam: SHIP_BJS.sc.activeCamera.name, pos: SHIP_BJS.sc.activeCamera.position.asArray().map(v => +v.toFixed(2)), inside: SHIP_BJS.sc.meshes.find(m => m.name === 'scr:fire').isEnabled() }));
+  ok('8 again: back inside where you were', !r.on && r.cam === 'fp' && r.inside && Math.hypot(r.pos[0] - before[0], r.pos[1] - before[1], r.pos[2] - before[2]) < .3, { r, before });
+  await p.keyboard.press('Digit9'); await p.waitForTimeout(3000);
+  r = await p.evaluate(() => { const S = CIC.S, a = S.an.find(x => x.state !== 'out'); if (!a) return { none: true }; CTL.select(a.id); SHIP_EXT.show(a.id); return { id: a.id, feed: !!SHIP_EXT.feed, rt: SHIP_BJS.sc.customRenderTargets.length }; });
+  await p.waitForTimeout(5000); ok('exterior camera on the main viewer, trained on a contact', r.feed && r.rt > 0, r); await p.screenshot({ path: out + '/4_feed.png' });
+  r = await p.evaluate(() => { SHIP_EXT.show(null); return !!SHIP_EXT.feed; }); await p.waitForTimeout(4000); await p.screenshot({ path: out + '/5_feed_ship.png' });
+  r = await p.evaluate(() => { SHIP_EXT.hide(); return { feed: SHIP_EXT.feed, rt: SHIP_BJS.sc.customRenderTargets.length, hull: SHIP_BJS.sc.getMeshByName('hull').isEnabled() }; }); ok('back to the situation picture; exterior off again', !r.feed && r.rt === 0 && !r.hull, r);
+  await p.keyboard.press('KeyI'); await p.waitForFunction(() => window.INSPECTOR, { timeout: 30000 }).catch(() => 0); await p.waitForTimeout(4000);
+  r = await p.evaluate(() => ({ loaded: !!window.INSPECTOR, open: !!window.SHIP_INSP })); ok('I opens the Babylon Inspector', r.loaded && r.open, r); await p.screenshot({ path: out + '/6_inspector.png' });
+  ok('no page errors', !errs.length, errs.slice(0, 4));
+  console.log(res.every(Boolean) ? 'ALL OK (round 2)' : 'SOME FAILED'); await b.close(); srv.close(); });

@@ -287,7 +287,7 @@
       const n = V(q.normal), r = V(q.right), u = V(q.up), ks = Math.abs(holder.scaling.x) || 1; p.position = V(q.center).add(n.scale(.03 / ks));   // 3 cm proud of the glass: clears the ink outline pass, which inflates the model along its normals
       p.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.FromValues(r.x, r.y, r.z, 0, u.x, u.y, u.z, 0, n.x, n.y, n.z, 0, 0, 0, 0, 1));   // local x = the recess's right, y = up, z = out of the screen
       if (window.INK_FLIPX) p.scaling.x = -1; if (window.INK_FLIPY !== false) p.scaling.y = -1;   // the screen canvases are uploaded with invertY off, as on the old planes
-      p.metadata = { screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh }; p.isPickable = true; });
+      p.metadata = { screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh, console: file }; p.isPickable = true; });
   }
   function inkCIC(g, r, h) {
     cicDress(g, r, h); { const cl = cyl('ceil', r * 2, .1, ceilM, g, 0, h + .05, 0); cl.isPickable = false; }   // the deck above is hidden in this build: close the ceiling
@@ -459,7 +459,7 @@
     if (st.mode === 'ship') { st.mode = 'room'; enter(st.room); }
     st.cam = m; const old = sc.activeCamera; if (old) old.detachControl();
     if (m === 'cmd') { if (st.room !== 'A1') { goTo('A1'); setTimeout(() => setCam('cmd'), 900); return; } sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); const g = roomG.A1, d = g.getAbsolutePosition(); if (INK) st.seat = true; else if (old === fp && st.cmdWas === 'cmd') st.seat = !st.seat;   // pressing 9 again flips between the two command vantages
-      if (st.seat) { if (INK) { st.seatPos = new B.Vector3(d.x, d.y + 1.4, d.z - .75); fp.fov = 1.0; if (keep && st.look) fp.rotation.copyFrom(st.look); else if (old === fp && st.cmdWas === 'walk') st.settle = { t: 0, x: -.03, y: 0 }; else { fp.position.copyFrom(st.seatPos); fp.setTarget(new B.Vector3(d.x, d.y + 1.55, d.z + 5)); } } else { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); } }   // the chair itself, facing the scope
+      if (st.seat) { if (INK) { st.seatPos = new B.Vector3(d.x, d.y + 1.4, d.z - .75); fp.fov = 1.0; if (keep && st.look) fp.rotation.copyFrom(st.look); else { const ahead = new B.Vector3(d.x, d.y + 1.55, d.z + 5); if (old === fp && st.cmdWas === 'walk' && B.Vector3.Distance(fp.position, st.seatPos) < 1.3) { const r = rotToward(ahead); st.settle = { t: 0, x: r.x, y: r.y }; } else { fp.position.copyFrom(st.seatPos); fp.setTarget(ahead); } } } /* from across the room: cut to the chair rather than fly through it */ else { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); } }   // the chair itself, facing the scope
       else if (INK) { fp.position.set(d.x + 1.5, d.y + 2.6, d.z - 4.35); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x - .2, d.y + 1.2, d.z + 2.3)); }   // inked room view: from above the science bank, the whole bridge forward
       else { fp.position.set(d.x + .5, d.y + 2.15, d.z + 3.75); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x, d.y + 1.15, d.z - 1.9)); }   // room view (ported from the three.js CIC): back by the wall, 64 deg, the whole bridge in frame
       st.zoom = null; }
@@ -474,10 +474,10 @@
   const camBtns = (INK ? [['walk', 'WASD  On your feet'], ['cmd', '9  Command chair']] : [['orbit', '6  Orbit view'], ['shoulder', '7  Over the shoulder'], ['cmd', '9  Command view (again = chair)']]).map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.cam = k; b.onclick = () => { if (INK && k === 'walk' && st.cam === 'cmd') standUp(); else setCam(k); }; camBox.appendChild(b); return b; }); document.body.appendChild(camBox);
   const ladBox = document.createElement('div'); ladBox.style.cssText = 'position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(242px + env(safe-area-inset-top,0px));display:none;flex-direction:column;gap:3px'; [['▲  Climb up (R)', 1], ['▼  Climb down (F)', -1]].forEach(([t, d]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => climbStep(d); ladBox.appendChild(b); }); document.body.appendChild(ladBox);
   cv.addEventListener('wheel', e => { if (st.cam === 'fp') { fp.fov = Math.max(.5, Math.min(1.7, fp.fov * (1 + Math.sign(e.deltaY) * .06))); e.preventDefault(); } }, { passive: false });
-  function hud() { ladBox.style.display = st.room === 'T' && st.mode === 'room' ? 'flex' : 'none'; const r = roomG[st.room].metadata.room, n = Object.values(slots).filter(s => s.glb).length; const vw = ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: INK ? 'Command chair' : 'Command view', walk: 'On your feet' })[st.cam]; const tg = '<button id="hintbtn" type="button" style="pointer-events:auto;margin-left:8px;background:#1d3340;color:#d7e3ea;border:1px solid #3c6074;border-radius:3px;padding:1px 7px;font:11px inherit;cursor:pointer">' + (HINTS ? '\u25BE hints' : '\u25B8 hints') + '</button>'; { const sb = document.getElementById('stbox'); if (sb) sb.style.display = HINTS ? '' : 'none'; } { const tp = document.getElementById('tip'); if (tp) tp.style.display = HINTS ? '' : 'none'; }
+  function hud() { ladBox.style.display = st.room === 'T' && st.mode === 'room' ? 'flex' : 'none'; const r = roomG[st.room].metadata.room, n = Object.values(slots).filter(s => s.glb).length; const vw = ({ orbit: INK ? 'Exterior view' : 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: INK ? 'Command chair' : 'Command view', walk: 'On your feet' })[st.cam]; const tg = '<button id="hintbtn" type="button" style="pointer-events:auto;margin-left:8px;background:#1d3340;color:#d7e3ea;border:1px solid #3c6074;border-radius:3px;padding:1px 7px;font:11px inherit;cursor:pointer">' + (HINTS ? '\u25BE hints' : '\u25B8 hints') + '</button>'; { const sb = document.getElementById('stbox'); if (sb) sb.style.display = HINTS ? '' : 'none'; } { const tp = document.getElementById('tip'); if (tp) tp.style.display = HINTS ? '' : 'none'; }
     if (!HINTS) { hudEl.innerHTML = '<b>INTERDICT</b> \u00B7 ' + r.id + ' ' + r.name + ' \u00B7 ' + (st.zoom ? 'SCREEN ' + st.zoom.mesh.metadata.screen.toUpperCase() : vw) + tg; decksBtnSync(); return; }
-    hudEl.innerHTML = '<b>' + (INK ? 'INTERDICT · control room (inked)' : 'INTERDICT 3D ship spine (Babylon.js)') + '</b>' + tg + '<br>' + ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: INK ? 'Command chair' : 'Command view', walk: 'On your feet' })[st.cam] + '<br>' + r.id + ': ' + r.name + '<br>floor ' + (r.r * 2).toFixed(1) + ' m across, ' + r.h + ' m clear<br>' + (st.mode === 'ship' ? 'Ship view (140 m)' : INK ? '' : 'Room view') + (st.zoom ? '<br><b>SCREEN ' + st.zoom.mesh.metadata.screen.toUpperCase() + '</b>: click its soft keys · Esc steps back' : '') + '<br><span style="opacity:.7">' + (INK ? 'Drag to look · WASD or tap the floor to walk · 9 command chair · click a screen to step up to it · F1-F8 stations · ` radial ' : '6 orbit · 7 shoulder · 8 ship · 9 command · F1-F8 stations (tap = go/back, hold = radial, Shift = peek) · ` radial ') + (INK ? '· Shift run</span>' : '· V vent fins · WASD walk · Shift run · Q/E deck down/up · R/F ladder (tube hall)</span><br>GLB slots filled: ' + n + ' / ' + Object.keys(slots).length); decks.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === st.room)); decksBtnSync(); }
-  if (INK) { decks.style.display = 'none'; document.getElementById('shipbtn').style.display = 'none'; }   // one room only in this build
+    hudEl.innerHTML = '<b>' + (INK ? 'INTERDICT · control room (inked)' : 'INTERDICT 3D ship spine (Babylon.js)') + '</b>' + tg + '<br>' + ({ orbit: INK ? 'Exterior view' : 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: INK ? 'Command chair' : 'Command view', walk: 'On your feet' })[st.cam] + '<br>' + r.id + ': ' + r.name + '<br>floor ' + (r.r * 2).toFixed(1) + ' m across, ' + r.h + ' m clear<br>' + (st.mode === 'ship' ? 'Ship view (140 m)' : INK ? '' : 'Room view') + (st.zoom ? '<br><b>SCREEN ' + st.zoom.mesh.metadata.screen.toUpperCase() + '</b>: click its soft keys · Esc steps back' : '') + '<br><span style="opacity:.7">' + (INK ? 'Drag to look (Alt: mouse look) · WASD or tap the floor to walk · 9 command chair · 8 exterior · click a screen to step up to it, A/D next screen, S back off · F1-F8 stations · right-click calls · I inspector ' : '6 orbit · 7 shoulder · 8 ship · 9 command · F1-F8 stations (tap = go/back, hold = radial, Shift = peek) · ` radial ') + (INK ? '· Shift run</span>' : '· V vent fins · WASD walk · Shift run · Q/E deck down/up · R/F ladder (tube hall)</span><br>GLB slots filled: ' + n + ' / ' + Object.keys(slots).length); decks.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === st.room)); decksBtnSync(); }
+  if (INK) { decks.style.display = 'none'; document.getElementById('shipbtn').textContent = '8  Exterior'; }   // one room only in this build; the button steps outside
   R.forEach(r => { const b = document.createElement('button'); b.textContent = r.id + '  ' + r.name; b.dataset.id = r.id; b.onclick = () => goTo(r.id); decks.appendChild(b); });
   function place(id, x, z) { const r = roomG[id].metadata.room; st.room = id; st.lvl = 0; const q = pushOut(r, x, z, 0); who.position.set(q[0], r.y + .95, q[1]); }
   function enter(id) { st.mode = 'room'; st.room = id; const r = roomG[id].metadata.room; dust.emitter = roomG[id].getAbsolutePosition().clone(); dust.maxEmitBox.setAll(r.r * .85); dust.minEmitBox.set(-r.r * .85, .2, -r.r * .85); dust.maxEmitBox.y = Math.min(r.h, 6) - .3; st.tgt.set(0, r.y + (r.kind === 'tubes' ? 12 : 1.2), 0); cam.radius = r.kind === 'tubes' ? 30 : r.id === 'A1' ? 11 : 7.5; cam.beta = r.kind === 'tubes' ? 1.3 : r.id === 'A1' ? .8 : 1.3; hud(); }
@@ -512,13 +512,14 @@
   function climbStep(dir) { const to = Math.max(0, Math.min(LAD.lv.length - 1, st.lvl + dir)); if (st.room === 'T' && to !== st.lvl) ladTo(to); }
   const walkTo = (x, z, done) => tween.push({ k: 'walk', x, z, done });
   function goTo(id) { if (INK && id !== 'A1') { tt('This build is the control room only', 'w'); return; } if (id === st.room && st.mode === 'room') return; if (st.lvl && st.room === 'T') { ladTo(0, () => goTo(id)); return; } const from = roomG[st.room].metadata.room; tween.length = 0; st.mode = 'room'; walkTo(-(from.r - .7), 0, () => tween.push({ k: 'climb', id, done: () => { const to = roomG[id].metadata.room; place(id, -(to.r - .7), 0); enter(id); } })); }
-  document.getElementById('shipbtn').onclick = () => { if (st.mode === 'ship') enter(st.room); else { if (st.cam !== 'orbit') setCam('orbit'); st.mode = 'ship'; st.tgt.set(0, yOf(70), 0); cam.radius = 150; cam.beta = 1.4; hud(); } };
+  document.getElementById('shipbtn').onclick = () => { if (INK) { if (window.SHIP_EXT) SHIP_EXT.on ? SHIP_EXT.leave() : SHIP_EXT.enter(); return; } if (st.mode === 'ship') enter(st.room); else { if (st.cam !== 'orbit') setCam('orbit'); st.mode = 'ship'; st.tgt.set(0, yOf(70), 0); cam.radius = 150; cam.beta = 1.4; hud(); } };
   sc.onPointerObservable.add(pi => { if (pi.type !== B.PointerEventTypes.POINTERTAP) return; const p = pi.pickInfo; if (!p || !p.hit || !p.pickedMesh.metadata || !p.pickedMesh.metadata.floor) return; const id = p.pickedMesh.metadata.floor; unzoom(); if (INK && st.cam === 'cmd') standUp(); if (st.lvl && st.mode !== 'ship') return;
     if (st.mode === 'ship') { st.mode = 'room'; place(id, 0, 0); enter(id); return; } if (id !== st.room) { goTo(id); return; }
     const g = roomG[id], rr = g.metadata.room, [cx, cz] = clampIn(rr, p.pickedPoint.x - g.position.x, p.pickedPoint.z - g.position.z); tween.length = 0; walkTo(cx, cz); });
   // ---- screen zoom: tap a station screen to step up to it; then its soft keys are live (CTL.activate)
   // inked build, first person (Dave, 2026-12-02): you are either in the command chair or on your feet. Drag to look; WASD or tap the floor to walk; 9 sits you back down.
   const EYE = .67;
+  const rotToward = pt => { const keep = fp.rotation.clone(); fp.setTarget(pt); const r = fp.rotation.clone(); fp.rotation.copyFrom(keep); return r; };
   function standUp() { const d = roomG.A1.getAbsolutePosition(); who.position.x = d.x; who.position.z = d.z - .1; st.look = fp.rotation.clone(); setCam('walk', true); }
   function fpTick(dt) {
     const k = 1 - Math.exp(-dt * 9);
@@ -526,12 +527,18 @@
     else if (st.cam === 'cmd' && st.seat && st.seatPos) fp.position = B.Vector3.Lerp(fp.position, st.seatPos, k);
     if (st.settle) { st.settle.t += dt; const a = Math.min(1, st.settle.t / .6), dy = Math.atan2(Math.sin(st.settle.y - fp.rotation.y), Math.cos(st.settle.y - fp.rotation.y)); fp.rotation.y += dy * Math.min(1, dt * 7); fp.rotation.x += (st.settle.x - fp.rotation.x) * Math.min(1, dt * 7); if (a >= 1) st.settle = null; }
     if (st.cam === 'walk' || st.cam === 'cmd') fp.rotation.x = Math.max(-1.2, Math.min(1.2, fp.rotation.x)); }
-  function unzoom() { if (!st.zoom) return; (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = []; const prev = st.zoom.prev; st.zoom = null; fp.fov = 1.1; cv.style.cursor = ''; LS.ctx.hover = { scr: null, id: null }; setCam(prev === 'fp' ? 'shoulder' : prev, true); }
+  function stepScreen(dir) {   // A / D at a station: the next screen left or right on the same console, as you see it
+    const cur = st.zoom && st.zoom.mesh; if (!cur || !cur.metadata || !cur.metadata.console) return; const list = sc.meshes.filter(m => m !== cur && m.metadata && m.metadata.console === cur.metadata.console && m.isEnabled());
+    const tm = sc.getTransformMatrix(), vp = sc.activeCamera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight()), sx = m => B.Vector3.Project(m.getAbsolutePosition(), B.Matrix.IdentityReadOnly, tm, vp).x, x0 = sx(cur);
+    let best = null, bd = 1e9; for (const m of list) { const d = (sx(m) - x0) * dir; if (d > 2 && d < bd) { bd = d; best = m; } }
+    if (best) { zNoPush = true; zoomTo(best); zNoPush = false; snd2('tick'); } else tt(dir > 0 ? 'Last screen on this console' : 'First screen on this console', 'g'); }
+  function unzoom() { if (!st.zoom) return; if (INK && window.SHIP_LOOK && SHIP_LOOK.mode === 'mouse') setTimeout(() => SHIP_LOOK.lock(), 60); (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = []; const prev = st.zoom.prev; st.zoom = null; fp.fov = 1.1; cv.style.cursor = ''; LS.ctx.hover = { scr: null, id: null }; setCam(prev === 'fp' ? 'shoulder' : prev, true); }
   const zHist = []; let zNoPush = false;   // screens visited, most recent last: BACK steps through them
   function zoomTo(mesh) {
     if (!zNoPush && st.zoom && st.zoom.mesh !== mesh) { if (zHist[zHist.length - 1] !== st.zoom.mesh) zHist.push(st.zoom.mesh); if (zHist.length > 8) zHist.shift(); }
     (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = [];   // moving between screens: bring back whoever the last one hid
     if (!st.zoom) st.look = fp.rotation.clone();   // first person: come back looking where you were
+    if (INK && document.pointerLockElement === cv) document.exitPointerLock();   // at a screen the cursor is free for the soft keys
     const prev = st.zoom ? st.zoom.prev : st.cam; setCam('fp', true); mesh.computeWorldMatrix(true); const c = mesh.getAbsolutePosition().clone(), n = B.Vector3.TransformNormal(new B.Vector3(0, 0, 1), mesh.getWorldMatrix()).normalize();
     if (B.Vector3.Dot(n, roomG[st.room].getAbsolutePosition().subtract(c)) < 0) n.scaleInPlace(-1);
     const hW = B.Vector3.TransformNormal(new B.Vector3(0, mesh.metadata.sh || .5, 0), mesh.getWorldMatrix()).length(), dist = Math.max(.45, hW / 2 / Math.tan(.425) * 1.04 * (mesh.metadata.fit || 1));   // fov .85 rad: distance at which the screen height fills the view
@@ -596,35 +603,35 @@
   // Ask verbs: the officer answers in words (a spoken line and a toast), straight from the live state
   function askText(stn) { try { const S = HS.S, E = HS.E, an = (S.an || []).filter(a => a.state !== 'out'), sel = LS.ctx.sel != null ? S.an[LS.ctx.sel] : null, hos = an.filter(a => a.idStatus === 'hostile').length;
     switch (stn) {
+      case 'tactical': { const m = 'Magazine ' + (S.mag ? S.mag.total : 0) + ' of ' + (S.mag ? S.mag.max : 0) + ', point defence ' + (S.pd || 'cold') + '.'; if (!sel) return 'No contact selected. ' + m; const si = E.solveInfo(S, sel); return 'S' + (sel.id + 1) + ' ' + (sel.state !== 'locked' ? 'not locked' : si.ready ? 'solution ready' : 'solution ' + Math.round(100 * si.prog) + ' percent') + '. ' + m; }
+      case 'nav': { const sp = S.vel ? Math.hypot(S.vel.vx, S.vel.vy) : 0, ph = String(S.phase || ''), what = /burn/.test(ph) ? 'burning at ' + (S.gNow || 0).toFixed(1) + ' g' : /turn|rot|flip|spin/.test(ph) ? 'turning' : 'coasting', rt = S.route && S.route.length ? 'On route, leg ' + Math.min(S.route.length, (S.routeI || 0) + 1) + ' of ' + S.route.length + '.' : 'No route plotted.';
+        return 'Speed ' + String(S.speed || 'v1').toUpperCase() + (sp ? ' (' + Math.round(sp) + ')' : '') + ', heading ' + String(Math.round(((S.hdg || 0) * 180 / Math.PI % 360 + 360) % 360)).padStart(3, '0') + ', ' + what + '. ' + rt; }
       case 'sensors': return an.length + ' contacts, ' + hos + ' hostile' + (sel ? '. Selected S' + (sel.id + 1) + ', ' + (sel.state === 'locked' ? 'locked' : 'open') : '. Nothing selected.') + '.';
       case 'fire': { if (!sel) return 'No contact selected.'; const si = E.solveInfo(S, sel); return 'S' + (sel.id + 1) + ' ' + (sel.state !== 'locked' ? 'not locked' : si.ready ? 'solution ready' : 'solution ' + Math.round(100 * si.prog) + ' percent') + '.'; }
       case 'weapons': return 'Magazine ' + (S.mag ? S.mag.total : 0) + ' of ' + (S.mag ? S.mag.max : 0) + '. Point defence ' + (S.pd || 'cold') + '.';
-      case 'helm': return 'Speed ' + String(S.speed || 'v1').toUpperCase() + ', heading ' + Math.round(((S.hdg || 0) * 180 / Math.PI % 360 + 360) % 360) + '. Posture ' + (POSTURE.current) + '.';
-      case 'engineering': return 'Drive ' + Math.round((S.thrust || 0) * 100) + ' percent, water ' + Math.round(S.water || 0) + ' tonnes, load ' + (S.gNow || 0).toFixed(2) + ' g.';
+      case 'helm': return 'Speed ' + String(S.speed || 'v1').toUpperCase() + ', heading ' + Math.round(((S.hdg || 0) * 180 / Math.PI % 360 + 360) % 360) + '.';
+      case 'engineering': return 'Drive ' + Math.round((S.thrust || 0) * 100) + ' percent, sink ' + Math.round((S.sink ? S.sink.h : 0) * 100) + ' percent, fins ' + (S.vent && S.vent.on ? 'out' : 'stowed') + ', water ' + Math.round(S.water || 0) + ' tonnes.';
       case 'thermal': return 'Sink at ' + Math.round((S.sink ? S.sink.h : 0) * 100) + ' percent. Fins ' + (S.vent && S.vent.on ? 'out' : 'stowed') + '.';
       case 'damage': { const hurt = Object.keys(S.crew || {}).filter(k => S.crew[k].inj); return 'Hull ' + Math.round(S.hull == null ? 100 : S.hull) + ' percent. ' + (hurt.length ? hurt.join(' and ') + ' hurt.' : 'Crew fit.'); }
       case 'comms': { const c = CTL.topCall && CTL.topCall(); return c ? String(c.officer) + ' is waiting on you.' : 'No calls waiting. Link quiet.'; }
     } } catch (e) { } return 'Standing by.'; }
-  const OFFR = { sensors: 'Quill', fire: 'Abara', weapons: 'Abara', helm: 'Abara', engineering: 'Castellan', thermal: 'Dace', damage: 'Fenwick', comms: 'Pell' };
+  const OFFR = { tactical: 'Dace', nav: 'Abara', sensors: 'Quill', engineering: 'Castellan', damage: 'Fenwick', comms: 'Pell', fire: 'Dace', weapons: 'Dace', helm: 'Abara', thermal: 'Castellan' };   // Dave 2026-12-02: Dace tactical, Abara navigation and helm, Quill sensors, Castellan engineering with thermal
   const askItem = stn => ({ lab: 'REPORT', fn: () => { const t = askText(stn); say2(OFFR[stn], t, 2); tt(OFFR[stn].toUpperCase() + ': ' + t, 'g'); } });
   // ship posture presets (not brace: that is the crew's body state and has its own order)
   const POSTURE = window.POSTURE = { current: 'cruise', PRE: { silent: ['spd:v1', 'act:quiet', 'pd:cold'], cruise: ['spd:v3', 'pd:cold'], combat: ['spd:v4'], evade: ['spd:v5', 'post:evade'] }, LAB: { silent: 'Silent run', cruise: 'Cruise', combat: 'Combat', evade: 'Evade' },
     set(name) { if (!this.PRE[name] || typeof CTL === 'undefined') return false; const done = [], skipped = []; for (const id of this.PRE[name]) { if (CTL.can(id).ok === false) { skipped.push(id); continue; } try { CTL.activate(id); done.push(id); } catch (e) { skipped.push(id); } } this.current = name; tt('POSTURE: ' + this.LAB[name].toUpperCase() + (skipped.length ? '  (' + skipped.length + ' not available now)' : ''), 'g'); say2('Abara', this.LAB[name] + ', aye.', 2); return { done, skipped }; } };
-  const mkSTN = () => ({ sensors: [askItem('sensors'), idItem('act:classify', 'CLASSIFY'), idItem('act:ping', 'PING'), idItem('act:quiet', 'QUIET'), idItem('act:rule', 'RULE OUT'), idItem('act:rescan', 'RESCAN')],
-    fire: [askItem('fire'), idItem('act:lock', 'LOCK'), idItem('act:refresh', 'REFRESH')],
-    weapons: [askItem('weapons'), idItem('act:probe', 'PROBE'), idItem('fire', 'FIRE'), idItem('pd:toggle', 'PD'), idItem('act:mark', 'MARK')],
-    helm: [askItem('helm'), idItem('spd:v1', 'SLOW 20'), idItem('spd:v3', 'CRUISE 60'), idItem('spd:v5', 'FAST 100'), idItem('post:still', 'HOLD'), idItem('post:evade', 'EVADE')],
-    engineering: [askItem('engineering'), idItem('spd:ab', 'REDLINE'), idItem('brace', 'BRACE')],
-    thermal: [askItem('thermal'), idItem('vent', 'VENT'), idItem('spd:cut', 'CUT SPEED')],
-    damage: [askItem('damage'), idItem('brace', 'BRACE')], comms: [askItem('comms'), idItem('ack', 'ACK ALARMS')] });
-  const callTree = () => { const STN = mkSTN(); return [{ lab: 'SENSORS', kids: STN.sensors }, { lab: 'WEAPONS', kids: [askItem('fire'), idItem('act:lock', 'LOCK'), idItem('fire', 'FIRE'), idItem('act:probe', 'PROBE'), idItem('post:evade', 'EVADE'), idItem('spd:v3', 'CRUISE')] }, { lab: 'ENGINEERING', kids: STN.engineering }, { lab: 'THERMAL', kids: STN.thermal },
-    { lab: 'DAMAGE', kids: STN.damage }, { lab: 'COMMS', kids: STN.comms }, { lab: 'POSTURE', kids: Object.keys(POSTURE.LAB).map(k => ({ lab: POSTURE.LAB[k].toUpperCase(), fn: () => POSTURE.set(k) })) }]; };
+  // Station radials (Dave, 2026-12-02): each station offers REPORT for now; orders come back one by one as they make sense. The right-click CALL radial and the
+  // F-key hold radials are built from this one list so they always match. Posture is gone from the menus (it is emergent); BRACE takes its place.
+  const STATIONS = [['tactical', 'TACTICAL'], ['nav', 'NAV / HELM'], ['sensors', 'SENSORS'], ['engineering', 'ENGINEERING'], ['damage', 'DAMAGE'], ['comms', 'COMMS']], STN_ALIAS = { fire: 'tactical', weapons: 'tactical', helm: 'nav', thermal: 'engineering' };
+  const mkSTN = () => { const o = {}; STATIONS.forEach(([k]) => { o[k] = [askItem(k)]; }); Object.keys(STN_ALIAS).forEach(a => { o[a] = o[STN_ALIAS[a]]; }); return o; };
+  function viewerItems() { return window.SHIP_EXT && SHIP_EXT.items ? SHIP_EXT.items() : [{ lab: 'SITUATION', off: true }]; }
+  const callTree = () => [...STATIONS.map(([k, lab]) => ({ lab, kids: [askItem(k)] })), idItem('brace', 'BRACE'), { lab: 'MAIN VIEWER', kids: viewerItems() }];
   // Readiness (docs/ship_conditions.md): how the crew is posted. Separate from POSTURE (how the ship moves and emits). Lamp shape plus colour so colour is never the only cue. Pell sounds the alert.
   const READY = window.READINESS = { current: 'watch', LAB: { watch: 'Standing Watch', alert: 'Alert', battle: 'Action Stations' }, SHORT: { watch: 'WATCH', alert: 'ALERT', battle: 'ACTION' }, SHAPE: { watch: '●', alert: '▲', battle: '■' }, COL: { watch: '#4cd98a', alert: '#ffb43c', battle: '#ff5a4d' },
     PELL: { watch: 'Standing watch. All stations on auto.', alert: 'Alert. All hands to stations.', battle: 'Action stations. Action stations.' },
     set(name) { if (!this.LAB[name] || this.current === name) return false; if (name === 'battle' && MISSION.phase === 'transit') { tt('Not in the mission zone yet.', 'w'); return false; } if (name === 'battle' && MISSION.phase === 'arrival' && !MISSION.atChair()) { tt('Action stations are called from the command chair.', 'w'); return false; } if (name === 'battle' && MISSION.phase === 'arrival') setTimeout(() => MISSION.enterArena(), 400); this.current = name; tt('READINESS: ' + this.SHAPE[name] + ' ' + this.LAB[name].toUpperCase(), name === 'watch' ? 'g' : 'w'); say2('Pell', this.PELL[name], 3); snd2(name === 'battle' ? 'alarm' : 'tick'); lampUpdate(); return true; } };
   const lamp = document.createElement('div'); lamp.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:30;pointer-events:none;font:bold 13px monospace;background:#08201cd9;border:1px solid #1d4a42;border-radius:14px;padding:5px 12px;color:#c4dcd2'; document.body.appendChild(lamp);
-  function lampUpdate() { lamp.innerHTML = '<span style="color:' + READY.COL[READY.current] + '">' + READY.SHAPE[READY.current] + '</span> ' + READY.LAB[READY.current].toUpperCase() + ' · ' + (POSTURE.LAB[POSTURE.current] || '').toUpperCase(); }
+  function lampUpdate() { lamp.innerHTML = '<span style="color:' + READY.COL[READY.current] + '">' + READY.SHAPE[READY.current] + '</span> ' + READY.LAB[READY.current].toUpperCase(); }
   lampUpdate(); setInterval(lampUpdate, 1000);
   // ---- mission flow (Dave, 2026-11-23): transit -> Abara calls "entering the mission zone" -> the captain walks to the command chair and calls ACTION STATIONS -> the arrival animation plays -> the mission clock runs. ?mission=0 skips it.
   const MISSION = window.MISSION = { phase: /[?&]mission=0/.test(location.search) ? 'running' : 'transit', type: (/[?&]type=(\w+)/.exec(location.search) || [0, 'interdiction'])[1], t0: 0, mk: null,
@@ -665,10 +672,10 @@
       if (t > 1.8) { g.fillStyle = '#c4dcd2'; g.globalAlpha = Math.min(1, (t - 1.8) / .6); g.font = 'bold ' + Math.round(H * 0.05) + 'px monospace'; g.fillText('ENTERING MISSION ZONE', W / 2, H * 0.12); g.fillStyle = '#ffb43c'; g.fillText(ty[0], W / 2, H * 0.92 - H * 0.05); g.fillStyle = '#8ca3b0'; g.font = Math.round(H * 0.03) + 'px monospace'; g.fillText(ty[1], W / 2, H * 0.92); g.globalAlpha = 1; }
       if (t > 4.6) { done(); return; } requestAnimationFrame(frame); })(); };
   // C: the ship radial (middle mouse, from the nearest intercom). D: the contact radial (click a target).
-  const shipTree = () => [{ lab: 'POSTURE', kids: Object.keys(POSTURE.LAB).map(k => ({ lab: POSTURE.LAB[k].toUpperCase() + (POSTURE.current === k ? ' •' : ''), fn: () => POSTURE.set(k) })) },
+  const shipTree = () => [
     { lab: 'READINESS', kids: Object.keys(READY.LAB).map(k => ({ lab: READY.SHAPE[k] + ' ' + READY.SHORT[k] + (READY.current === k ? ' •' : ''), fn: () => READY.set(k) })) },
     idItem('brace', 'BRACE'), { lab: 'DAMAGE CTRL', off: true }];
-  const contactTree = () => [idItem('act:classify', 'WATCH'), idItem('act:challenge', 'CHALLENGE'), idItem('act:hail', 'HAIL'), idItem('act:ping', 'PING'), idItem('act:mark', 'HOSTILE'), idItem('act:rule', 'RULE OUT')];
+  const contactTree = () => [{ lab: 'ON MAIN VIEWER', fn: () => { if (window.SHIP_EXT && SHIP_EXT.show) SHIP_EXT.show(LS.ctx.sel); } }, idItem('act:classify', 'WATCH'), idItem('act:challenge', 'CHALLENGE'), idItem('act:hail', 'HAIL'), idItem('act:ping', 'PING'), idItem('act:mark', 'HOSTILE'), idItem('act:rule', 'RULE OUT')];
   function toIntercom(done) {   // the player goes to the nearest intercom to give ship-wide orders (four per room, on the wall at the compass points)
     if (st.mode !== 'room' || st.room === 'T' || st.lvl || st.zoom) return done(); const g = roomG[st.room]; if (!g) return done();
     const rr = g.metadata.room, base = g.getAbsolutePosition(), lx = who.position.x - base.x, lz = who.position.z - base.z, d = rr.r - .9; let best = null, bd = 1e9;
@@ -710,16 +717,16 @@
   function radOpen(x, y, label) { radialOpen(contactTree(), x, y, label, { sticky: true }); }
   cv.addEventListener('mousedown', e => { if (e.button !== 1) return; e.preventDefault(); radClose(); if (!HS.ok || typeof CTL === 'undefined') return; const x = e.clientX, y = e.clientY; toIntercom(() => radialOpen(shipTree(), x, y, 'SHIP', { sticky: true })); });
   cv.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
-  cv.addEventListener('contextmenu', e => { e.preventDefault(); radClose(); if (!HS.ok || typeof CTL === 'undefined') return; ptr.x = e.clientX; ptr.y = e.clientY; if (st.zoom) { sc.pointerX = e.offsetX; sc.pointerY = e.offsetY; const h = scrHit(); if (h && h.reg && /^sel:\d+$/.test(h.reg.id)) { CTL.select(+h.reg.id.slice(4)); radOpen(e.clientX, e.clientY, 'CONTACT ' + h.reg.id.slice(4)); return; } } radialOpen(callTree(), e.clientX, e.clientY, 'CALL', { sticky: true }); });
+  cv.addEventListener('contextmenu', e => { e.preventDefault(); radClose(); if (!HS.ok || typeof CTL === 'undefined') return; if (INK && document.pointerLockElement === cv) { document.exitPointerLock(); radialOpen(callTree(), innerWidth / 2, innerHeight / 2, 'CALL', { sticky: true }); return; } ptr.x = e.clientX; ptr.y = e.clientY; if (st.zoom) { sc.pointerX = e.offsetX; sc.pointerY = e.offsetY; const h = scrHit(); if (h && h.reg && /^sel:\d+$/.test(h.reg.id)) { CTL.select(+h.reg.id.slice(4)); radOpen(e.clientX, e.clientY, 'CONTACT ' + h.reg.id.slice(4)); return; } } radialOpen(callTree(), e.clientX, e.clientY, 'CALL', { sticky: true }); });
   addEventListener('pointerdown', e => { if (!radEl.contains(e.target) && !RADIAL.by) radClose(); });
   // station keys: F1-F8. Tap = go to that screen, tap again = back to the command view. Hold = that station's radial. Shift + key = peek (back on release).
   const SKEY = { F1: { m: 'pscr:overview', call: true }, F2: { st: 0, stn: 'sensors' }, F3: { m: 'scr:fire', stn: 'fire' }, F4: { m: 'scr:fire', stn: 'weapons' }, F5: { st: 2, stn: 'thermal' }, F6: { st: 3, stn: 'comms' }, F7: { m: 'scr:nav', stn: 'helm' }, F8: { m: 'pscr:power', stn: 'engineering' } };
-  if (INK) Object.assign(SKEY, { F2: { m: 'scr:contacts', stn: 'sensors' }, F5: { m: 'scr:thermal', stn: 'thermal' }, F6: { m: 'scr:comms', stn: 'comms' }, F8: { m: 'scr:thermal', stn: 'engineering' } });
+  if (INK) Object.assign(SKEY, { F2: { m: 'scr:contacts', stn: 'sensors' }, F3: { m: 'scr:fire', stn: 'tactical' }, F4: { m: 'scr:tid', stn: 'tactical' }, F5: { m: 'scr:thermal', stn: 'engineering' }, F6: { m: 'scr:comms', stn: 'comms' }, F7: { m: 'scr:nav', stn: 'nav' }, F8: { m: 'pscr:annun', stn: 'damage' } });
   const skMesh = d => sc.meshes.find(m => m.metadata && m.metadata.screen && (d.m ? m.name === d.m : (m.metadata.station === d.st && !m.metadata.passive)));
   const skDown = {}, bq = { timer: 0, held: false };
-  function stationDown(e, k) { const d = SKEY[k]; if (!d || !HS.ok) return false; e.preventDefault(); if (skDown[k]) return true; if (st.room !== 'A1') { tt('Stations are in the control room (key 9)', 'w'); return true; }
+  function stationDown(e, k) { const d = SKEY[k]; if (!d || !HS.ok) return false; e.preventDefault(); if (INK && window.SHIP_EXT && SHIP_EXT.on) SHIP_EXT.leave(); if (skDown[k]) return true; if (st.room !== 'A1') { tt('Stations are in the control room (key 9)', 'w'); return true; }
     const o = skDown[k] = { t: performance.now(), peek: e.shiftKey, held: false };
-    if (!e.shiftKey) o.timer = setTimeout(() => { o.held = true; radialOpen(d.call ? callTree() : mkSTN()[d.stn], innerWidth / 2, innerHeight / 2, d.call ? 'CALL' : (({fire:'weapons',helm:'nav'})[d.stn] || d.stn).toUpperCase(), { by: k }); }, 250);
+    if (!e.shiftKey) o.timer = setTimeout(() => { o.held = true; radialOpen(d.call ? callTree() : mkSTN()[d.stn], innerWidth / 2, innerHeight / 2, d.call ? 'CALL' : ((STATIONS.find(x => x[0] === (STN_ALIAS[d.stn] || d.stn)) || [0, d.stn])[1]), { by: k }); }, 250);
     else { const m = skMesh(d); if (m) zoomTo(m); }
     return true; }
   function stationUp(k) { const o = skDown[k], d = SKEY[k]; if (!o) return; delete skDown[k]; clearTimeout(o.timer);
@@ -745,7 +752,7 @@
     if (st.room !== 'A1' || st.mode !== 'room') return; const now = performance.now();
     for (const n in HS.tex) { const per = st.zoom && st.zoom.mesh.metadata.screen === n ? 110 : HS.tex[n].passive ? 700 : 450; if (now - (HS.last[n] || 0) < per) continue; HS.last[n] = now; HS.tex[n].o.paint(now); HS.tex[n].tex.update(false); } }
   const keys = {};
-  addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (k === 'Backspace' && st.zoom && HS.ok) { e.preventDefault(); window.SHIPNAV.back(); return; } if (stationDown(e, k)) return; if (k === 'Backquote') { e.preventDefault(); bq.timer = setTimeout(() => { bq.held = true; radialOpen(callTree(), innerWidth / 2, innerHeight / 2, 'CALL', { by: 'bq' }); }, 200); return; } if (ctlKeys(e, k)) return; if (k === 'Escape') unzoom();
+  addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (INK && window.SHIP_EXT) { if (SHIP_EXT.on && (k === 'Escape' || k === 'Digit8')) { e.preventDefault(); SHIP_EXT.leave(); return; } if (k === 'Digit8') { SHIP_EXT.enter(); return; } } if (INK && st.zoom && (k === 'KeyA' || k === 'KeyD')) { stepScreen(k === 'KeyD' ? 1 : -1); return; } if (k === 'KeyI' && !st.zoom) { inspector(); return; } if (k === 'Backspace' && st.zoom && HS.ok) { e.preventDefault(); window.SHIPNAV.back(); return; } if (stationDown(e, k)) return; if (k === 'Backquote') { e.preventDefault(); bq.timer = setTimeout(() => { bq.held = true; radialOpen(callTree(), innerWidth / 2, innerHeight / 2, 'CALL', { by: 'bq' }); }, 200); return; } if (ctlKeys(e, k)) return; if (k === 'Escape') unzoom();
     if (INK && (k === 'Digit6' || k === 'Digit7')) { } else if (k === 'Digit6') setCam('orbit'); else if (k === 'Digit7') setCam('shoulder'); else if (k === 'Digit9') setCam('cmd'); else if (k === 'KeyV') { if (HS.ok && typeof CTL !== "undefined") { CTL.activate('vent'); return; } FINS.to = FINS.to ? 0 : 1; if (window.UI) UI.toast(FINS.to ? 'VENT: radiator blades running out' : 'Blades retracting (silent running)', FINS.to ? 'w' : 'g'); }
     else if (k === 'KeyR' || k === 'PageUp') climbStep(1); else if (k === 'KeyF' || k === 'PageDown') climbStep(-1);
     else if (lkShown && (k === 'KeyH' || k === 'KeyJ' || k === 'KeyC')) lkAct(k === 'KeyH' ? 'inner' : k === 'KeyJ' ? 'outer' : 'cycle');
@@ -755,7 +762,7 @@
   // keyboard walking: relative to wherever the active camera looks (fp, room centre or orbit), clamped inside the room
   function drive(dt) {
     if (BRC.thrown) return;   // thrown: no control until you land
-    const dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if ((!dx && !dz) || st.mode === 'ship') return; unzoom(); if (INK && st.cam === 'cmd') standUp();
+    const dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (st.moveLatch) { if (!dx && !dz) st.moveLatch = false; return; } if ((!dx && !dz) || st.mode === 'ship') return; if (INK && st.zoom) { if (dz < 0) { unzoom(); st.moveLatch = true; } return; } unzoom(); if (INK && st.cam === 'cmd') standUp();
     const d = sc.activeCamera.getForwardRay().direction, f = new B.Vector3(d.x, 0, d.z); if (f.length() < 1e-3) return; f.normalize(); const v = f.scale(dz).add(new B.Vector3(-f.z, 0, f.x).scale(dx)); v.normalize();
     const t0 = tween[0]; if (t0 && (t0.k === 'climb' || t0.k === 'lad')) return; tween.length = 0; const g = roomG[st.room], rr = g.metadata.room, s = (keys.ShiftLeft || keys.ShiftRight ? 5.5 : 3.2) * dt;
     if (st.lvl && st.room === 'T') { const bs = g.getAbsolutePosition(), lx = Math.max(-.9, Math.min(.9, who.position.x + v.x * s - bs.x)), lz = Math.max(-1.0, Math.min(3.3, who.position.z + v.z * s - bs.z)); faceMove(bs.x + lx - who.position.x, bs.z + lz - who.position.z); who.position.x = bs.x + lx; who.position.z = bs.z + lz; return; }   // standing on a catwalk landing
@@ -808,7 +815,7 @@
     if (st.cam === 'fp') { if (st.zoom) zoomStep(); else fp.position.set(who.position.x, who.position.y + .65, who.position.z); }
     if (INK && !st.zoom) fpTick(Math.min(.05, eng.getDeltaTime() / 1000));
     if (st.cam === 'shoulder' && st.mode === 'room') { st.tgt.set(who.position.x, who.position.y + .35, who.position.z); cam.target.copyFrom(st.tgt); }
-    hull.isVisible = nose.isVisible = st.mode === 'ship'; extG.setEnabled(st.mode === 'ship'); planet.setEnabled(st.mode === 'ship'); sun.setEnabled(st.mode === 'ship'); if (st.mode === 'ship') cam.alpha += .0006; animate(performance.now() / 1000); });
+    { const xo = st.mode === 'ship' || !!(window.SHIP_EXT && SHIP_EXT.feed); hull.isVisible = nose.isVisible = xo; extG.setEnabled(xo); planet.setEnabled(xo); sun.setEnabled(xo); } if (st.mode === 'ship') cam.alpha += .0006; animate(performance.now() / 1000); });
   // walls fade out where they sit between the camera and the character (current room only)
   function fadeWalls() {
     const cp = sc.activeCamera.position, W = who.position;
@@ -837,7 +844,7 @@
   sc.textures.forEach(t => { if (!(t instanceof B.DynamicTexture)) t.anisotropicFilteringLevel = 8; });
   const SI = new B.SceneInstrumentation(sc); SI.captureFrameTime = true;
   PERF.el = document.createElement('div'); PERF.el.style.cssText = 'position:fixed;left:12px;bottom:44px;padding:4px 8px;background:rgba(6,18,26,.85);border:1px solid #2a4452;border-radius:4px;color:#bfe6dc;font:12px monospace;z-index:6;pointer-events:none;white-space:pre;display:none'; document.body.appendChild(PERF.el);
-  addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey) { PERF.on = !PERF.on; PERF.el.style.display = PERF.on ? 'block' : 'none'; } });
+  addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !st.zoom) { PERF.on = !PERF.on; PERF.el.style.display = PERF.on ? 'block' : 'none'; } });
   const dropInk = () => { if (!window.TOON || !TOON.ink) return; TOON.ink = false; sc.meshes.forEach(m => { m.renderOutline = false; }); TOON.outlined && TOON.outlined.clear(); };
   setInterval(() => { PERF.fps = eng.getFps(); PERF.draws = SI.drawCallsCounter.current; PERF.ms = SI.frameTimeCounter.lastSecAverage;
     if (PERF.q === 'auto' && document.visibilityState === 'visible' && !navigator.webdriver) { const now = performance.now();
@@ -852,7 +859,80 @@
   // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second
   setInterval(() => { try { if (!window.TOON) return; if (st.mode !== 'room' || !roomG[st.room]) return window.TOON.refresh(sc, new B.Vector3(0, -9e5, 0), .001); const g = roomG[st.room], rr = g.metadata.room, p = g.getAbsolutePosition(); window.TOON.refresh(sc, new B.Vector3(p.x, p.y + 1.3, p.z), rr.r + 1.5); } catch (e) { } }, 900);
   if (INK) { Object.keys(roomG).forEach(k => { if (k !== 'A1') roomG[k].setEnabled(false); }); sc.transformNodes.filter(n => /^(ext|slot:engine_bell)/.test(n.name)).forEach(n => n.setEnabled(false)); sc.meshes.filter(m => /^(hull|nose|shaft)$/.test(m.name) || (m.parent && /^ext/.test(m.parent.name))).forEach(m => m.setEnabled(false)); }
+  // ---- Babylon Inspector (I, or ?inspect=1): the scene graph, materials, lights and meshes of the running game, live. Loaded only when asked for (2 MB).
+  function inspector() {
+    const show = () => { try { if (window.SHIP_INSP) { SHIP_INSP.dispose && SHIP_INSP.dispose(); window.SHIP_INSP = null; return; } window.SHIP_INSP = INSPECTOR.ShowInspector(sc) || { dispose() { } }; } catch (e) { console.warn('inspector', e); tt('Inspector failed to open', 'w'); } };
+    if (window.INSPECTOR) return show(); tt('Loading the Babylon Inspector...', 'g'); const load = (src, then) => { const s = document.createElement('script'); s.src = src; s.onload = then; s.onerror = () => tt('Inspector not available in this build', 'w'); document.head.appendChild(s); };
+    load('babylonjs.materials.min.js', () => load('babylonjs.addons.min.js', () => load('babylon.inspector-v2.bundle.js', show))); }   // the Inspector expects the materials and addons libraries alongside it
+  if (QP.get('inspect') === '1') setTimeout(inspector, 4000);
+  // ---- look modes (Dave, 2026-12-02). Alt swaps HOLD TO LOOK (drag with a button held; the cursor stays free) and MOUSE LOOK (pointer lock: the mouse turns
+  // your head, the dot in the middle is your cursor and a click acts on what is under it). At a screen, at a radial, in the exterior view or after Esc the
+  // cursor comes back; the next click resumes mouse look.
+  const LOOK = window.SHIP_LOOK = { mode: 'drag' };
+  if (INK) {
+    const dot = document.createElement('div'); dot.style.cssText = 'position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ffd890;box-shadow:0 0 0 2px #000a;z-index:7;pointer-events:none;display:none'; document.body.appendChild(dot);
+    const locked = () => document.pointerLockElement === cv;
+    LOOK.lock = () => { if (LOOK.mode !== 'mouse' || locked() || st.zoom || RADIAL.open || (window.SHIP_EXT && SHIP_EXT.on)) return; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } };
+    LOOK.set = m => { LOOK.mode = m; if (m === 'mouse') { LOOK.lock(); tt('MOUSE LOOK · click to engage · Alt for hold-to-look', 'g'); } else { if (locked()) document.exitPointerLock(); tt('HOLD TO LOOK · Alt for mouse look', 'g'); } };
+    document.addEventListener('pointerlockchange', () => { dot.style.display = locked() ? 'block' : 'none'; });
+    addEventListener('keydown', e => { if (e.code !== 'AltLeft' && e.code !== 'AltRight') return; e.preventDefault(); if (!e.repeat) LOOK.set(LOOK.mode === 'mouse' ? 'drag' : 'mouse'); });
+    addEventListener('keyup', e => { if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault(); });
+    // clicks while locked act at the dot (the hidden cursor's position is stale); a click while unlocked in mouse mode just re-engages
+    cv.addEventListener('pointerdown', e => { if (LOOK.mode !== 'mouse' || e.button !== 0) return; if (!locked()) { if (!st.zoom && !RADIAL.open && !(window.SHIP_EXT && SHIP_EXT.on)) { e.stopImmediatePropagation(); e.preventDefault(); LOOK.lock(); } return; }
+      e.stopImmediatePropagation(); e.preventDefault(); const r = cv.getBoundingClientRect(), x = r.width / 2, y = r.height / 2;
+      const ps = sc.pick(x, y, m => !!(m.metadata && m.metadata.screen) && m.isEnabled()); if (ps && ps.hit) { zoomTo(ps.pickedMesh); return; }
+      const pf = sc.pick(x, y, m => !!(m.metadata && m.metadata.floor)); if (pf && pf.hit) { const id = pf.pickedMesh.metadata.floor; if (st.cam === 'cmd') standUp(); const g = roomG[id], rr = g.metadata.room, [cx, cz] = clampIn(rr, pf.pickedPoint.x - g.position.x, pf.pickedPoint.z - g.position.z); tween.length = 0; walkTo(cx, cz); } }, true);
+  }
+  // ---- inside and outside (Dave, 2026-12-02): two separate views, never both at once. 8 (or the EXTERIOR button) steps outside: the control room is switched
+  // off, the hull is opaque and the orbit camera circles the ship; 8, Esc or the button puts you back exactly where you were. The main viewer can also show an
+  // exterior camera trained on a contact (contact radial: ON MAIN VIEWER; right-click CALL > MAIN VIEWER): a small render of the outside only, on its own layer.
+  const EXT = window.SHIP_EXT = { on: false, feed: null, back: null, meshes: [] };
+  if (INK) {
+    const XL = 0x10000000;   // the exterior layer: the first-person camera never draws it
+    EXT.meshes = sc.meshes.filter(m => /^(hull|nose|planet|sun)$/.test(m.name) || m.isDescendantOf(extG));
+    EXT.meshes.forEach(m => { m.layerMask = XL; m.isPickable = false; });
+    hullM.alpha = 1; hullM.albedoColor = B.Color3.FromHexString('#2b3d44'); sponM.alpha = 1;   // the cutaway look belonged to the old ship view; from outside the hull is solid
+    cam.layerMask = 0xFFFFFFFF;
+    const SHIPC = new B.Vector3(0, yOf(70), 0), xbtn = document.getElementById('shipbtn');
+    EXT.enter = function () { if (EXT.on) return; unzoom(); radClose(); if (document.pointerLockElement === cv) document.exitPointerLock();
+      EXT.back = { cam: st.cam, seat: st.seat, pos: fp.position.clone(), rot: fp.rotation.clone(), who: who.position.clone() }; EXT.on = true;
+      roomG.A1.setEnabled(false); EXT.meshes.forEach(m => m.setEnabled(true));
+      fp.detachControl(); sc.activeCamera = cam; cam.attachControl(cv, true); st.cam = 'orbit'; st.mode = 'ship'; st.tgt.copyFrom(SHIPC); cam.target.copyFrom(SHIPC);
+      cam.lowerRadiusLimit = 40; cam.upperRadiusLimit = 420; cam.radius = 185; cam.beta = 1.2; cam.alpha = .7; cam.targetScreenOffset.set(0, 0);
+      xbtn.textContent = '8  Back inside'; tt('EXTERIOR VIEW · drag to orbit · 8 or Esc to go back inside', 'g'); hud(); };
+    EXT.leave = function () { if (!EXT.on) return; EXT.on = false; if (!EXT.feed) EXT.meshes.forEach(m => m.setEnabled(false)); roomG.A1.setEnabled(true); st.mode = 'room'; const b = EXT.back;
+      cam.detachControl(); sc.activeCamera = fp; fp.attachControl(cv, true); st.cam = b.cam; st.seat = b.seat; who.position.copyFrom(b.who); fp.position.copyFrom(b.pos); fp.rotation.copyFrom(b.rot);
+      cam.lowerRadiusLimit = 3; cam.upperRadiusLimit = 220; xbtn.textContent = '8  Exterior'; hud(); if (LOOK.mode === 'mouse') LOOK.lock(); };
+    // the exterior camera for the main viewer
+    const extCam = new B.UniversalCamera('extcam', new B.Vector3(0, 300, 0), sc); extCam.fov = .75; extCam.minZ = 1; extCam.maxZ = 3000; extCam.layerMask = 0xFFFFFFFF; extCam.inputs.clear();
+    const rtt = new B.RenderTargetTexture('extfeed', { width: 512, height: 512 }, sc, true); rtt.activeCamera = extCam; rtt.refreshRate = 3; rtt.clearColor = new B.Color4(.004, .012, .04, 1);
+    const mkTex = new B.DynamicTexture('scrextmk', { width: 512, height: 384 }, sc, true), mkM = new B.StandardMaterial('scrextmkM', sc); mkTex.hasAlpha = true; mkM.diffuseTexture = mkTex; mkM.emissiveTexture = mkTex; mkM.useAlphaFromDiffuseTexture = true; mkM.disableLighting = true; mkM.backFaceCulling = false;
+    const mk = B.MeshBuilder.CreatePlane('extmark', { width: 150, height: 112 }, sc); mk.material = mkM; mk.billboardMode = B.Mesh.BILLBOARDMODE_ALL; mk.layerMask = XL; mk.isPickable = false; mk.setEnabled(false);
+    rtt.renderList = EXT.meshes.concat([sky, mk]);
+    const feedM = new B.StandardMaterial('scrfeedM', sc); feedM.emissiveTexture = rtt; feedM.diffuseColor = new B.Color3(0, 0, 0); feedM.specularColor = new B.Color3(0, 0, 0); feedM.disableLighting = true;
+    let fpl = null;
+    const viewer = () => sc.meshes.find(m => m.name === 'pscr:overview' && m.isEnabled());
+    function drawMk(d) { const g = mkTex.getContext(), W = 512, H = 384, a = d.a, col = a.idStatus === 'hostile' ? '#ff5a4d' : a.idStatus === 'confirmed' ? '#ffb43c' : '#5fe0d2'; g.clearRect(0, 0, W, H);
+      g.strokeStyle = col; g.lineWidth = 6; const cx = W / 2, cy = 120, r = 70, L = 28; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke(); });
+      g.fillStyle = col; g.beginPath(); g.arc(cx, cy, 7, 0, 7); g.fill(); g.textAlign = 'center'; g.font = 'bold 44px monospace'; g.fillText('S' + (a.id + 1) + ' · ' + (a.idStatus === 'hostile' ? 'HOSTILE' : a.idStatus === 'confirmed' ? 'CONFIRMED' : 'UNIDENTIFIED'), cx, 262);
+      g.fillStyle = '#d8efe9'; g.font = '38px monospace'; g.fillText(String(Math.round(d.brg)).padStart(3, '0') + '°  ·  ' + Math.round(d.rng) + 'k', cx, 318); mkTex.update(); }
+    function target() { const S = HS.S, E = HS.E, id = EXT.feed && EXT.feed.id, a = id != null && S && S.an ? S.an.find(x => x.id === id) : null; if (!a || a.state === 'out') return null;
+      const p = E.displayPos(S, a), me = S.player, brg = E.brgOf(me, p), rb = brg * Math.PI / 180 - (S.hdg || 0); return { a, brg, rng: Math.hypot(p.x - me.x, p.y - me.y), dir: new B.Vector3(Math.sin(rb), Math.cos(rb), 0) }; }
+    EXT.show = function (id) { if (!HS.ok) return; const v = viewer(); if (!v) { tt('Main viewer not ready', 'w'); return; }
+      if (id != null && !target.call(null, EXT.feed = { id })) { EXT.feed = null; tt('Select a contact first', 'w'); return; }
+      EXT.feed = { id: id == null ? null : id }; if (!fpl) { fpl = v.clone('scr:extfeed', v.parent, true, false); fpl.metadata = null; fpl.material = feedM; fpl.isPickable = false; fpl.layerMask = 0x0FFFFFFF; fpl.scaling.y = -v.scaling.y; v.computeWorldMatrix(true); const c = v.getAbsolutePosition().clone(), n = B.Vector3.TransformNormal(new B.Vector3(0, 0, 1), v.getWorldMatrix()).normalize(); if (B.Vector3.Dot(n, roomG.A1.getAbsolutePosition().subtract(c)) < 0) n.scaleInPlace(-1); fpl.setAbsolutePosition(c.add(n.scale(.006))); }
+      fpl.setEnabled(true); EXT.meshes.forEach(m => m.setEnabled(true)); if (sc.customRenderTargets.indexOf(rtt) < 0) sc.customRenderTargets.push(rtt); EXT.lt = 0;
+      tt(id == null ? 'MAIN VIEWER: EXTERIOR, OWN SHIP' : 'MAIN VIEWER: EXTERIOR CAMERA ON S' + (id + 1), 'g'); };
+    EXT.hide = function () { if (!EXT.feed) return; EXT.feed = null; if (fpl) fpl.setEnabled(false); mk.setEnabled(false); const i = sc.customRenderTargets.indexOf(rtt); if (i >= 0) sc.customRenderTargets.splice(i, 1); if (!EXT.on) EXT.meshes.forEach(m => m.setEnabled(false)); tt('MAIN VIEWER: SITUATION', 'g'); };
+    EXT.items = () => [{ lab: 'SITUATION', fn: () => EXT.hide() }, { lab: 'EXT: SELECTED', fn: () => { const s = LS.ctx.sel; if (s == null) { tt('Select a contact first', 'w'); return; } EXT.show(s); } }, { lab: 'EXT: OWN SHIP', fn: () => EXT.show(null) }];
+    EXT.cam = extCam; EXT.rtt = rtt;
+    sc.onBeforeRenderObservable.add(() => { if (!EXT.feed) return; const t = performance.now() / 1000;
+      if (EXT.feed.id != null) { const d = target(); if (!d) { EXT.hide(); tt('Contact lost: main viewer back to the situation picture', 'w'); return; }
+        const up = new B.Vector3(0, 0, 1), side = B.Vector3.Cross(d.dir, up).normalize(); extCam.upVector = up; extCam.position = SHIPC.subtract(d.dir.scale(165)).add(up.scale(55)).add(side.scale(50)); extCam.setTarget(SHIPC.add(d.dir.scale(560)));   /* over the shoulder of our own hull */
+        mk.position = SHIPC.add(d.dir.scale(560));   /* inside the sky dome, which is drawn 900 m out from whichever camera renders it */ mk.setEnabled(true); if (t - (EXT.lt || 0) > .5) { EXT.lt = t; drawMk(d); } }
+      else { mk.setEnabled(false); const a = t * .06; extCam.upVector = new B.Vector3(0, 1, 0); extCam.position = SHIPC.add(new B.Vector3(Math.cos(a) * 235, 25, Math.sin(a) * 235)); extCam.setTarget(SHIPC); } });
+  }
   place('A1', INK ? .7 : 0, INK ? -3.3 : 2.5); enter('A1'); cam.target = st.tgt.clone();
-  if (INK) { setCam('walk'); fp.position.set(who.position.x, who.position.y + EYE, who.position.z); fp.rotation.set(.06, -.12, 0); const ti = fp.inputs.attached.touch; if (ti) { ti.singleFingerRotate = true; ti.touchAngularSensibility = 12000; } } else setCam('shoulder');
+  if (INK) { setCam('walk'); fp.position.set(who.position.x, who.position.y + EYE, who.position.z); { const d = roomG.A1.getAbsolutePosition(); fp.setTarget(new B.Vector3(d.x - .5, d.y + 1.45, d.z + 5)); } const ti = fp.inputs.attached.touch; if (ti) { ti.singleFingerRotate = true; ti.touchAngularSensibility = 12000; } } else setCam('shoulder');
   window.SHIP_BJS.api = { zoomed: () => st.zoom ? st.zoom.mesh.name : null, radial: { open: radialOpen, close: radClose, tree: callTree, pick: radPick, state: RADIAL, stations: mkSTN }, posture: POSTURE, readiness: READY, bracing: BRC, shipTree, contactTree, toIntercom, stationDown, stationUp, airlock: LK && { L: LK, act: lkAct, dock: h => AIRLOCK.dock(LK, h), undock: () => AIRLOCK.undock(LK), arm: m => AIRLOCK.arm(LK, m), choose: i => AIRLOCK.choose(LK, i), status: () => AIRLOCK.status(LK), toLock: () => { goTo('B2'); } }, zoomTo, unzoom, scrTex, who, walkTo, cam, setCam, fp, st, goTo, enter, place, step, roomG, loadManifest: () => fetch('assets_manifest.json').then(r => r.json()).then(m => { manifest = m; return m; }) };
 })();

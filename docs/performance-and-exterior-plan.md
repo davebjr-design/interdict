@@ -35,7 +35,7 @@ Verdict: well inside what a Vega 8 handles. The real limits on an integrated chi
 - Live screens: redraw only the screens in view; off-screen ones drop to ~2 Hz. Not needed yet (screen redraws are ~20 uploads/s), but it's the next lever if a busy room gets heavy.
 - Consolidate materials (326 now). Each unique material/shader variant compiles on first sight and can hitch. Also warm shaders up behind the loading screen.
 
-**Upgrade to Babylon 9.x (we're on 7.54.3).** Worth doing on a branch soon. Useful parts:
+**Upgraded to Babylon 9.38.1 (2026-12-02, from 7.54.3).** All inked-CIC and legacy-build tests pass. One behaviour change bit us: a right-handed free camera now faces the other way at rotation 0, so camera facing is always set with `setTarget`, never raw angles. Useful parts still to adopt:
 - the new Outline Renderer: could replace our inverted-hull outlines, which add a draw call per outlined mesh (test cost and look first);
 - animation retargeting: one clip onto every crew rig;
 - Frame Graph: explicit render passes, handy for an exterior-through-the-viewer pass;
@@ -61,6 +61,11 @@ Risk: our toon plugin and the glTF/crew code need a regression pass. The tests i
 | Dynamic lights | ≤ 4 | 1 sun + 1 ambient |
 | Outlined meshes | ≤ 120 | merged hero parts only, or screen-space outline |
 | Full-screen passes | 0-1 | ≤ 2 |
+
+## Built 2026-12-02 (round 2)
+- **Exterior view** (8, or the EXTERIOR button): the control room is switched off, the hull drawn opaque, the orbit camera circles the ship; 8 or Esc returns you exactly where you were. Exterior meshes sit on their own layer (`0x10000000`) that the first-person camera never draws.
+- **Exterior camera on the main viewer**: contact radial ON MAIN VIEWER, or CALL > MAIN VIEWER (SITUATION / EXT: SELECTED / EXT: OWN SHIP). A 512 px render target at a third of the frame rate, drawing only the exterior layer and the sky; over the shoulder of our hull toward the contact's displayed bearing, with a reticle and label (status, bearing, range). The hull model is still the old placeholder.
+- **Babylon Inspector** behind key I (or `?inspect=1`), loaded only when asked for (Inspector v2 plus the materials and addons libraries it expects).
 
 ## Exterior views (docking, boarding, salvage)
 

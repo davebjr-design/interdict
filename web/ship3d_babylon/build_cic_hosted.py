@@ -14,5 +14,6 @@ for s in srcs:
     if s == 'babylonjs.loaders.min.js': shutil.copy(src + '/' + s, out + '/' + s); tags += '<script src="%s"></script>' % s + ''.join('<script src="glb_%s.js"></script>' % f[:-4] for f in files); continue
     tags += '<script src="%s"></script>' % s
     shutil.copy(src + '/' + s, out + '/' + s)
+for f in ('babylon.inspector-v2.bundle.js', 'babylonjs.materials.min.js', 'babylonjs.addons.min.js'): shutil.copy(src + '/' + f, out + '/' + f)   # loaded on demand (key I)
 open(out + '/index.html', 'w').write(head + tags + '\n</body></html>\n')
 print(len(files), 'models;', len(srcs), 'scripts;', sum(os.path.getsize(os.path.join(dp, x)) for dp, _, fs in os.walk(out) for x in fs) // 1024, 'KB total')
