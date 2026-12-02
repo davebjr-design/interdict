@@ -307,6 +307,7 @@
   function inkCIC(g, r, h) {
     const L = window.CIC_LAYOUT, RM = L.room, Dg = Math.PI / 180, bayW = 360 / RM.bays, P = (a, R) => [Math.cos(a * Dg) * R, Math.sin(a * Dg) * R];
     cicDress(g, r, h);
+    if (/[?&]art=glb/.test(location.search)) window.CIC_ART = 'glb';   // compare against the generated wall units
     const BP = g.metadata.brace, room = g.metadata.room, obs = room.obs = room.obs || [], shadows = { blobs: [], walls: [] };
     const M = { panel: pbr('#1f433c'), panelD: pbr('#16312c'), frame: pbr('#12282a'), brass: pbr('#c9a24a'), dark: pbr('#081210'), pipe: pbr('#3f5b66'), hot: pbr('#8c3a26'), gas: pbr('#9c7c2c'), red: pbr('#a8321f'), paper: pbr('#c9d6cf'), kit: pbr('#1e2f38'), hood: pbr('#24493f') };
     const parts = new Map(); const keep = (m) => { if (!m) return m; m.isPickable = false; const a = parts.get(m.material) || []; a.push(m); parts.set(m.material, a); return m; };
@@ -386,28 +387,69 @@
           if (q.t === 'rail') { const L = q.y1 - q.y0, c = B.MeshBuilder.CreateCylinder('unitpart', { diameter: .038, height: L, tessellation: 10 }, sc); c.material = M.brass; c.parent = f; c.position.set(q.x, (q.y0 + q.y1) / 2, zs);
             for (const y of [q.y0 + .03, q.y1 - .03]) { const so = B.MeshBuilder.CreateCylinder('unitpart', { diameter: .03, height: zs - .02, tessellation: 8 }, sc); so.material = M.brass; so.parent = f; so.position.set(q.x, y, (zs + .02) / 2); so.rotation.x = Math.PI / 2; } } }
         paint(sc.meshes.filter(m => m.name === 'unitpart' && m.parent === f && !m.metadata)); if (done) done(hd); } }); };
+    // ---- the code-built wall kit (Dave, 2026-12-02: "simple, reliable, undistracting"): every unit is modelled from boxes, cylinders and tori
+    // to its bay's exact size, in flat colours from the palette, so it is sharp at any distance, identical in every bay and quick to change.
+    // Detail comes from shape (frames, recesses, rivets, rails, pipes, hatches); lettering and live lamps are canvases painted in code.
+    // Frame: local +x is the viewer's right facing the wall, +y up from the floor, +z into the room; z = 0 is the bay's chord on the wall.
+    const K = { panel: pbr('#2f504a'), frame: pbr('#20393a'), recess: pbr('#152523'), steel: pbr('#3e5d5b'), brass: pbr('#c9a24a'), red: pbr('#b03a2a'), pipe: pbr('#5a7f82'), rust: pbr('#9a4a30'), ochre: pbr('#b9923b'), dark: pbr('#0d1615'), paper: pbr('#dfe8e4') };
+    K.haz = (() => { const m = new B.StandardMaterial('kitHazM', sc), t = ptex('kitHazTex', 256, 32, (q, w, hh) => { q.fillStyle = '#e8c23a'; q.fillRect(0, 0, w, hh); q.fillStyle = '#141414'; for (let x = -hh; x < w + hh; x += 32) { q.beginPath(); q.moveTo(x, hh); q.lineTo(x + 16, hh); q.lineTo(x + 16 + hh, 0); q.lineTo(x + hh, 0); q.closePath(); q.fill(); } }, 1, 1); m.diffuseTexture = t; m.specularColor = B.Color3.Black(); m.emissiveColor = new B.Color3(.15, .13, .03); return m; })();
+    K.dial = (() => { const m = new B.StandardMaterial('kitDialM', sc), t = ptex('kitDialTex', 128, 128, (q, w) => { q.fillStyle = '#e4ebe6'; q.beginPath(); q.arc(64, 64, 62, 0, 7); q.fill(); q.strokeStyle = '#1a2422'; q.lineWidth = 3; for (let k = 0; k <= 10; k++) { const a = Math.PI * .75 + k * Math.PI * 1.5 / 10; q.beginPath(); q.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); q.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); q.stroke(); } q.strokeStyle = '#b03a2a'; q.lineWidth = 5; q.beginPath(); q.arc(64, 64, 52, Math.PI * 1.95, Math.PI * 2.25); q.stroke(); q.strokeStyle = '#111'; q.lineWidth = 4; q.beginPath(); q.moveTo(64, 64); q.lineTo(64 + Math.cos(-.9) * 44, 64 + Math.sin(-.9) * 44); q.stroke(); q.fillStyle = '#111'; q.beginPath(); q.arc(64, 64, 6, 0, 7); q.fill(); }, 1, 1); m.diffuseTexture = t; m.emissiveColor = new B.Color3(.35, .35, .35); m.specularColor = B.Color3.Black(); m.backFaceCulling = false; return m; })();
+    const KW = chord - pw - .02, KX = KW / 2, Ky0 = Hk, Ky1 = Hc, Kmid = (Ky0 + Ky1) / 2;
+    const kb = (f, w, hh, d, m, x, y, z) => bx('k', f, w, hh, d, m, x, y, z);
+    const kc = (f, d, len, m, x, y, z, axis) => { const q = cy('k', f, d, len, m, x, y, z, axis === 'z' ? Math.PI / 2 : 0); if (axis === 'x') q.rotation.z = Math.PI / 2; return q; };
+    const kt = (f, d, th, m, x, y, z) => ring(f, d, th, m, x, y, z);
+    const disc = (f, r, m, x, y, z) => { const q = B.MeshBuilder.CreateDisc('k', { radius: r, tessellation: 28 }, sc); q.material = m; q.parent = f; q.position.set(x, y, z); q.rotation.y = Math.PI; return keep(q); };
+    const rivet = (f, x, y, z) => { const q = B.MeshBuilder.CreateSphere('k', { diameter: .026, segments: 3 }, sc); q.material = K.steel; q.parent = f; q.position.set(x, y, z); return keep(q); };
+    // the shared bay frame: back sheet, stiles and rails with rivets, so every unit reads as the same piece of ship
+    const kFrame = (f, inset) => { kb(f, KW, Ky1 - Ky0, .03, inset || K.panel, 0, Kmid, .015);
+      for (const sx of [-1, 1]) { kb(f, .07, Ky1 - Ky0, .07, K.frame, sx * (KX - .035), Kmid, .035); for (let y = Ky0 + .2; y < Ky1 - .1; y += .3) rivet(f, sx * (KX - .035), y, .072); }
+      for (const y of [Ky0 + .035, Ky1 - .035]) kb(f, KW, .07, .07, K.frame, 0, y, .035); };
+    const kRecess = (f, w, hh, x, y, d) => { const t = .035; kb(f, w + 2 * t, t, d, K.frame, x, y + hh / 2 + t / 2, d / 2); kb(f, w + 2 * t, t, d, K.frame, x, y - hh / 2 - t / 2, d / 2); kb(f, t, hh, d, K.frame, x - w / 2 - t / 2, y, d / 2); kb(f, t, hh, d, K.frame, x + w / 2 + t / 2, y, d / 2); kb(f, w, hh, .01, K.recess, x, y, .032); };
+    const kRail = (f, x, y0, y1, z) => { kc(f, .036, y1 - y0, K.brass, x, (y0 + y1) / 2, z); for (const y of [y0 + .03, y1 - .03]) kc(f, .026, z - .03, K.brass, x, y, (z + .03) / 2, 'z'); };
+    const kHaz = (f, w, x, y, z) => kb(f, w, .07, .012, K.haz, x, y, z);
+    const kGauge = (f, x, y, z, r) => { kc(f, r * 2 + .03, .04, K.steel, x, y, z - .02, 'z'); disc(f, r, K.dial, x, y, z + .001); kt(f, r * 2 + .02, .018, K.brass, x, y, z + .004); };
+    const kHand = (f, sx, y, z, BPtag, u) => { const [hx, hz] = P(u.a + sx / RM.R / Dg, RM.R - z - .05); BP.push({ x: hx, z: hz, y, type: 'handhold', tag: BPtag }); };
+    const KIT = {
+      shaft(f, u) {   // ladder-shaft door: 1.2 m round hatch with coaming, hinge, dogs and hand wheel; grab rails; live PRESS / VACUUM lamp on the upper corner
+        kFrame(f); const hy = 1.02, R0 = u.door / 2;
+        kc(f, u.door + .12, .06, K.frame, 0, hy, .06, 'z'); for (let k = 0; k < 24; k++) { const a = (k + .5) * Math.PI / 12, rr = R0 + .04; kb(f, .17, .07, .03, k % 2 ? K.dark : K.ochre, Math.cos(a) * rr, hy + Math.sin(a) * rr, .105).rotation.z = a + Math.PI / 2; }   // coaming and its striped rim (alternating blocks: reads at any distance)
+        kc(f, u.door - .1, .05, K.steel, 0, hy, .12, 'z'); kt(f, u.door - .26, .03, K.frame, 0, hy, .15);   // the door leaf and its raised ring
+        kt(f, .34, .035, K.brass, 0, hy, .2); for (let k = 0; k < 3; k++) { const s = kc(f, .025, .34, K.brass, 0, hy, .2); s.rotation.z = k * Math.PI / 3; } kc(f, .07, .07, K.brass, 0, hy, .18, 'z');   // hand wheel
+        kb(f, .12, .34, .1, K.frame, -R0 - .02, hy, .13); for (const y of [hy - .1, hy + .1]) kc(f, .07, .12, K.steel, -R0 - .02, y, .19);   // hinge
+        for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; kb(f, .07, .04, .05, K.steel, Math.cos(a) * (R0 - .02), hy + Math.sin(a) * (R0 - .02), .16).rotation.z = a; }   // dogs
+        for (const sx of [-1, 1]) { kRail(f, sx * .6, .55, 1.5, .12); kHand(f, sx * .6, 1.0, .12, u.id, u); }
+        kHaz(f, .5, -.3, 1.82, .035); kb(f, .26, .38, .06, K.dark, .43, 2.12, .045); hatchLamp(f, u.id, .43, 2.12, .081, true);   // lamp box, live canvas on its face
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); },
+      doorside(f, u) {   // beside a door: grab rail, extinguisher in a recess, 1MC grille high up
+        kFrame(f); kRail(f, -.33, .65, 1.95, .1); kHand(f, -.33, 1.3, .1, u.id, u);
+        kRecess(f, .3, .62, .25, 1.0, .06); kc(f, .15, .46, K.red, .25, .97, .1); kc(f, .06, .08, K.dark, .25, 1.24, .1); kc(f, .1, .04, K.red, .25, 1.21, .1); kb(f, .03, .2, .03, K.dark, .31, 1.05, .14);   // extinguisher
+        kHaz(f, .4, .25, 1.42, .035); kc(f, .3, .04, K.frame, .1, 2.38, .02, 'z'); disc(f, .12, K.dark, .1, 2.38, .045); for (let k = -2; k <= 2; k++) kb(f, .2 - Math.abs(k) * .04, .012, .01, K.steel, .1, 2.38 + k * .04, .05); kt(f, .28, .02, K.brass, .1, 2.38, .045);   // speaker grille
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); },
+      services(f, u) {   // the ship's services: three pipes in a recessed channel, cornice to plinth, a hand-wheel valve and a junction box with a gauge
+        kFrame(f, K.recess); kRecess(f, .74, Ky1 - Ky0 - .22, -.12, Kmid, .07);
+        [[-.36, .11, K.pipe], [-.12, .085, K.rust], [.1, .075, K.ochre]].forEach(([x, d, m]) => { kc(f, d, Ky1 - Ky0 + .1, m, x, Kmid, .1); for (const y of [.42, 2.45]) { kt(f, d + .04, .022, K.steel, x, y, .1); kb(f, d + .06, .03, .08, K.steel, x, y, .05); } });
+        kc(f, .15, .14, K.rust, -.12, 1.3, .1); kc(f, .06, .14, K.brass, -.12, 1.3, .2, 'z'); kt(f, .3, .03, K.brass, -.12, 1.3, .27); for (let k = 0; k < 3; k++) { const s = kc(f, .02, .3, K.brass, -.12, 1.3, .27); s.rotation.z = k * Math.PI / 3; }   // valve and hand wheel
+        kb(f, .28, .4, .16, K.steel, .43, 1.75, .09); kb(f, .22, .03, .01, K.brass, .43, 1.6, .175); kGauge(f, .43, 1.85, .175, .07); kc(f, .05, Ky1 - 1.95, K.pipe, .43, (1.95 + Ky1) / 2, .07);   // junction box, gauge, conduit up
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); },
+      locker(f, u) {   // full-height damage-control locker: two flush leaves, louvres, brass bar handles, hasp, hazard band
+        kFrame(f); const lw = KW - .16, lh = 2.25, ly = Ky0 + .1 + lh / 2;
+        for (const sx of [-1, 1]) { kb(f, lw / 2 - .01, lh, .06, K.steel, sx * lw / 4, ly, .06); kc(f, .03, .3, K.brass, sx * .07, 1.3, .12); for (const y of [1.17, 1.43]) kc(f, .022, .03, K.brass, sx * .07, y, .1, 'z'); }
+        kb(f, .012, lh, .07, K.dark, 0, ly, .06); for (let k = 0; k < 5; k++) kb(f, lw - .12, .025, .02, K.dark, 0, 2.2 + k * .07, .095); kHaz(f, lw - .12, 0, 1.75, .095); kb(f, .06, .09, .03, K.brass, 0, 1.18, .105);
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); },
+      breaker(f, u) {   // breaker cabinet with a hinged door, two gauges and a latch; conduit up to the cornice and down to the plinth
+        kFrame(f); kb(f, .8, .92, .2, K.steel, 0, 1.55, .1); kb(f, .7, .8, .02, K.panel, 0, 1.55, .21); for (const x of [-.18, .12]) kGauge(f, x, 1.78, .225, .075);
+        kb(f, .05, .14, .04, K.brass, .3, 1.5, .23); kHaz(f, .5, 0, 1.25, .225); for (const y of [1.3, 1.82]) kc(f, .04, .07, K.frame, -.36, y, .21);
+        kc(f, .085, Ky1 - 2.01, K.pipe, .1, (2.01 + Ky1) / 2, .07); kc(f, .085, 1.09 - Ky0, K.pipe, .1, (1.09 + Ky0) / 2, .07); for (const y of [2.4, .6]) kt(f, .125, .02, K.steel, .1, y, .07);
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); } };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
-      if (UNITGLB[u.type] && manifest[UNITGLB[u.type]]) {
+      if (UNITGLB[u.type] && manifest[UNITGLB[u.type]] && (u.type === 'coffee' || window.CIC_ART === 'glb')) {   // generated units: only the coffee niche now (the rest are built in code, KIT); ?art=glb brings the generated ones back
         if (u.type === 'shaft') { fitUnit(u, f, UNITGLB[u.type], hd => hatchLamp(f, u.id, .405, 2.18, surfZ(f, hd, .405, 2.18, .1, .18) + .02, true));
           for (const sx of [-1, 1]) { const [bxp, bzp] = P(u.a + sx * (.5 / RM.R) / Dg, RM.R - .2); BP.push({ x: bxp, z: bzp, y: 1.1, type: 'handhold', tag: u.id }); } obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); continue; }
         if (u.type === 'coffee') { fitUnit(u, f, UNITGLB[u.type], hd => { const z = surfZ(f, hd, .02, 2.39, .26, .05) + .02, pl = mountScreen(f, 'thrace', true, .62, .17, .02, 2.39, z, 'coffee#' + u.id, { deco: true }); pl.isPickable = false; }); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
         fitUnit(u, f, UNITGLB[u.type]); if (u.type === 'doorside') { const [hx, hz] = P(u.a + (.3 / RM.R) / Dg, RM.R - .16); BP.push({ x: hx, z: hz, y: 1.35, type: 'handhold', tag: u.id }); }
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
-      if (u.type === 'shaft') {   // flush door unit: 1.2 m round hatch into the hull bump-out, striped rim, grab rails, PRESS / VACUUM lamp on the upper corner
-        bx('door', f, inner, H2, .15, M.panel, 0, Hk + H2 / 2, .075); const dc = B.MeshBuilder.CreateDisc('cicu', { radius: u.door / 2 - .04, tessellation: 32 }, sc); dc.material = M.kit; dc.parent = f; dc.position.set(0, 1.0, .16); dc.rotation.y = Math.PI; keep(dc);
-        const rim = B.MeshBuilder.CreateTorus('hatchrim', { diameter: u.door, thickness: .1, tessellation: 40 }, sc); rim.material = hazM; rim.parent = f; rim.position.set(0, 1.0, .17); rim.rotation.x = Math.PI / 2; rim.isPickable = false;
-        ring(f, .36, .04, M.brass, 0, 1.0, .22); cy('spoke', f, .03, .36, M.brass, 0, 1.0, .22, 0); const sp2 = cy('spoke', f, .03, .36, M.brass, 0, 1.0, .22, 0); sp2.rotation.z = Math.PI / 2;
-        for (const sx of [-1, 1]) { cy('rail', f, .045, .9, M.brass, sx * .6, .95, .26); bx('railst', f, .04, .04, .1, M.brass, sx * .6, .55, .21); bx('railst', f, .04, .04, .1, M.brass, sx * .6, 1.35, .21); const [bxp, bzp] = P(u.a + sx * (.6 / RM.R) / Dg, RM.R - .26); BP.push({ x: bxp, z: bzp, y: .95, type: 'handhold', tag: u.id }); }
-        hatchLamp(f, u.id, .51, 1.66, .2); obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); continue; }
-      if (u.type === 'doorside') { bx('ds', f, .14, .1, .16, M.brass, -.32, .85, .08); bx('ds', f, .14, .1, .16, M.brass, -.32, 1.85, .08); cy('rail', f, .05, 1.1, M.brass, -.32, 1.35, .16); bx('recess', f, .36, .7, .06, M.dark, .25, 1.05, .03); cy('ext', f, .16, .5, M.red, .25, 1.0, .12); cy('extn', f, .05, .12, M.dark, .25, 1.31, .12);
-        const gr = B.MeshBuilder.CreateDisc('cicu', { radius: .13, tessellation: 20 }, sc); gr.material = M.dark; gr.parent = f; gr.position.set(.2, 2.42, .05); gr.rotation.y = Math.PI; keep(gr); ring(f, .27, .025, M.brass, .2, 2.42, .05);
-        const [hx, hz] = P(u.a - (.32 / RM.R) / Dg, RM.R - .16); BP.push({ x: hx, z: hz, y: 1.35, type: 'handhold', tag: u.id }); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
-      if (u.type === 'services') { bx('chan', f, .8, H2, .05, M.dark, -.05, Hk + H2 / 2, .03); [[-.3, .1, M.pipe], [-.08, .08, M.hot], [.12, .065, M.gas]].forEach(([x, d, m]) => { cy('pipe', f, d, H2, m, x, Hk + H2 / 2, .14); for (const y of [.5, 2.4]) ring(f, d + .05, .025, M.pipe, x, y, .14); });
-        ring(f, .3, .035, M.brass, -.08, 1.3, .26); bx('jbox', f, .26, .4, .2, M.kit, .42, 1.75, .11); bx('jboxl', f, .2, .03, .02, M.brass, .42, 1.6, .22); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
-      if (u.type === 'locker') { bx('lock', f, 1.02, 2.3, .26, M.kit, 0, 1.33, .13); bx('lockd', f, .02, 2.2, .01, M.dark, 0, 1.33, .265); bx('lockh', f, .04, .22, .05, M.brass, -.07, 1.35, .285); bx('lockh', f, .04, .22, .05, M.brass, .07, 1.35, .285); for (let k = 0; k < 4; k++) bx('lockv', f, .7, .025, .01, M.dark, 0, 2.15 + k * .07, .265); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
-      if (u.type === 'breaker') { bx('brk', f, .82, .95, .24, M.kit, -.05, 1.55, .12); bx('brkd', f, .7, .82, .01, M.panelD, -.05, 1.55, .245); for (const x of [-.25, .1]) { const d = B.MeshBuilder.CreateDisc('cicu', { radius: .07, tessellation: 20 }, sc); d.material = M.paper; d.parent = f; d.position.set(x, 1.78, .252); d.rotation.y = Math.PI; keep(d); ring(f, .15, .02, M.dark, x, 1.78, .252); }
-        cy('cond', f, .08, Hc - 2.02, M.pipe, .3, (2.02 + Hc) / 2, .1); cy('cond', f, .08, 1.08 - Hk, M.pipe, .3, (1.08 + Hk) / 2, .1); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
+      if (KIT[u.type]) { const fk = frameAt('kit:' + u.id, u.a, RM.R * Math.cos(bayW / 2 * Dg)); KIT[u.type](fk, u); continue; }
       if (u.type === 'viewer') {   // three-bay main viewer: one large screen recessed in a framed surround (code-built until its generated unit arrives; no hanging cables)
         const sw = 2.4, sh = 1.35, yc = (u.h[0] + u.h[1]) / 2 + .02, d0 = RM.R - RM.R * Math.cos(1.4 / RM.R), vf = frameAt('viewer', u.a, RM.R - .02 - d0);
         bx('vsur', vf, sw + .5, sh + .44, .26, M.frame, 0, yc, .13); bx('vbez', vf, sw + .16, sh + .14, .06, M.brass, 0, yc, .28); bx('vglass', vf, sw + .02, sh + .02, .02, M.dark, 0, yc, .31); bx('vhood', vf, sw + .62, .12, .42, M.hood, 0, yc + sh / 2 + .3, .2); bx('vsill', vf, sw + .62, .1, .36, M.hood, 0, yc - sh / 2 - .27, .18);
