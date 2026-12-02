@@ -15,7 +15,7 @@
   const INK = !!window.CIC_INKED;   // cic.html: the CIC alone, in the inked illustrated style (claude/art-pipeline-cic-stations.md)
   if (INK) { const a1 = R.find(q => q.id === 'A1'); a1.r = 5.6; a1.h = 3.2; }   // Dave 2026-12-02: a little roomier (spec cell 10 m across, 2.9 m clear)
 
-  const cv = document.getElementById('c'), eng = new B.Engine(cv, true, { preserveDrawingBuffer: true }), sc = new B.Scene(eng);
+  const cv = document.getElementById('c'), QP = new URLSearchParams(location.search), QUAL = QP.get('q') || 'auto', eng = new B.Engine(cv, QUAL !== 'low', { preserveDrawingBuffer: !!navigator.webdriver, powerPreference: 'high-performance' }), sc = new B.Scene(eng);   // MSAA off on low; the drawing buffer is only kept for automated screenshots
   sc.useRightHandedSystem = true; sc.clearColor = new B.Color4(.047, .09, .094, 1);
   const hl = new B.HemisphericLight('h', new B.Vector3(0, 1, 0), sc); hl.intensity = .9; hl.groundColor = new B.Color3(.1, .16, .19);
   const dl = new B.DirectionalLight('d', new B.Vector3(-.4, -1, -.5), sc); dl.intensity = .55;
@@ -102,7 +102,7 @@
       const bb = holder.getHierarchyBoundingVectors(true), ext = bb.max.subtract(bb.min), k = (opts.size || m.size_m) / Math.max(ext.x, ext.y, ext.z, 1e-6);
       holder.scaling.setAll(k); const b2 = holder.getHierarchyBoundingVectors(true), cx = (b2.min.x + b2.max.x) / 2 - root.getAbsolutePosition().x, cz = (b2.min.z + b2.max.z) / 2 - root.getAbsolutePosition().z;
       holder.position.x -= cx; holder.position.z -= cz; holder.position.y -= opts.ground ? b2.min.y - root.getAbsolutePosition().y : ((b2.min.y + b2.max.y) / 2 - root.getAbsolutePosition().y);
-      holder.position.y += opts.lift || 0; holder.getChildMeshes().forEach(m => { m.isPickable = false; }); fb.setEnabled(false); slots[id].glb = true; slots[id].holder = holder; if (SOLID.has(key)) addObs(holder, root, false); if (opts.onload) opts.onload(holder, root); hud();
+      holder.position.y += opts.lift || 0; holder.getChildMeshes().forEach(m => { m.isPickable = false; if (m.material && m.material.getActiveTextures) m.material.getActiveTextures().forEach(t => { if (!(t instanceof B.DynamicTexture)) t.anisotropicFilteringLevel = QUAL === 'low' ? 4 : 8; }); }); fb.setEnabled(false); slots[id].glb = true; slots[id].holder = holder; if (SOLID.has(key)) addObs(holder, root, false); if (opts.onload) opts.onload(holder, root); hud();
     }).catch(e => console.warn('slot ' + id, e));
     return root;
   }
@@ -374,9 +374,9 @@
     const segOf = a => Math.floor((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / DA), segAdd = (a, ms) => { const sg = g.metadata.segs[segOf(a)]; ms.forEach(m => { if (m && m.material !== undefined) sg.items.push(m); }); };
     g.metadata.segAdd = segAdd;
     for (let i = 0; i < NS; i++) { const w = B.MeshBuilder.CreateCylinder('wall' + i, { diameter: r.r * 2, height: r.h, tessellation: 4, arc: 1 / NS, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.BACKSIDE }, sc); w.material = wallM; w.parent = g; w.position.y = r.h / 2; w.rotation.y = -((i + 1.5) * DA); w.isPickable = false; g.metadata.segs[i].items.push(w);
-      const rb = box('rib', .14, r.h, .16, steel, g, Math.cos(i * DA) * (r.r - .07), r.h / 2, Math.sin(i * DA) * (r.r - .07)); rb.rotation.y = -i * DA + Math.PI / 2; rb.isPickable = false; g.metadata.segs[i].items.push(rb); }
-    for (const yy of [.12, r.h - .06]) { const t = B.MeshBuilder.CreateTorus('trim', { diameter: r.r * 2 - .3, thickness: yy < 1 ? .16 : .1, tessellation: 64 }, sc); t.material = brass; t.parent = g; t.position.y = yy; t.isPickable = false; }
-    for (const rr of [r.r * .35, r.r * .7, r.r - .2]) { const t = B.MeshBuilder.CreateTorus('ring', { diameter: rr * 2, thickness: .04, tessellation: 64 }, sc); t.material = ringM; t.parent = g; t.position.y = .04; t.isPickable = false; }
+      if (!INK) { const rb = box('rib', .14, r.h, .16, steel, g, Math.cos(i * DA) * (r.r - .07), r.h / 2, Math.sin(i * DA) * (r.r - .07)); rb.rotation.y = -i * DA + Math.PI / 2; rb.isPickable = false; g.metadata.segs[i].items.push(rb); } }   // inked room: no vertical ribs (Dave, 2026-12-02)
+    for (const yy of [.12, r.h - .06]) { const t = B.MeshBuilder.CreateTorus('trim', { diameter: r.r * 2 - .3, thickness: yy < 1 ? .16 : .1, tessellation: 64 }, sc); t.material = INK ? steel : brass; t.parent = g; t.position.y = yy; t.isPickable = false; }
+    if (!INK) for (const rr of [r.r * .35, r.r * .7, r.r - .2]) { const t = B.MeshBuilder.CreateTorus('ring', { diameter: rr * 2, thickness: .04, tessellation: 64 }, sc); t.material = ringM; t.parent = g; t.position.y = .04; t.isPickable = false; }
     for (const sx of [-1, 1]) { slot('hatch', rt => { const d = B.MeshBuilder.CreateTorus('door', { diameter: 1.2, thickness: .12 }, sc); d.material = brass; d.parent = rt; d.rotation.z = Math.PI / 2; d.isPickable = false; return d; }, g, sx * (r.r - .05), 1.0, 0, { id: 'hatch:' + r.id + (sx < 0 ? 'p' : 's'), ry: sx < 0 ? Math.PI / 2 : -Math.PI / 2, onload: h => segAdd(sx < 0 ? Math.PI : 0, h.getChildMeshes()) }); segAdd(sx < 0 ? Math.PI : 0, [slots['hatch:' + r.id + (sx < 0 ? 'p' : 's')].fb]); }
     prop(r.kind, g, r.r, r.h);
     // wall annunciator strips: a dark plate with three LEDs (per-LED blink phase), at the panel seams, skipping the two door positions
@@ -458,24 +458,25 @@
     if (!keep) unzoom();
     if (st.mode === 'ship') { st.mode = 'room'; enter(st.room); }
     st.cam = m; const old = sc.activeCamera; if (old) old.detachControl();
-    if (m === 'cmd') { if (st.room !== 'A1') { goTo('A1'); setTimeout(() => setCam('cmd'), 900); return; } sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); const g = roomG.A1, d = g.getAbsolutePosition(); if (old === fp && st.cmdWas === 'cmd') st.seat = !st.seat;   // pressing 9 again flips between the two command vantages
-      if (st.seat) { if (INK) { fp.position.set(d.x, d.y + 1.4, d.z - .75); fp.fov = 1.0; fp.setTarget(new B.Vector3(d.x, d.y + 1.55, d.z + 5)); } else { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); } }   // the chair itself, facing the scope
+    if (m === 'cmd') { if (st.room !== 'A1') { goTo('A1'); setTimeout(() => setCam('cmd'), 900); return; } sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); const g = roomG.A1, d = g.getAbsolutePosition(); if (INK) st.seat = true; else if (old === fp && st.cmdWas === 'cmd') st.seat = !st.seat;   // pressing 9 again flips between the two command vantages
+      if (st.seat) { if (INK) { st.seatPos = new B.Vector3(d.x, d.y + 1.4, d.z - .75); fp.fov = 1.0; if (keep && st.look) fp.rotation.copyFrom(st.look); else if (old === fp && st.cmdWas === 'walk') st.settle = { t: 0, x: -.03, y: 0 }; else { fp.position.copyFrom(st.seatPos); fp.setTarget(new B.Vector3(d.x, d.y + 1.55, d.z + 5)); } } else { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); } }   // the chair itself, facing the scope
       else if (INK) { fp.position.set(d.x + 1.5, d.y + 2.6, d.z - 4.35); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x - .2, d.y + 1.2, d.z + 2.3)); }   // inked room view: from above the science bank, the whole bridge forward
       else { fp.position.set(d.x + .5, d.y + 2.15, d.z + 3.75); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x, d.y + 1.15, d.z - 1.9)); }   // room view (ported from the three.js CIC): back by the wall, 64 deg, the whole bridge in frame
       st.zoom = null; }
-    else if (m === 'fp') { sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); }
+    else if (m === 'fp' || m === 'walk') { sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false);
+      if (m === 'walk') { fp.fov = 1.05; if (keep && st.look) fp.rotation.copyFrom(st.look); } }
     else { sc.activeCamera = cam; cam.attachControl(cv, true); who.isVisible = true; plRoot.setEnabled(true);
       if (m === 'shoulder') { cam.lowerRadiusLimit = 1.4; cam.radius = 4.4; cam.beta = 1.15; cam.targetScreenOffset.set(-.3, -.06); }
       else { cam.lowerRadiusLimit = 3; cam.targetScreenOffset.set(0, 0); enter(st.room); } }
     st.cmdWas = m; camBtns.forEach(b => b.classList.toggle('on', b.dataset.cam === st.cam)); hud();
   }
   const camBox = document.createElement('div'); camBox.id = 'cams'; camBox.style.cssText = 'position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(170px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:3px';
-  const camBtns = [['orbit', '6  Orbit view'], ['shoulder', '7  Over the shoulder'], ['cmd', '9  Command view (again = chair)']].map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.cam = k; b.onclick = () => setCam(k); camBox.appendChild(b); return b; }); document.body.appendChild(camBox);
+  const camBtns = (INK ? [['walk', 'WASD  On your feet'], ['cmd', '9  Command chair']] : [['orbit', '6  Orbit view'], ['shoulder', '7  Over the shoulder'], ['cmd', '9  Command view (again = chair)']]).map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.cam = k; b.onclick = () => { if (INK && k === 'walk' && st.cam === 'cmd') standUp(); else setCam(k); }; camBox.appendChild(b); return b; }); document.body.appendChild(camBox);
   const ladBox = document.createElement('div'); ladBox.style.cssText = 'position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(242px + env(safe-area-inset-top,0px));display:none;flex-direction:column;gap:3px'; [['▲  Climb up (R)', 1], ['▼  Climb down (F)', -1]].forEach(([t, d]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => climbStep(d); ladBox.appendChild(b); }); document.body.appendChild(ladBox);
   cv.addEventListener('wheel', e => { if (st.cam === 'fp') { fp.fov = Math.max(.5, Math.min(1.7, fp.fov * (1 + Math.sign(e.deltaY) * .06))); e.preventDefault(); } }, { passive: false });
-  function hud() { ladBox.style.display = st.room === 'T' && st.mode === 'room' ? 'flex' : 'none'; const r = roomG[st.room].metadata.room, n = Object.values(slots).filter(s => s.glb).length; const vw = ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: 'Command view' })[st.cam]; const tg = '<button id="hintbtn" type="button" style="pointer-events:auto;margin-left:8px;background:#1d3340;color:#d7e3ea;border:1px solid #3c6074;border-radius:3px;padding:1px 7px;font:11px inherit;cursor:pointer">' + (HINTS ? '\u25BE hints' : '\u25B8 hints') + '</button>'; { const sb = document.getElementById('stbox'); if (sb) sb.style.display = HINTS ? '' : 'none'; } { const tp = document.getElementById('tip'); if (tp) tp.style.display = HINTS ? '' : 'none'; }
+  function hud() { ladBox.style.display = st.room === 'T' && st.mode === 'room' ? 'flex' : 'none'; const r = roomG[st.room].metadata.room, n = Object.values(slots).filter(s => s.glb).length; const vw = ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: INK ? 'Command chair' : 'Command view', walk: 'On your feet' })[st.cam]; const tg = '<button id="hintbtn" type="button" style="pointer-events:auto;margin-left:8px;background:#1d3340;color:#d7e3ea;border:1px solid #3c6074;border-radius:3px;padding:1px 7px;font:11px inherit;cursor:pointer">' + (HINTS ? '\u25BE hints' : '\u25B8 hints') + '</button>'; { const sb = document.getElementById('stbox'); if (sb) sb.style.display = HINTS ? '' : 'none'; } { const tp = document.getElementById('tip'); if (tp) tp.style.display = HINTS ? '' : 'none'; }
     if (!HINTS) { hudEl.innerHTML = '<b>INTERDICT</b> \u00B7 ' + r.id + ' ' + r.name + ' \u00B7 ' + (st.zoom ? 'SCREEN ' + st.zoom.mesh.metadata.screen.toUpperCase() : vw) + tg; decksBtnSync(); return; }
-    hudEl.innerHTML = '<b>' + (INK ? 'INTERDICT · control room (inked)' : 'INTERDICT 3D ship spine (Babylon.js)') + '</b>' + tg + '<br>' + ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: 'Command view' })[st.cam] + '<br>' + r.id + ': ' + r.name + '<br>floor ' + (r.r * 2).toFixed(1) + ' m across, ' + r.h + ' m clear<br>' + (st.mode === 'ship' ? 'Ship view (140 m)' : 'Room view') + (st.zoom ? '<br><b>SCREEN ' + st.zoom.mesh.metadata.screen.toUpperCase() + '</b>: click its soft keys · Esc steps back' : '') + '<br><span style="opacity:.7">6 orbit · 7 shoulder · 8 ship · 9 command · F1-F8 stations (tap = go/back, hold = radial, Shift = peek) · ` radial ' + (INK ? '· WASD walk · Shift run</span>' : '· V vent fins · WASD walk · Shift run · Q/E deck down/up · R/F ladder (tube hall)</span><br>GLB slots filled: ' + n + ' / ' + Object.keys(slots).length); decks.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === st.room)); decksBtnSync(); }
+    hudEl.innerHTML = '<b>' + (INK ? 'INTERDICT · control room (inked)' : 'INTERDICT 3D ship spine (Babylon.js)') + '</b>' + tg + '<br>' + ({ orbit: 'Orbit view', shoulder: 'Over the shoulder', fp: 'Screen', cmd: INK ? 'Command chair' : 'Command view', walk: 'On your feet' })[st.cam] + '<br>' + r.id + ': ' + r.name + '<br>floor ' + (r.r * 2).toFixed(1) + ' m across, ' + r.h + ' m clear<br>' + (st.mode === 'ship' ? 'Ship view (140 m)' : INK ? '' : 'Room view') + (st.zoom ? '<br><b>SCREEN ' + st.zoom.mesh.metadata.screen.toUpperCase() + '</b>: click its soft keys · Esc steps back' : '') + '<br><span style="opacity:.7">' + (INK ? 'Drag to look · WASD or tap the floor to walk · 9 command chair · click a screen to step up to it · F1-F8 stations · ` radial ' : '6 orbit · 7 shoulder · 8 ship · 9 command · F1-F8 stations (tap = go/back, hold = radial, Shift = peek) · ` radial ') + (INK ? '· Shift run</span>' : '· V vent fins · WASD walk · Shift run · Q/E deck down/up · R/F ladder (tube hall)</span><br>GLB slots filled: ' + n + ' / ' + Object.keys(slots).length); decks.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === st.room)); decksBtnSync(); }
   if (INK) { decks.style.display = 'none'; document.getElementById('shipbtn').style.display = 'none'; }   // one room only in this build
   R.forEach(r => { const b = document.createElement('button'); b.textContent = r.id + '  ' + r.name; b.dataset.id = r.id; b.onclick = () => goTo(r.id); decks.appendChild(b); });
   function place(id, x, z) { const r = roomG[id].metadata.room; st.room = id; st.lvl = 0; const q = pushOut(r, x, z, 0); who.position.set(q[0], r.y + .95, q[1]); }
@@ -512,15 +513,25 @@
   const walkTo = (x, z, done) => tween.push({ k: 'walk', x, z, done });
   function goTo(id) { if (INK && id !== 'A1') { tt('This build is the control room only', 'w'); return; } if (id === st.room && st.mode === 'room') return; if (st.lvl && st.room === 'T') { ladTo(0, () => goTo(id)); return; } const from = roomG[st.room].metadata.room; tween.length = 0; st.mode = 'room'; walkTo(-(from.r - .7), 0, () => tween.push({ k: 'climb', id, done: () => { const to = roomG[id].metadata.room; place(id, -(to.r - .7), 0); enter(id); } })); }
   document.getElementById('shipbtn').onclick = () => { if (st.mode === 'ship') enter(st.room); else { if (st.cam !== 'orbit') setCam('orbit'); st.mode = 'ship'; st.tgt.set(0, yOf(70), 0); cam.radius = 150; cam.beta = 1.4; hud(); } };
-  sc.onPointerObservable.add(pi => { if (pi.type !== B.PointerEventTypes.POINTERTAP) return; const p = pi.pickInfo; if (!p || !p.hit || !p.pickedMesh.metadata || !p.pickedMesh.metadata.floor) return; const id = p.pickedMesh.metadata.floor; unzoom(); if (st.lvl && st.mode !== 'ship') return;
+  sc.onPointerObservable.add(pi => { if (pi.type !== B.PointerEventTypes.POINTERTAP) return; const p = pi.pickInfo; if (!p || !p.hit || !p.pickedMesh.metadata || !p.pickedMesh.metadata.floor) return; const id = p.pickedMesh.metadata.floor; unzoom(); if (INK && st.cam === 'cmd') standUp(); if (st.lvl && st.mode !== 'ship') return;
     if (st.mode === 'ship') { st.mode = 'room'; place(id, 0, 0); enter(id); return; } if (id !== st.room) { goTo(id); return; }
     const g = roomG[id], rr = g.metadata.room, [cx, cz] = clampIn(rr, p.pickedPoint.x - g.position.x, p.pickedPoint.z - g.position.z); tween.length = 0; walkTo(cx, cz); });
   // ---- screen zoom: tap a station screen to step up to it; then its soft keys are live (CTL.activate)
+  // inked build, first person (Dave, 2026-12-02): you are either in the command chair or on your feet. Drag to look; WASD or tap the floor to walk; 9 sits you back down.
+  const EYE = .67;
+  function standUp() { const d = roomG.A1.getAbsolutePosition(); who.position.x = d.x; who.position.z = d.z - .1; st.look = fp.rotation.clone(); setCam('walk', true); }
+  function fpTick(dt) {
+    const k = 1 - Math.exp(-dt * 9);
+    if (st.cam === 'walk') fp.position = B.Vector3.Lerp(fp.position, new B.Vector3(who.position.x, who.position.y + EYE, who.position.z), k);
+    else if (st.cam === 'cmd' && st.seat && st.seatPos) fp.position = B.Vector3.Lerp(fp.position, st.seatPos, k);
+    if (st.settle) { st.settle.t += dt; const a = Math.min(1, st.settle.t / .6), dy = Math.atan2(Math.sin(st.settle.y - fp.rotation.y), Math.cos(st.settle.y - fp.rotation.y)); fp.rotation.y += dy * Math.min(1, dt * 7); fp.rotation.x += (st.settle.x - fp.rotation.x) * Math.min(1, dt * 7); if (a >= 1) st.settle = null; }
+    if (st.cam === 'walk' || st.cam === 'cmd') fp.rotation.x = Math.max(-1.2, Math.min(1.2, fp.rotation.x)); }
   function unzoom() { if (!st.zoom) return; (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = []; const prev = st.zoom.prev; st.zoom = null; fp.fov = 1.1; cv.style.cursor = ''; LS.ctx.hover = { scr: null, id: null }; setCam(prev === 'fp' ? 'shoulder' : prev, true); }
   const zHist = []; let zNoPush = false;   // screens visited, most recent last: BACK steps through them
   function zoomTo(mesh) {
     if (!zNoPush && st.zoom && st.zoom.mesh !== mesh) { if (zHist[zHist.length - 1] !== st.zoom.mesh) zHist.push(st.zoom.mesh); if (zHist.length > 8) zHist.shift(); }
     (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = [];   // moving between screens: bring back whoever the last one hid
+    if (!st.zoom) st.look = fp.rotation.clone();   // first person: come back looking where you were
     const prev = st.zoom ? st.zoom.prev : st.cam; setCam('fp', true); mesh.computeWorldMatrix(true); const c = mesh.getAbsolutePosition().clone(), n = B.Vector3.TransformNormal(new B.Vector3(0, 0, 1), mesh.getWorldMatrix()).normalize();
     if (B.Vector3.Dot(n, roomG[st.room].getAbsolutePosition().subtract(c)) < 0) n.scaleInPlace(-1);
     const hW = B.Vector3.TransformNormal(new B.Vector3(0, mesh.metadata.sh || .5, 0), mesh.getWorldMatrix()).length(), dist = Math.max(.45, hW / 2 / Math.tan(.425) * 1.04 * (mesh.metadata.fit || 1));   // fov .85 rad: distance at which the screen height fills the view
@@ -735,7 +746,7 @@
     for (const n in HS.tex) { const per = st.zoom && st.zoom.mesh.metadata.screen === n ? 110 : HS.tex[n].passive ? 700 : 450; if (now - (HS.last[n] || 0) < per) continue; HS.last[n] = now; HS.tex[n].o.paint(now); HS.tex[n].tex.update(false); } }
   const keys = {};
   addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (k === 'Backspace' && st.zoom && HS.ok) { e.preventDefault(); window.SHIPNAV.back(); return; } if (stationDown(e, k)) return; if (k === 'Backquote') { e.preventDefault(); bq.timer = setTimeout(() => { bq.held = true; radialOpen(callTree(), innerWidth / 2, innerHeight / 2, 'CALL', { by: 'bq' }); }, 200); return; } if (ctlKeys(e, k)) return; if (k === 'Escape') unzoom();
-    if (k === 'Digit6') setCam('orbit'); else if (k === 'Digit7') setCam('shoulder'); else if (k === 'Digit9') setCam('cmd'); else if (k === 'KeyV') { if (HS.ok && typeof CTL !== "undefined") { CTL.activate('vent'); return; } FINS.to = FINS.to ? 0 : 1; if (window.UI) UI.toast(FINS.to ? 'VENT: radiator blades running out' : 'Blades retracting (silent running)', FINS.to ? 'w' : 'g'); }
+    if (INK && (k === 'Digit6' || k === 'Digit7')) { } else if (k === 'Digit6') setCam('orbit'); else if (k === 'Digit7') setCam('shoulder'); else if (k === 'Digit9') setCam('cmd'); else if (k === 'KeyV') { if (HS.ok && typeof CTL !== "undefined") { CTL.activate('vent'); return; } FINS.to = FINS.to ? 0 : 1; if (window.UI) UI.toast(FINS.to ? 'VENT: radiator blades running out' : 'Blades retracting (silent running)', FINS.to ? 'w' : 'g'); }
     else if (k === 'KeyR' || k === 'PageUp') climbStep(1); else if (k === 'KeyF' || k === 'PageDown') climbStep(-1);
     else if (lkShown && (k === 'KeyH' || k === 'KeyJ' || k === 'KeyC')) lkAct(k === 'KeyH' ? 'inner' : k === 'KeyJ' ? 'outer' : 'cycle');
     else if (k === 'Digit8' && !INK) document.getElementById('shipbtn').click();
@@ -744,7 +755,7 @@
   // keyboard walking: relative to wherever the active camera looks (fp, room centre or orbit), clamped inside the room
   function drive(dt) {
     if (BRC.thrown) return;   // thrown: no control until you land
-    const dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if ((!dx && !dz) || st.mode === 'ship') return; unzoom();
+    const dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if ((!dx && !dz) || st.mode === 'ship') return; unzoom(); if (INK && st.cam === 'cmd') standUp();
     const d = sc.activeCamera.getForwardRay().direction, f = new B.Vector3(d.x, 0, d.z); if (f.length() < 1e-3) return; f.normalize(); const v = f.scale(dz).add(new B.Vector3(-f.z, 0, f.x).scale(dx)); v.normalize();
     const t0 = tween[0]; if (t0 && (t0.k === 'climb' || t0.k === 'lad')) return; tween.length = 0; const g = roomG[st.room], rr = g.metadata.room, s = (keys.ShiftLeft || keys.ShiftRight ? 5.5 : 3.2) * dt;
     if (st.lvl && st.room === 'T') { const bs = g.getAbsolutePosition(), lx = Math.max(-.9, Math.min(.9, who.position.x + v.x * s - bs.x)), lz = Math.max(-1.0, Math.min(3.3, who.position.z + v.z * s - bs.z)); faceMove(bs.x + lx - who.position.x, bs.z + lz - who.position.z); who.position.x = bs.x + lx; who.position.z = bs.z + lz; return; }   // standing on a catwalk landing
@@ -795,13 +806,14 @@
       const need = dy > 0 ? Math.acos(Math.max(-1, Math.min(1, dy / cam.radius))) : 1.5; if (cam.beta < need) cam.beta = Math.min(1.5, need); }
     fadeWalls();
     if (st.cam === 'fp') { if (st.zoom) zoomStep(); else fp.position.set(who.position.x, who.position.y + .65, who.position.z); }
+    if (INK && !st.zoom) fpTick(Math.min(.05, eng.getDeltaTime() / 1000));
     if (st.cam === 'shoulder' && st.mode === 'room') { st.tgt.set(who.position.x, who.position.y + .35, who.position.z); cam.target.copyFrom(st.tgt); }
     hull.isVisible = nose.isVisible = st.mode === 'ship'; extG.setEnabled(st.mode === 'ship'); planet.setEnabled(st.mode === 'ship'); sun.setEnabled(st.mode === 'ship'); if (st.mode === 'ship') cam.alpha += .0006; animate(performance.now() / 1000); });
   // walls fade out where they sit between the camera and the character (current room only)
   function fadeWalls() {
     const cp = sc.activeCamera.position, W = who.position;
     for (const id in roomG) { const gm = roomG[id].metadata; if (gm.ceil) { const show = cp.y < roomG[id].position.y + gm.room.h - .1 || st.mode === 'ship'; gm.ceil.forEach(m => { if (m.isVisible !== show) m.isVisible = show; }); } }   // ceilings are only drawn when the camera is under them
-    for (const id in roomG) { const g = roomG[id], r = g.metadata.room, on = id === st.room && st.mode === 'room' && st.cam !== 'fp', ax = g.position.x, az = g.position.z, top = g.position.y + r.h + .3, outside = Math.hypot(cp.x - ax, cp.z - az) > r.r - .3;
+    for (const id in roomG) { const g = roomG[id], r = g.metadata.room, on = id === st.room && st.mode === 'room' && st.cam !== 'fp' && st.cam !== 'walk', ax = g.position.x, az = g.position.z, top = g.position.y + r.h + .3, outside = Math.hypot(cp.x - ax, cp.z - az) > r.r - .3;
       if (g.metadata.pod) { const pd = g.metadata.pod, inside = Math.hypot(W.x - ax, W.z - az) < pd.r - .15 && id === st.room, camIn = Math.hypot(cp.x - ax, cp.z - az) < pd.r - .1, tvp = inside && !camIn && on ? .1 : 1; pd.vis = (pd.vis == null ? 1 : pd.vis) + (tvp - (pd.vis == null ? 1 : pd.vis)) * .18; pd.walls.forEach(m => { m.visibility = pd.vis > .985 ? 1 : pd.vis; }); }
       for (const sg of g.metadata.segs) { let tv = 1; if (on && outside) { const da = Math.atan2(Math.sin(sg.a - Math.atan2(cp.z - az, cp.x - ax)), Math.cos(sg.a - Math.atan2(cp.z - az, cp.x - ax))); if (Math.abs(da) < 1.75) tv = 0; }   // cutaway: the whole half of the drum on the camera's side drops out, not just the chord in front of the player
         if (on && outside) { const ca = sg.a, cx = ax + Math.cos(ca) * r.r, cz = az + Math.sin(ca) * r.r, tx = -Math.sin(ca) * r.r * Math.sin(Math.PI / 24) * 2.6, tz = Math.cos(ca) * r.r * Math.sin(Math.PI / 24) * 2.6;   // chord, widened a little so neighbours soften the edge
@@ -814,10 +826,33 @@
     for (const o of life.glow) { const s = Math.sin(t * o.sp * (o.strobe ? 3 : 1) + (o.ph || 0)); o.m.emissiveIntensity = o.strobe ? (s > .85 ? o.hi : o.lo) : o.lo + (o.hi - o.lo) * (.5 + .5 * s); }
     ringM.emissiveColor = B.Color3.FromHexString('#3ddbd0'); ringM.emissiveIntensity = .12 + .1 * Math.sin(t * 1.4);
     for (const c of life.crew) { if (c.y0 === undefined) { c.y0 = c.h.position.y; c.r0 = c.h.rotation.y; } c.h.position.y = c.y0 + .008 * Math.sin(t * 1.7 + c.ph); c.h.rotation.y = c.r0 + .05 * Math.sin(t * .35 + c.ph); } }
+  // ---- sharpness and performance (Dave, 2026-12-02). Render at the screen's real pixel density (Windows at 125-150% scaling and phones were
+  // being drawn at a fraction of their pixels and stretched: the main cause of the soft look), capped at 2x. Quality: ?q=high|medium|low, default
+  // auto, which starts at full resolution and steps the render resolution down (then drops the ink outlines) only if the frame rate sags.
+  // P (or ?perf=1) shows frame rate, draw calls and the current render resolution.
+  const PERF = window.SHIP_PERF = { q: QUAL, res: QUAL === 'medium' ? .8 : QUAL === 'low' ? .6 : 1, fps: 60, ms: 0, draws: 0, el: null, on: QP.get('perf') === '1', lowSince: 0, highSince: 0 };
+  const applyRes = () => { const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1)); eng.setHardwareScalingLevel(1 / (dpr * PERF.res)); };
+  applyRes(); addEventListener('resize', applyRes); if (QUAL === 'low' && window.TOON) TOON.ink = false;
+  sc.onNewTextureAddedObservable.add(t => { if (!(t instanceof B.DynamicTexture)) t.anisotropicFilteringLevel = QUAL === 'low' ? 4 : 8; });
+  sc.textures.forEach(t => { if (!(t instanceof B.DynamicTexture)) t.anisotropicFilteringLevel = 8; });
+  const SI = new B.SceneInstrumentation(sc); SI.captureFrameTime = true;
+  PERF.el = document.createElement('div'); PERF.el.style.cssText = 'position:fixed;left:12px;bottom:44px;padding:4px 8px;background:rgba(6,18,26,.85);border:1px solid #2a4452;border-radius:4px;color:#bfe6dc;font:12px monospace;z-index:6;pointer-events:none;white-space:pre;display:none'; document.body.appendChild(PERF.el);
+  addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey) { PERF.on = !PERF.on; PERF.el.style.display = PERF.on ? 'block' : 'none'; } });
+  const dropInk = () => { if (!window.TOON || !TOON.ink) return; TOON.ink = false; sc.meshes.forEach(m => { m.renderOutline = false; }); TOON.outlined && TOON.outlined.clear(); };
+  setInterval(() => { PERF.fps = eng.getFps(); PERF.draws = SI.drawCallsCounter.current; PERF.ms = SI.frameTimeCounter.lastSecAverage;
+    if (PERF.q === 'auto' && document.visibilityState === 'visible' && !navigator.webdriver) { const now = performance.now();
+      if (PERF.fps < 42) { PERF.highSince = 0; PERF.lowSince = PERF.lowSince || now; if (now - PERF.lowSince > 3000) { if (PERF.res > .56) { PERF.res = Math.max(.55, PERF.res - .15); applyRes(); } else dropInk(); PERF.lowSince = now; } }
+      else if (PERF.fps > 57 && PERF.res < 1) { PERF.lowSince = 0; PERF.highSince = PERF.highSince || now; if (now - PERF.highSince > 10000) { PERF.res = Math.min(1, PERF.res + .15); applyRes(); PERF.highSince = now; } }
+      else { PERF.lowSince = 0; PERF.highSince = 0; } }
+    if (PERF.on) { PERF.el.style.display = 'block'; PERF.el.textContent = PERF.fps.toFixed(0) + ' fps  ' + PERF.ms.toFixed(1) + ' ms\n' + PERF.draws + ' draws  ' + sc.getActiveMeshes().length + ' meshes\n' + eng.getRenderWidth() + 'x' + eng.getRenderHeight() + '  quality ' + PERF.q + (PERF.res < 1 ? ' ' + Math.round(PERF.res * 100) + '%' : '') + (window.TOON && !TOON.ink ? '  no ink' : ''); } }, 500);
+  setTimeout(() => {   // static geometry never moves: skip its world-matrix work every frame (skinned crew and anything that animates are left alone)
+    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|p?scr:.*)$/;
+    let n = 0; sc.meshes.forEach(m => { if (!m.skeleton && STATIC.test(m.name) && !m.isWorldMatrixFrozen) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); n++; } }); PERF.frozen = n; }, 15000);
   eng.runRenderLoop(() => sc.render()); addEventListener('resize', () => eng.resize());
   // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second
   setInterval(() => { try { if (!window.TOON) return; if (st.mode !== 'room' || !roomG[st.room]) return window.TOON.refresh(sc, new B.Vector3(0, -9e5, 0), .001); const g = roomG[st.room], rr = g.metadata.room, p = g.getAbsolutePosition(); window.TOON.refresh(sc, new B.Vector3(p.x, p.y + 1.3, p.z), rr.r + 1.5); } catch (e) { } }, 900);
   if (INK) { Object.keys(roomG).forEach(k => { if (k !== 'A1') roomG[k].setEnabled(false); }); sc.transformNodes.filter(n => /^(ext|slot:engine_bell)/.test(n.name)).forEach(n => n.setEnabled(false)); sc.meshes.filter(m => /^(hull|nose|shaft)$/.test(m.name) || (m.parent && /^ext/.test(m.parent.name))).forEach(m => m.setEnabled(false)); }
-  place('A1', INK ? 1.3 : 0, INK ? -.2 : 2.5); enter('A1'); cam.target = st.tgt.clone(); setCam('shoulder');
+  place('A1', INK ? .7 : 0, INK ? -3.3 : 2.5); enter('A1'); cam.target = st.tgt.clone();
+  if (INK) { setCam('walk'); fp.position.set(who.position.x, who.position.y + EYE, who.position.z); fp.rotation.set(.06, -.12, 0); const ti = fp.inputs.attached.touch; if (ti) { ti.singleFingerRotate = true; ti.touchAngularSensibility = 12000; } } else setCam('shoulder');
   window.SHIP_BJS.api = { zoomed: () => st.zoom ? st.zoom.mesh.name : null, radial: { open: radialOpen, close: radClose, tree: callTree, pick: radPick, state: RADIAL, stations: mkSTN }, posture: POSTURE, readiness: READY, bracing: BRC, shipTree, contactTree, toIntercom, stationDown, stationUp, airlock: LK && { L: LK, act: lkAct, dock: h => AIRLOCK.dock(LK, h), undock: () => AIRLOCK.undock(LK), arm: m => AIRLOCK.arm(LK, m), choose: i => AIRLOCK.choose(LK, i), status: () => AIRLOCK.status(LK), toLock: () => { goTo('B2'); } }, zoomTo, unzoom, scrTex, who, walkTo, cam, setCam, fp, st, goTo, enter, place, step, roomG, loadManifest: () => fetch('assets_manifest.json').then(r => r.json()).then(m => { manifest = m; return m; }) };
 })();
