@@ -1,4 +1,4 @@
-# FTL rules and the chart table (proposal, 2026-12-02)
+# FTL rules and the chart table (2026-12-02; Dave's answers recorded below)
 
 Dave asked two things: can a ship with a noisy FTL drive still enter a sector by stealth, and where does the galaxy map / mission selector live. This note squares both with what is already written. Items marked DECIDE need Dave.
 
@@ -73,7 +73,14 @@ Reasons, from the existing documents:
 
 In the home sector, step 6 is the ORDER JUMP that exists today; the table replaces the right-click entry once it is built.
 
-## 6. Open questions
+## 6. Decided (Dave, 2026-12-02)
+- **Bearing: kept.** The arrival flash gives every ship in the arena a bearing and a time, no range, no identity.
+- **Flash size scales with the ship.** A battleship arrives brighter than a cutter.
+- **Jumps cost fuel.** The region map is range-limited (`claude/resources-model.md`: about 8 jumps per full load, to be tuned).
+- **Missions do not expire** while we travel.
+- **The patron's brief is a call at the table**, and the captain can take it in their quarters instead.
+
+## 6a. Previously open (now answered above)
 
 - DECIDE 1 and 2 above.
 - **DECIDE 3: fuel.** Does a jump cost anything besides spool time and exposure? `claude/resources-model.md` gives "8 jumps" per full load, which would make the region map a range-limited one.
