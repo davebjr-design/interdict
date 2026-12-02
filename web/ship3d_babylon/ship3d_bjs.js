@@ -344,7 +344,7 @@
     const units = L.units.map(u => { const a0 = (Math.min(...u.bays) - .5) * bayW, a1 = (Math.max(...u.bays) + .5) * bayW; return Object.assign({}, u, { a0, a1, a: (a0 + a1) / 2 }); });
     // pilasters at unit boundaries, mullions inside wide units
     for (let k = 0; k < RM.bays; k++) { const a = (k - .5) * bayW, same = owner[k] === owner[(k + RM.bays - 1) % RM.bays], f = frameAt('pil', a);
-      if (same) bx('mull', f, .05, H2, .08, M.frame, 0, Hk + H2 / 2, .04);
+      if (same) { const ut = (L.units.find(u => u.id === owner[k]) || {}).type; if (ut !== 'engineering' && ut !== 'viewer') bx('mull', f, .05, H2, .08, M.frame, 0, Hk + H2 / 2, .04); }   // one-piece units (engineering, main viewer) carry no divider
       else { bx('pil', f, pw, H2, .34, M.frame, 0, Hk + H2 / 2, .17); bx('pilcap', f, pw + .04, .07, .38, M.brass, 0, Hc - .035, .19); bx('pilcap', f, pw + .04, .07, .38, M.brass, 0, Hk + .035, .19); bx('pilface', f, .05, H2 - .3, .02, M.brass, 0, Hk + H2 / 2, .345); } }
     // a back panel on every bay, the unit's own colour
     for (const u of units) for (const b of u.bays) { const f = frameAt('bay', b * bayW, RM.R * Math.cos(bayW / 2 * Dg)); bx('bay', f, inner, H2, .04, u.type === 'console' ? M.panelD : M.panel, 0, Hk + H2 / 2, -.01); }

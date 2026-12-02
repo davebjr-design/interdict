@@ -1,0 +1,46 @@
+{
+  "model": "nano-banana-pro",
+  "refs": [
+    "design/art_style/r1_console_gemini.png",
+    "design/art_style/cic_units_elevation_v1.png"
+  ],
+  "blocks": {
+    "STYLE": "Using the exact art style of the first image (hand-painted cel-shaded, bold black ink outlines of varying weight, flat banded shading with hard-edged shadows, hand-painted grime and rust streaks, gunmetal teal paint with chipped brass trim) and the wall-bay design language of the second image",
+    "UNIT": "Draw ONE wall module for a warship's round control room, as a stand-alone object. It is a framed rectangular bay panel exactly twice as tall as it is wide, with a flat back. Down its left and right edges run plain narrow flanges with no detail (they will sit under structural posts); across the top and bottom run plain bands (they meet a cable tray above and a plinth below). Everything in it sits inside the module's outline: nothing sticks out past the sides, the top or the bottom, except where stated.",
+    "VIEW": "Seen from in front and slightly to the left, so the depth of its recesses and fittings shows, the whole module in frame.",
+    "NOTEXT": "No words, letters or numbers anywhere; small abstract stencil marks and hazard stripes instead.",
+    "PLATE": "Single object, centred, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped, no room around it, no posts beside it."
+  },
+  "jobs": [
+    {
+      "name": "unit_shaft_door",
+      "aspect": "9:16",
+      "prompt": "{STYLE}. {UNIT} This module is a ladder-shaft door: one CIRCULAR pressure hatch shaped like a large porthole: exactly as wide as it is tall, a true circle, never an oval or a rounded rectangle, about nine tenths of the module's width across, so it fills the lower half of the module, centred left to right with its bottom just above the bottom band. The hatch has a thick yellow-and-black striped rim, a heavy hinge on one side and a spoked hand wheel in its centre. A vertical brass grab rail on short standoffs stands either side of the hatch. In the upper right corner of the module, above the hatch, a small dark box holds two round status lamps one above the other, green on top and red below, each with a small blank rectangular label plate under it. The panel above the hatch is plain and riveted. {VIEW} {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "unit_doorside",
+      "aspect": "9:16",
+      "prompt": "{STYLE}. {UNIT} This module sits beside a door: a vertical brass grab rail on standoffs down its left third at shoulder height; on the right, a shallow rectangular recess at waist height holding a red fire extinguisher in a quick-release bracket, with a small hazard-stripe band above the recess; high up near the top band, a round slotted loudspeaker grille in a brass ring. The rest is plain riveted panel. {VIEW} {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "unit_services",
+      "aspect": "9:16",
+      "prompt": "{STYLE}. {UNIT} This module carries the ship's services: a recessed vertical channel down most of its width holding three pipes of different thickness and colour (grey-teal, rust red, ochre) side by side, running straight from the top band to the bottom band without bending, each with clamp collars near the top and bottom; on the middle pipe at chest height, a brass spoked hand-wheel valve facing out; to the right of the pipes, a small bolted junction box. The pipes are the only things that run past the top and bottom bands, by a hand's width, to plug into the cable tray and the plinth. {VIEW} {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "unit_locker",
+      "aspect": "9:16",
+      "prompt": "{STYLE}. {UNIT} This module is a full-height damage-control locker: a pair of tall flush doors filling the panel between the flanges, set into it, not standing in front of it, with a vertical seam down the middle, two brass bar handles at waist height, a row of ventilation slots near the top, a hazard-stripe band at shoulder height and a small hasp. {VIEW} {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "unit_breaker",
+      "aspect": "9:16",
+      "prompt": "{STYLE}. {UNIT} This module holds a breaker cabinet: a squarish cabinet recessed into the panel at chest height with a hinged door, two small round dial gauges with plain tick marks on the door and a latch; a single conduit pipe runs straight up from the cabinet's top to the top band and another straight down from its bottom to the bottom band. Plain riveted panel above and below. {VIEW} {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "unit_coffee",
+      "aspect": "9:16",
+      "prompt": "{STYLE}. {UNIT} This module is a small built-in coffee niche: a recessed alcove at chest height lit by a small warm lamp, holding a coffee pot clamped in a sprung bracket and four mugs held in spring clips on a rail, a brass drip tray under the pot and two latched canisters on a shelf; beneath the alcove, a flush cupboard door; above the alcove, one blank rectangular brand plate with a brass frame. Everything is secured, nothing loose. {VIEW} {NOTEXT} {PLATE}"
+    }
+  ]
+}
