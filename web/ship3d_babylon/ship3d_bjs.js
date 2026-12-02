@@ -458,17 +458,19 @@
   const zHist = []; let zNoPush = false;   // screens visited, most recent last: BACK steps through them
   function zoomTo(mesh) {
     if (!zNoPush && st.zoom && st.zoom.mesh !== mesh) { if (zHist[zHist.length - 1] !== st.zoom.mesh) zHist.push(st.zoom.mesh); if (zHist.length > 8) zHist.shift(); }
+    (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = [];   // moving between screens: bring back whoever the last one hid
     const prev = st.zoom ? st.zoom.prev : st.cam; setCam('fp', true); mesh.computeWorldMatrix(true); const c = mesh.getAbsolutePosition().clone(), n = B.Vector3.TransformNormal(new B.Vector3(0, 0, 1), mesh.getWorldMatrix()).normalize();
     if (B.Vector3.Dot(n, roomG[st.room].getAbsolutePosition().subtract(c)) < 0) n.scaleInPlace(-1);
     const hW = B.Vector3.TransformNormal(new B.Vector3(0, mesh.metadata.sh || .5, 0), mesh.getWorldMatrix()).length(), dist = Math.max(.45, hW / 2 / Math.tan(.425) * 1.04 * (mesh.metadata.fit || 1));   // fov .85 rad: distance at which the screen height fills the view
-    st.zoom = { mesh, prev, pos: c.add(n.scale(dist)), tgt: c, zt: fp.getFrontPosition(1) }; st.zoomHid = ['crew', 'couch'].map(k => slots[k + mesh.metadata.station]).filter(Boolean).flatMap(s => [s.root, s.holder]).filter(Boolean); st.zoomHid.forEach(n => n.setEnabled(false));
+    st.zoom = { mesh, prev, pos: c.add(n.scale(dist)), tgt: c, zt: fp.getFrontPosition(1) }; st.zoomHid = ['crew', 'couch'].map(k => slots[k + mesh.metadata.station]).filter(Boolean).flatMap(s => [s.root, s.holder]).filter(Boolean); if (window.CREWANIM && CREWANIM.actors.length) { let best = null, bd = 2.6; for (const ac of CREWANIM.actors) { const q = ac.pivot.getAbsolutePosition(), dd = Math.hypot(q.x - c.x, q.z - c.z); if (dd < bd) { bd = dd; best = ac; } } if (best) st.zoomHid.push(best.pivot); }   // the seated officer in front of this console would put a head across the screen
+    st.zoomHid.forEach(n => n.setEnabled(false));
     hud();
   }
   function zoomStep() { const z = st.zoom; fp.position = B.Vector3.Lerp(fp.position, z.pos, .12); z.zt = B.Vector3.Lerp(z.zt, z.tgt, .15); fp.setTarget(z.zt); fp.fov += (.85 - fp.fov) * .12; }
   const scrHit = () => { const p = sc.pick(sc.pointerX, sc.pointerY, m => !!(m.metadata && m.metadata.screen)); if (!p || !p.hit || !p.pickedMesh || !p.pickedMesh.metadata || !p.pickedMesh.metadata.screen) return null; const uv = p.getTextureCoordinates(); if (!uv) return null; const x = uv.x * LS.W, y = uv.y * LS.H; return { n: p.pickedMesh.metadata.screen, mesh: p.pickedMesh, x, y, reg: p.pickedMesh.metadata.passive ? (window.PS && PS.hit ? (() => { const sz = PS.SZ(p.pickedMesh.metadata.screen); return PS.hit(p.pickedMesh.metadata.screen, uv.x * sz[0], uv.y * sz[1]); })() : null) : LS.hit(p.pickedMesh.metadata.screen, x, y) }; };
   sc.onPointerObservable.add(pi => { if (!HS.ok) return;
     if (pi.type === B.PointerEventTypes.POINTERMOVE) { if (!st.zoom) return; const h = scrHit(pi); LS.ctx.hover = h && h.mesh === st.zoom.mesh && h.reg ? { scr: h.n, id: h.reg.id } : { scr: null, id: null }; cv.style.cursor = LS.ctx.hover.id ? 'pointer' : ''; return; }
-    if (pi.type !== B.PointerEventTypes.POINTERTAP) return; const h = scrHit(pi); if (!h) return; if (!st.zoom || st.zoom.mesh !== h.mesh) zoomTo(h.mesh); else if (h.reg) CTL.activate(h.reg.id, { x: h.x, y: h.y }); });
+    if (pi.type !== B.PointerEventTypes.POINTERTAP) return; const h = scrHit(pi); if (!h) return; if (!st.zoom || st.zoom.mesh !== h.mesh) zoomTo(h.mesh); else if (h.reg) { if (h.mesh.name === 'pscr:overview' && /^sel:\d+$/.test(h.reg.id)) { const n = +h.reg.id.slice(4), e = pi.event; CTL.select(n); radialOpen(stationTree(n), e.clientX, e.clientY, 'S' + (n + 1) + ' TO...', { sticky: true }); return; } CTL.activate(h.reg.id, { x: h.x, y: h.y }); } });
   // screen-to-screen navigation (Dave, 2026-11-20): contact icon -> main scope with 3 flashes, ID likelihood -> Target ID
   window.SHIPNAV = { go(name) { if (st.room !== 'A1') { tt('Stations are in the control room (key 9)', 'w'); return; } const m = name === 'scope' ? sc.getMeshByName('pscr:overview') : sc.getMeshByName('scr:' + name); if (m && (!st.zoom || st.zoom.mesh !== m)) zoomTo(m); },
     back() { const m = zHist.pop(); if (!m) { tt('Nothing to go back to', 'w'); return; } zNoPush = true; try { zoomTo(m); } finally { zNoPush = false; } },
@@ -630,6 +632,8 @@
   // the other rooms have no brace points yet: eight grab rails round the wall, so the avatar can brace anywhere
   R.forEach(r => { const g = roomG[r.id]; if (!g || !g.metadata || !g.metadata.room || g.metadata.room.kind === 'tubes' || g.metadata.brace) return; const rm = g.metadata.room, rm2 = new B.StandardMaterial('railM' + r.id, sc); rm2.diffuseColor = new B.Color3(.9, .76, .2); g.metadata.brace = [];
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, x = Math.cos(a) * (rm.r - .45), z = Math.sin(a) * (rm.r - .45), bar = B.MeshBuilder.CreateBox('handhold_' + r.id + '_' + i, { width: .05, height: .55, depth: .05 }, sc); bar.material = rm2; bar.parent = g; bar.position.set(x, rm.y + 1.2, z); bar.isPickable = false; g.metadata.brace.push({ x, z, y: 1.2, type: 'handhold' }); } });
+  // a click on a contact on the main scope offers only shortcuts: go to the station that works on it, with that contact pulled up (Dave, 2026-12-01)
+  const stationTree = n => [{ lab: 'SENSORS', fn: () => { CTL.select(n); window.SHIPNAV.go('tid'); } }, { lab: 'FIRE CONTROL', fn: () => { CTL.select(n); window.SHIPNAV.go('fire'); } }, { lab: 'CONTACTS', fn: () => { CTL.select(n); window.SHIPNAV.go('contacts'); } }];
   function radOpen(x, y, label) { radialOpen(contactTree(), x, y, label, { sticky: true }); }
   cv.addEventListener('mousedown', e => { if (e.button !== 1) return; e.preventDefault(); radClose(); if (!HS.ok || typeof CTL === 'undefined') return; const x = e.clientX, y = e.clientY; toIntercom(() => radialOpen(shipTree(), x, y, 'SHIP', { sticky: true })); });
   cv.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
