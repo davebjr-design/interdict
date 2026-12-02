@@ -141,5 +141,21 @@
  "crew_fenwick_body": {
   "file": "fenwick_body.glb",
   "note": "Fenwick rig (Meshy rig 01a233ba, rest pose, 512 px webp); wears retargeted clips"
+ },
+ "crew_castellan_sit": {
+  "file": "castellan_sit.glb",
+  "note": "castellan rig + native Meshy Chair Sit Idle (action 33), 512 px webp"
+ },
+ "crew_dace_sit": {
+  "file": "dace_sit.glb",
+  "note": "dace rig + native Meshy Chair Sit Idle (action 33), 512 px webp"
+ },
+ "crew_fenwick_sit": {
+  "file": "fenwick_sit.glb",
+  "note": "fenwick rig + native Meshy Chair Sit Idle (action 33), 512 px webp"
+ },
+ "crew_captain_sit": {
+  "file": "captain_sit.glb",
+  "note": "captain rig + native Meshy Chair Sit Idle (action 33), 512 px webp"
  }
 }

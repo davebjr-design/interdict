@@ -252,7 +252,7 @@
       for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, s = Math.sin(a), c = -Math.cos(a);
         slot('console', rt => box('consfb', 2, .9, .7, steel, rt, 0, .45, 0), g, s * 4.15, 0, c * 4.15, { id: 'console' + i, ry: -a, ground: true, onload: h => mkScreens(i, h.getChildren()[0]) });
         slot('couch', rt => box('couch', 1.2, .5, .6, pbr('#4a4f7a'), rt, 0, .25, 0), g, s * 3.15, 0, c * 3.15, { id: 'couch' + i, ry: -a + Math.PI, ground: true, size: 1.15 });
-        if (window.CREWANIM) { _ci(); const who = ['Quill', 'Castellan', 'Dace', 'Fenwick'][i]; CREWANIM.actor(g, { who, body: ['quill_sit.glb', 'castellan_idle.glb', 'dace_body.glb', 'fenwick_body.glb'][i], clip: 'quill_sit.glb', x: s * 3.33, z: c * 3.33, ry: Math.PI - a, hipY: .62, hipZ: -.12 }).catch(e => console.warn('crewanim', who, e)); }   // Quill sits on her own clip; Castellan, Dace and Fenwick wear the SAME clip, retargeted by bone name
+        if (window.CREWANIM) { _ci(); const who = ['Quill', 'Castellan', 'Dace', 'Fenwick'][i]; CREWANIM.actor(g, { who, body: ['quill_sit.glb', 'castellan_sit.glb', 'dace_sit.glb', 'fenwick_sit.glb'][i], clip: ['quill_sit.glb', 'castellan_sit.glb', 'dace_sit.glb', 'fenwick_sit.glb'][i], x: s * 3.33, z: c * 3.33, ry: Math.PI - a, hipY: .62, hipZ: -.12 }).catch(e => console.warn('crewanim', who, e)); }   // Quill sits on her own clip; Castellan, Dace and Fenwick wear the SAME clip, retargeted by bone name
         else crewSlot(g, 'crew' + i, s * 3.33, c * 3.33, Math.PI - a, 0); }
       cicDress(g, r, h);
       slot('abara', rt => B.MeshBuilder.CreateCapsule('abfb', { radius: .24, height: 1.7 }, sc), g, -2.2, 0, 1.95, { id: 'abara', ry: Math.PI, ground: true });   // Abara stands at the chart table, glasses on, looking down at the plot
