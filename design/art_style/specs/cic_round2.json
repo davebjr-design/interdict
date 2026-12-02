@@ -1,0 +1,24 @@
+{
+  "model": "nano-banana-pro",
+  "refs": ["design/art_style/r1_console_gemini.png"],
+  "blocks": {
+    "STYLE": "Using the exact art style of the first image (hand-painted cel-shaded, bold black ink outlines of varying weight, flat banded shading with hard-edged shadows, hand-painted grime and rust streaks, gunmetal teal paint with chipped brass trim)",
+    "SCREENS": "Every screen is completely blank: a flat matte black rectangle inside its bezel, with no image, no graphics, no glow, no reflections and no text.",
+    "NOTEXT": "No words, letters or numbers anywhere; use small abstract stencil marks and hazard stripes instead.",
+    "PLATE": "Single object, centred, three-quarter view, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped."
+  },
+  "jobs": [
+    { "name": "tactical_station", "aspect": "1:1",
+      "prompt": "{STYLE}, draw a new crew station: the tactical and weapons console of a small salvage warship. One large square main screen in the centre at eye level, with one smaller 4:3 screen angled inward on each side of it. {SCREENS} The sloped desk below carries a prominent guarded firing interlock: a red lever under a hinged flip cover inside a yellow-and-black striped surround, a key switch beside it, a row of amber rubber-capped switches and a chunky joystick. The console body is heavier and more angular than a navigation console. {NOTEXT} {PLATE}" },
+    { "name": "situation_viewer", "aspect": "1:1",
+      "prompt": "{STYLE}, draw the main situation display of a small warship's control room: one large square screen in a heavy riveted bezel, mounted on a wall bracket with thick cable conduits running off behind it. {SCREENS} Below the screen, a short row of small amber status lamps. Nothing drawn in the corners of the screen. Seen straight on from slightly below, as from a seat in front of it. {NOTEXT} Single object, centred, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped." },
+    { "name": "science_bank", "aspect": "16:9",
+      "prompt": "{STYLE}, draw the sensor and science console bank of a small warship: one long, gently curved, seated console bank with four screens in a row at eye level. The leftmost screen is square; the other three are wide 16:9 screens. {SCREENS} The long sloped desk below has rows of rotary knobs, sliders, small amber switches, a trackball and a pair of headphones hanging on a hook. Bundled cables run along the base. It is the largest console in the room. {NOTEXT} Single object, centred, front three-quarter view, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped." },
+    { "name": "engineering_panel", "aspect": "16:9",
+      "prompt": "{STYLE}, draw a wall-mounted engineering status panel for a warship's control room: one wide 16:9 screen on the left and, to its right, a cluster of six round analogue dial gauges with needles and plain tick marks, a vertical bar gauge, and an intercom grille with a push-to-talk button. {SCREENS} Dial faces carry tick marks only. Bolted to a scuffed wall plate with pipes passing behind it. {NOTEXT} Single object, centred, straight-on view, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped." },
+    { "name": "command_couch", "aspect": "1:1",
+      "prompt": "{STYLE}, draw the captain's acceleration couch from a small warship: a reclined, heavily padded crash couch on a sturdy gimbal mount, with a five-point harness, a padded headrest with side wings, and broad armrests each ending in a chunky pad of four large square buttons. A padded footrest at the end. Worn dark leather-look padding patched with tape, brass fittings, scuffed paint on the frame. No screens. {NOTEXT} {PLATE}" },
+    { "name": "ship_exterior", "aspect": "9:16",
+      "prompt": "{STYLE}, but with a matte black hull, draw a spaceship standing upright on its tail, bow at the top and engines at the bottom: a long, slender, perfectly round cylinder about fourteen times as tall as it is wide, with a smooth, blunt, rounded bow and no tower, sail, wings or fins. At the bottom, two compact engine pods side by side. Along one side runs a double row of round flush hatch caps for missile tubes. Long flat radiator blades are folded flat against the hull. The black hull is drawn as very dark desaturated teal-grey with lighter worn edges and rim highlights so the ink outlines still read. Colour appears only as small markings: a thin brass maker band near the bow, small coloured rings around a few hatch caps, and hazard stripes near the engines. It looks like a submarine hull standing on end, not a freighter, with no exposed trusses and no greebles. {NOTEXT} Single object, centred, three-quarter view, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped." }
+  ]
+}
