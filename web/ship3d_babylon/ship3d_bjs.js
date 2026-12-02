@@ -12,12 +12,14 @@
   R.push({ id: 'D1', name: 'Engineering upper', bay: 'D', xf: 95.8, r: 5, h: 6.0, kind: 'reactor' });
   R.push({ id: 'D2', name: 'Engineering lower', bay: 'D', xf: 101, r: 5, h: 5.6, kind: 'reactor2' });
   R.forEach(r => { r.y = yOf(r.xf); });
+  const INK = !!window.CIC_INKED;   // cic.html: the CIC alone, in the inked illustrated style (claude/art-pipeline-cic-stations.md)
+  if (INK) { const a1 = R.find(q => q.id === 'A1'); a1.r = 5.6; a1.h = 3.2; }   // Dave 2026-12-02: a little roomier (spec cell 10 m across, 2.9 m clear)
 
   const cv = document.getElementById('c'), eng = new B.Engine(cv, true, { preserveDrawingBuffer: true }), sc = new B.Scene(eng);
   sc.useRightHandedSystem = true; sc.clearColor = new B.Color4(.047, .09, .094, 1);
   const hl = new B.HemisphericLight('h', new B.Vector3(0, 1, 0), sc); hl.intensity = .9; hl.groundColor = new B.Color3(.1, .16, .19);
   const dl = new B.DirectionalLight('d', new B.Vector3(-.4, -1, -.5), sc); dl.intensity = .55;
-  const pbr = (c, o) => { const m = new B.PBRMaterial('m', sc); m.albedoColor = B.Color3.FromHexString(c); m.metallic = (o && o.metal) || .2; m.roughness = (o && o.rough) || .75; if (o && o.emit) { m.emissiveColor = B.Color3.FromHexString(o.emit); m.emissiveIntensity = o.ei || .3; } if (o && o.alpha) { m.alpha = o.alpha; m.backFaceCulling = false; } return m; };
+  const pbr = (c, o) => { const m = new B.PBRMaterial('m', sc); m.albedoColor = B.Color3.FromHexString(c); m.metallic = INK ? 0 : (o && o.metal) || .2; m.roughness = INK ? 1 : (o && o.rough) || .75; if (o && o.emit) { m.emissiveColor = B.Color3.FromHexString(o.emit); m.emissiveIntensity = o.ei || .3; } if (o && o.alpha) { m.alpha = o.alpha; m.backFaceCulling = false; } return m; };
   // procedural interior textures (spec palette: dark teal-grey and olive painted steel, warm brass), drawn once on canvases
   function ptex(name, w, h, draw, us, vs) { const t = new B.DynamicTexture(name, { width: w, height: h }, sc, true), g = t.getContext(); draw(g, w, h); t.update(); t.wrapU = t.wrapV = B.Texture.WRAP_ADDRESSMODE; t.uScale = us; t.vScale = vs; return t; }
   const rnd = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
@@ -59,7 +61,7 @@
     g.fillStyle = '#383838'; for (let k = 0; k < 8; k++) g.fillRect(70, h * .18 + k * 30, w - 140, 9);
     g.strokeStyle = '#303030'; g.lineWidth = 9; g.strokeRect(0, 0, w, h); g.fillStyle = '#b8b8b8'; g.fillRect(0, h * .62 - 5, w, 10); g.strokeStyle = '#555'; g.lineWidth = 5; for (let x = 110; x < w; x += 110) { g.beginPath(); g.moveTo(x, h * .62 + 14); g.lineTo(x, h - 40); g.stroke(); }
     g.fillStyle = '#f0f0f0'; for (let y = 24; y < h; y += 70) for (const x of [14, w - 14]) { g.beginPath(); g.arc(x, y, 5, 0, 6.3); g.fill(); } }, 1, 1, 2.2);
-  const floorM = pbr('#ffffff'), wallM = pbr('#ffffff'), brass = pbr('#c9a24a', { metal: .7, rough: .4 }), steel = pbr('#5d7f90', { metal: .5 }), ringM = pbr('#8fb0bd');
+  const floorM = pbr('#ffffff'), wallM = pbr('#ffffff'), brass = pbr('#c9a24a', { metal: .7, rough: .4 }), steel = pbr(INK ? '#1f3d37' : '#5d7f90', { metal: .5 }), ringM = pbr(INK ? '#a8862e' : '#8fb0bd');
   floorM.albedoTexture = floorTex; floorM.bumpTexture = floorBump; floorM.backFaceCulling = false; floorM.roughness = .92; floorM.metallic = .06; floorM.bumpTexture.level = .55; for (const t of [floorTex, floorBump, wallTex2, wallBump]) t.anisotropicFilteringLevel = 8; wallM.albedoTexture = wallTex2; wallM.bumpTexture = wallBump; wallM.roughness = .75; wallM.metallic = .3;
   
   const cyl = (n, d, h, m, par, x, y, z) => { const c = B.MeshBuilder.CreateCylinder(n, { diameter: d, height: h, tessellation: 48 }, sc); c.material = m; c.parent = par || null; c.position.set(x || 0, y || 0, z || 0); return c; };
@@ -73,13 +75,13 @@
   function container(file) {
     if (conts[file]) return conts[file];
     const D = window.GLB_DATA && window.GLB_DATA[file];   // hosted page: models are embedded as base64 in script files (no .glb hosting there)
-    const noToon = c => { c.materials.forEach(m => { m.metadata_notoon = true; }); return c; };   // Meshy models keep their own PBR look (Dave 2026-12-01): the toon banding and ink are for the procedural props only
+    const noToon = c => { if (!INK) c.materials.forEach(m => { m.metadata_notoon = true; }); return c; };   // Meshy models keep their own PBR look (Dave 2026-12-01): the toon banding and ink are for the procedural props only
     if (D) { const bin = atob(D), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return conts[file] = B.SceneLoader.LoadAssetContainerAsync('file:', new File([u8], file), sc).then(noToon); }
     return conts[file] = B.SceneLoader.LoadAssetContainerAsync('glb/', file, sc).then(noToon);
   }
   const LOCK_LEN = 4.2, LK = window.AIRLOCK ? AIRLOCK.create() : null; let LKV = null;   // spec: 2.8 m round chamber, 4.2 m long, lying radially from the junction wall through the annulus to the dorsal collar (x about 31)
   // ---- collision: solid props register a room-local box (y relative to the room floor); the player is a .32 m disc. Used by keyboard walking, click-to-walk (A* path planner) and spawn.
-  const SOLID = new Set(['console', 'couch', 'messtable', 'reactor', 'pumptower', 'bunk', 'tubebase', 'galley_range', 'galley_fridge', 'suit_locker', 'captain_bunk', 'captain_desk', 'med_cot', 'head_unit', 'shower_pod', 'washer', 'command_chair', 'dc_locker', 'supply_crate', 'warhead']);
+  const SOLID = new Set(['ink_nav', 'ink_tactical', 'ink_science', 'ink_seat', 'console', 'couch', 'messtable', 'reactor', 'pumptower', 'bunk', 'tubebase', 'galley_range', 'galley_fridge', 'suit_locker', 'captain_bunk', 'captain_desk', 'med_cot', 'head_unit', 'shower_pod', 'washer', 'command_chair', 'dc_locker', 'supply_crate', 'warhead']);
   const SOLIDN = /^(ctframe|pellbase|dais_none|table|hub|lockbench|partition|pump|tank|tube|gallery|tower|net|board|crate|post)$/, PR = .32;
   function addObs(node, hint, isMesh) {
     let n = hint; while (n && !(n.metadata && n.metadata.room)) n = n.parent; if (!n) return; let mn, mx;
@@ -93,6 +95,7 @@
     opts = opts || {}; const id = opts.id || key, root = new B.TransformNode('slot:' + id, sc); root.parent = parent; root.position.set(x || 0, y || 0, z || 0);
     const fb = makeFallback(root); slots[id] = { root, fb, glb: false, key };
     const m = manifest[key]; if (!m) return root;
+    if (INK) { let q = parent, ok = false; while (q) { if (q.metadata && q.metadata.room) { ok = q.metadata.room.id === 'A1'; break; } q = q.parent; } if (!ok) return root; }   // the CIC-only build loads no models for the hidden rooms
     container(m.file).then(c => {
       const inst = c.instantiateModelsToScene(n => n, false), top = inst.rootNodes[0], holder = new B.TransformNode('glb:' + id, sc); holder.parent = root; top.parent = holder;
       holder.rotation.y = (opts.ry || 0) + (m.ry || 0); if (opts.rz) holder.rotation.z = opts.rz; if (opts.rx) holder.rotation.x = opts.rx;
@@ -212,6 +215,33 @@
   const chartM = new B.StandardMaterial('chartM', sc); chartM.diffuseTexture = chartTex; chartM.specularColor = B.Color3.Black(); chartM.emissiveColor = new B.Color3(.12, .12, .1);
   const ceilTex = ptex('ceilTex', 256, 256, (g, w, h) => { g.fillStyle = '#26363e'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1500, .08); g.strokeStyle = '#0e171c'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#c9a24a'; for (const [x, y] of [[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]]) g.fillRect(x - 3, y - 3, 6, 6); }, 1, 1);
   const ceilM = pbr('#ffffff', { metal: .3, rough: .7 }); ceilM.albedoTexture = ceilTex;
+  if (INK) {   // repaint the room's surfaces as flat, inked illustration: hard-edged fills, ink seams, painted wear, no photographic noise and no bump maps
+    const R2 = (() => { let q = 11; return () => (q = (q * 16807) % 2147483647) / 2147483647; })(), INKC = '#071210';
+    const paint = (t, fn) => { const sz = t.getSize(), g = t.getContext(); g.clearRect(0, 0, sz.width, sz.height); fn(g, sz.width, sz.height); t.update(); };
+    const rivet = (g, x, y, r) => { g.fillStyle = INKC; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.fillStyle = '#4f7f74'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .38, 0, 6.3); g.fill(); };
+    const drips = (g, x0, x1, y0, y1, n, c, a) => { g.strokeStyle = c; g.globalAlpha = a; for (let i = 0; i < n; i++) { const x = x0 + R2() * (x1 - x0), y = y0 + R2() * (y1 - y0) * .4, L = 20 + R2() * (y1 - y0) * .5; g.lineWidth = 2 + R2() * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R2() - .5) * 6, y + L); g.stroke(); } g.globalAlpha = 1; };
+    const scuffs = (g, w, h, n, c, a) => { g.strokeStyle = c; g.globalAlpha = a; g.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = R2() * w, y = R2() * h, l = 8 + R2() * 30, an = R2() * 6.3; g.lineWidth = 2 + R2() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke(); } g.globalAlpha = 1; };
+    paint(floorTex, (g, w, h) => { g.fillStyle = INKC; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const x = i * 256 + 7, y = j * 256 + 7, s2 = 242; g.fillStyle = (i + j) % 2 ? '#1d3934' : '#234640'; g.fillRect(x, y, s2, s2);
+        g.fillStyle = '#2f5c54'; g.fillRect(x, y, s2, 5); g.fillRect(x, y, 5, s2); g.fillStyle = '#132824'; g.fillRect(x, y + s2 - 6, s2, 6); g.fillRect(x + s2 - 6, y, 6, s2);
+        for (const [rx, ry] of [[16, 16], [s2 - 16, 16], [16, s2 - 16], [s2 - 16, s2 - 16]]) rivet(g, x + rx, y + ry, 6);
+        g.strokeStyle = '#173129'; g.lineWidth = 3; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(x + 40, y + k * s2 / 6); g.lineTo(x + s2 - 40, y + k * s2 / 6); g.stroke(); } }
+      scuffs(g, w, h, 70, '#4d8174', .45); scuffs(g, w, h, 18, '#6b4424', .35);
+      g.fillStyle = '#c9a24a'; for (const [x, y] of [[256, 256], [256, 0], [0, 256], [0, 0]]) { g.fillRect(x - 9, y - 9, 18, 18); g.strokeStyle = INKC; g.lineWidth = 3; g.strokeRect(x - 9, y - 9, 18, 18); } });
+    paint(wallTex2, (g, w, h) => { const m = h * .62; g.fillStyle = '#204a43'; g.fillRect(0, 0, w, m); g.fillStyle = '#16332e'; g.fillRect(0, m, w, h - m);
+      g.fillStyle = '#183b35'; g.fillRect(44, 66, w - 88, m - 140); g.strokeStyle = INKC; g.lineWidth = 6; g.strokeRect(44, 66, w - 88, m - 140);
+      g.fillStyle = '#2c5e55'; g.fillRect(50, 72, w - 100, 6); g.fillStyle = '#0f2723'; for (let k = 0; k < 7; k++) g.fillRect(74, h * .17 + k * 32, w - 148, 10);
+      drips(g, 30, w - 30, 0, m, 9, '#7a4422', .32); drips(g, 20, w - 20, m, h, 6, '#5c3a1f', .3); scuffs(g, w, h, 30, '#4f8a7c', .35);
+      g.fillStyle = '#c9a24a'; g.fillRect(0, m - 9, w, 18); g.fillStyle = '#e8c35a'; g.fillRect(0, m - 9, w, 4); g.strokeStyle = INKC; g.lineWidth = 5; g.beginPath(); g.moveTo(0, m - 10); g.lineTo(w, m - 10); g.moveTo(0, m + 10); g.lineTo(w, m + 10); g.stroke();
+      g.lineWidth = 4; for (let x = 110; x < w; x += 110) { g.beginPath(); g.moveTo(x, m + 26); g.lineTo(x, h - 52); g.stroke(); }
+      for (let y = 30; y < h; y += 72) for (const x of [16, w - 16]) rivet(g, x, y, 6);
+      for (let x = 0; x < w; x += 44) { g.fillStyle = '#e0b02a'; g.beginPath(); g.moveTo(x, h - 36); g.lineTo(x + 22, h - 36); g.lineTo(x + 10, h - 14); g.lineTo(x - 12, h - 14); g.fill(); }
+      g.strokeStyle = INKC; g.lineWidth = 4; g.strokeRect(0, h - 38, w, 26); g.lineWidth = 9; g.strokeRect(0, 0, w, h);
+      g.fillStyle = 'rgba(215,227,234,.55)'; g.fillRect(70, m - 52, 34, 22); g.fillRect(112, m - 52, 12, 22); g.fillRect(132, m - 52, 50, 8); g.fillRect(132, m - 38, 30, 8); });
+    paint(ceilTex, (g, w, h) => { g.fillStyle = '#132824'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a3530'; g.fillRect(14, 14, w - 28, h - 28); g.strokeStyle = INKC; g.lineWidth = 7; g.strokeRect(4, 4, w - 8, h - 8); g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28);
+      for (const [x, y] of [[24, 24], [w - 24, 24], [24, h - 24], [w - 24, h - 24]]) rivet(g, x, y, 5); scuffs(g, w, h, 10, '#3f7468', .35); });
+    floorM.bumpTexture = null; wallM.bumpTexture = null;
+  }
   const lampM = pbr('#101010', { emit: '#bfe6ff', ei: .9 });
   function cicDress(g, r, h) {
     const BP = g.metadata.brace = [];   // brace points: { x, z, y, type, seat? } in room-local metres
@@ -220,12 +250,12 @@
       const ln = box('ceillamp', .7, .03, .12, lampM, g, Math.cos(a) * (rr - .1), h - .1, Math.sin(a) * (rr - .1)); ln.rotation.y = -a + Math.PI / 2; ln.isPickable = false; (g.metadata.ceil = g.metadata.ceil || []).push(pn, ln); }
     life.glow.push({ m: lampM, lo: .7, hi: 1.0, sp: .3 });
     // pipe and cable runs high on the wall
-    for (const [yy, d, c] of [[2.62, .07, '#7f95a1'], [2.74, .05, '#a8321f'], [2.5, .045, '#c9a24a']]) { const t = B.MeshBuilder.CreateTorus('pipe', { diameter: (r - .12) * 2, thickness: d, tessellation: 72 }, sc); t.material = pbr(c, { metal: .6, rough: .4 }); t.parent = g; t.position.y = yy; t.isPickable = false; }
+    for (const [yy, d, c] of [[h - .28, .07, '#7f95a1'], [h - .16, .05, '#a8321f'], [h - .4, .045, '#c9a24a']]) { const t = B.MeshBuilder.CreateTorus('pipe', { diameter: (r - .12) * 2, thickness: d, tessellation: 72 }, sc); t.material = pbr(c, { metal: .6, rough: .4 }); t.parent = g; t.position.y = yy; t.isPickable = false; }
     // command dais under the chair: a low round step with a compass inlay and a lit edge
     { const dm = pbr('#ffffff', { metal: .35, rough: .6 }); dm.albedoTexture = ptex('daisTex', 256, 256, (q, w, hh) => { q.fillStyle = '#2b3f49'; q.fillRect(0, 0, w, hh); speckle(q, w, hh, 2000, .1); q.strokeStyle = '#c9a24a'; q.lineWidth = 3; q.beginPath(); q.arc(128, 128, 112, 0, 7); q.stroke(); q.beginPath(); q.arc(128, 128, 70, 0, 7); q.stroke(); for (let d = 0; d < 360; d += 30) { const an = d * Math.PI / 180; q.beginPath(); q.moveTo(128 + Math.cos(an) * 70, 128 + Math.sin(an) * 70); q.lineTo(128 + Math.cos(an) * 112, 128 + Math.sin(an) * 112); q.stroke(); } q.fillStyle = '#c9a24a'; q.beginPath(); q.moveTo(128, 8); q.lineTo(138, 40); q.lineTo(118, 40); q.closePath(); q.fill(); }, 1, 1);
-      const dais = cyl('dais', 3.0, .14, dm, g, 0, .07, -.9); dais.isPickable = false; const edge = B.MeshBuilder.CreateTorus('daisedge', { diameter: 3.0, thickness: .04, tessellation: 64 }, sc); edge.material = pbr('#101010', { emit: '#e0a020', ei: .9 }); edge.parent = g; edge.position.set(0, .14, -.9); edge.isPickable = false; }
+      const dais = cyl('dais', 3.0, .14, dm, g, 0, .07, INK ? -.55 : -.9); dais.isPickable = false; const edge = B.MeshBuilder.CreateTorus('daisedge', { diameter: 3.0, thickness: .04, tessellation: 64 }, sc); edge.material = pbr('#101010', { emit: '#e0a020', ei: .9 }); edge.parent = g; edge.position.set(0, .14, INK ? -.55 : -.9); edge.isPickable = false; }
     // chart table: legs, a slightly tilted chart top with a lamp, a locked drawer (newer lock than the table)
-    { const tx = -2.2, tz = .9, tm = pbr('#3b4a52', { metal: .5, rough: .5 }); const top = box('ctable', 1.6, .08, 1.0, chartM, g, tx, .86, tz); top.rotation.x = .06; const fr = box('ctframe', 1.7, .06, 1.1, tm, g, tx, .8, tz);
+    if (!INK) { const tx = -2.2, tz = .9, tm = pbr('#3b4a52', { metal: .5, rough: .5 }); const top = box('ctable', 1.6, .08, 1.0, chartM, g, tx, .86, tz); top.rotation.x = .06; const fr = box('ctframe', 1.7, .06, 1.1, tm, g, tx, .8, tz);
       for (const [dx, dz] of [[-.75, -.45], [.75, -.45], [-.75, .45], [.75, .45]]) box('ctleg', .08, .8, .08, tm, g, tx + dx, .4, tz + dz);
       const dr = box('ctdrawer', .9, .2, .06, pbr('#4a5a62', { metal: .6, rough: .4 }), g, tx, .64, tz + .53); const lk = box('ctlock', .1, .08, .03, pbr('#d9d9d9', { metal: .9, rough: .25 }), g, tx + .3, .64, tz + .57);
       const lamp = box('ctlamp', .06, .5, .06, tm, g, tx + .6, 1.1, tz - .3), lh = box('ctlamph', .25, .06, .15, pbr('#101010', { emit: '#ffd9a0', ei: 1.2 }), g, tx + .6, 1.36, tz - .3); life.glow.push({ m: lh.material, lo: .9, hi: 1.2, sp: .5 });
@@ -238,16 +268,46 @@
       const slot2 = box('pellslot', .16, .02, .05, pbr('#050505'), g, px, .99, pz); slot2.isPickable = false; box('pellkey', .1, .02, .035, pbr('#101010', { emit: '#7a1410', ei: .4 }), g, px, 1.0, pz).isPickable = false; }
     // brace points: belts at each station couch and the command chair, handholds flanking each console and locker, grab bars by the hatches
     const belt = (x, y, z, ry, tag) => { const b1 = box('belt', .06, .5, .02, hazM, g, x, y, z), b2 = box('belt', .06, .5, .02, hazM, g, x, y, z); b1.rotation.set(0, ry, .5); b2.rotation.set(0, ry, -.5); b1.isPickable = b2.isPickable = false; BP.push({ x, z, y, type: 'belt', tag }); };
-    for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, sx = Math.sin(a) * 3.15, sz = -Math.cos(a) * 3.15; belt(sx, .62, sz, -a + Math.PI, 'station' + i); }
-    belt(0, .62, -.9 + .25, 0, 'command');
-    for (let i = 0; i < 10; i++) { const a = -1.5 + i * .33 - (i > 4 ? 0 : 0), hx = Math.sin(a) * (r - .25), hz = -Math.cos(a) * (r - .25); const bar = box('handhold', .05, .55, .05, pbr('#e8c23a', { metal: .4, rough: .5 }), g, hx, 1.2, hz); bar.isPickable = false; BP.push({ x: hx, z: hz, y: 1.2, type: 'handhold' }); }
+    if (!INK) for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, sx = Math.sin(a) * 3.15, sz = -Math.cos(a) * 3.15; belt(sx, .62, sz, -a + Math.PI, 'station' + i); }
+    belt(0, .62, (INK ? -.55 : -.9) + .25, 0, 'command');
+    if (!INK) for (let i = 0; i < 10; i++) { const a = -1.5 + i * .33 - (i > 4 ? 0 : 0), hx = Math.sin(a) * (r - .25), hz = -Math.cos(a) * (r - .25); const bar = box('handhold', .05, .55, .05, pbr('#e8c23a', { metal: .4, rough: .5 }), g, hx, 1.2, hz); bar.isPickable = false; BP.push({ x: hx, z: hz, y: 1.2, type: 'handhold' }); }
     for (const sx of [-1, 1]) { const bar = box('hatchbar', .05, .9, .05, pbr('#e8c23a', { metal: .4, rough: .5 }), g, sx * (r - .3), 1.0, .85); bar.isPickable = false; BP.push({ x: sx * (r - .3), z: .85, y: 1.0, type: 'handhold' }); }
     window.BRACE_POINTS = window.BRACE_POINTS || {}; window.BRACE_POINTS.A1 = BP;
     // one soft cyan fill from the scope so the front of the room reads
     const L = new B.PointLight('scopeFill', new B.Vector3(0, 2.0, 3.5), sc); L.parent = g; L.diffuse = B.Color3.FromHexString('#7fe8ff'); L.intensity = .5; L.range = 7;
   }
+  // ---- the inked CIC (cic.html sets window.CIC_INKED). Stations were drawn as illustrations by Gemini's image model, turned into models by Meshy,
+  //   and their blank screen recesses measured (tools/find_screens.py -> hunt/ink_screens.js); the live engine screens are mounted in those recesses.
+  function inkMount(holder, file, specs, byX) {
+    const S = window.INK_SCREENS && window.INK_SCREENS[file]; if (!S || !HS.ok) return; const top = holder.getChildren()[0] || holder, V = a => new B.Vector3(a[0], a[1], a[2]);
+    let list = S.screens.slice(); if (byX) list.sort((a, b) => a.center[0] - b.center[0]); else { const m0 = list.shift(); list.sort((a, b) => a.center[0] - b.center[0]); list.unshift(m0); }   // main first, then the operator's left and right
+    specs.forEach((sp, i) => { const q = list[i]; if (!q || !sp) return; const t = sp.passive ? pTex(sp.n) : scrTex(sp.n), ca = t.o.c.width / t.o.c.height, ra = q.w / q.h;
+      const w = (ra > ca ? q.h * ca : q.w) * .96, hh = (ra > ca ? q.h : q.w / ca) * .96;   // keep the canvas's own shape inside the recess; the rest stays the painted black
+      const p = B.MeshBuilder.CreatePlane((sp.passive ? 'pscr:' : 'scr:') + sp.n, { width: w, height: hh, sideOrientation: B.Mesh.DOUBLESIDE }, sc); p.material = t.m; p.parent = top;
+      const n = V(q.normal), r = V(q.right), u = V(q.up), ks = Math.abs(holder.scaling.x) || 1; p.position = V(q.center).add(n.scale(.03 / ks));   // 3 cm proud of the glass: clears the ink outline pass, which inflates the model along its normals
+      p.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.FromValues(r.x, r.y, r.z, 0, u.x, u.y, u.z, 0, n.x, n.y, n.z, 0, 0, 0, 0, 1));   // local x = the recess's right, y = up, z = out of the screen
+      if (window.INK_FLIPX) p.scaling.x = -1; if (window.INK_FLIPY !== false) p.scaling.y = -1;   // the screen canvases are uploaded with invertY off, as on the old planes
+      p.metadata = { screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh }; p.isPickable = true; });
+  }
+  function inkCIC(g, r, h) {
+    cicDress(g, r, h); { const cl = cyl('ceil', r * 2, .1, ceilM, g, 0, h + .05, 0); cl.isPickable = false; }   // the deck above is hidden in this build: close the ceiling
+    const BP = g.metadata.brace, P = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
+    const aT = Math.PI / 2 - .68, aN = Math.PI / 2 + .68, aS = -Math.PI / 2, aE = .42;   // front = +z: tactical on the captain's left, navigation on the right (TNG's conn), science aft, engineering report on the left wall
+    { const [x, z] = P(Math.PI / 2, r - .5); slot('ink_viewer', rt => box('ivfb', 2, 1.8, .2, steel, rt, 0, 0, 0), g, x, 1.72, z, { id: 'ink_viewer', ry: face(Math.PI / 2), size: 2.5, onload: hd => { hd.scaling.z *= .35; inkMount(hd, 'ink_situation_viewer.glb', [{ n: 'overview', passive: true }]); } }); }   // the wall bracket is deep: flatten it against the wall
+    { const [x, z] = P(aE, r - .14); slot('ink_eng', rt => box('iefb', 2, 1, .1, steel, rt, 0, 0, 0), g, x, 1.5, z, { id: 'ink_eng', ry: face(aE), size: 2.1, onload: hd => inkMount(hd, 'ink_engineering_panel.glb', [{ n: 'thermal', st: 2 }]) }); }
+    const station = (key, file, a, R, size, specs, byX, crew) => { const [x, z] = P(a, R); slot(key, rt => box(key + 'fb', 1.2, 1.4, .6, steel, rt, 0, .7, 0), g, x, 0, z, { id: key, ry: face(a), ground: true, size, onload: hd => inkMount(hd, file, specs, byX) });
+      if (!crew) return; const [sx, sz] = P(a, R - crew.back), ry = face(a) + Math.PI;
+      slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, sx, 0, sz, { id: 'seat_' + key, ry, ground: true, size: 1.0 });
+      BP.push({ x: sx, z: sz, y: 1, type: 'belt', tag: key });
+      if (window.CREWANIM) { _ci(); CREWANIM.actor(g, { who: crew.who, body: crew.clip, clip: crew.clip, x: sx, z: sz, ry, hipY: window.INK_HIPY == null ? .56 : window.INK_HIPY, hipZ: window.INK_HIPZ == null ? -.06 : window.INK_HIPZ }).catch(e => console.warn('crewanim', crew.who, e)); } };
+    station('ink_nav', 'ink_nav_station.glb', aN, r - 1.05, 1.55, [{ n: 'nav', st: 3 }, { n: 'helm', passive: true }, { n: 'power', passive: true }], false, { who: 'Abara', clip: 'abara_sit.glb', back: 1.0 });
+    station('ink_tactical', 'ink_tactical_station.glb', aT, r - 1.05, 1.55, [{ n: 'fire', st: 1 }, { n: 'tid', st: 1 }, { n: 'probes', passive: true }], false, { who: 'Dace', clip: 'dace_sit.glb', back: 1.0 });
+    station('ink_science', 'ink_science_bank.glb', aS, r - .62, 3.7, [{ n: 'contacts', st: 0 }, { n: 'waterfall', st: 0 }, { n: 'comms', st: 3 }, { n: 'annun', passive: true }], true, { who: 'Quill', clip: 'quill_sit.glb', back: 1.1 });
+    slot('ink_couch', rt => box('icfb', .8, 1, 1.6, pbr('#3a4038'), rt, 0, .5, 0), g, 0, .14, -.55, { id: 'cochair', ry: 0, ground: true, size: 1.6 });   // on the dais
+  }
   function prop(kind, g, r, h) {
-    if (kind === 'cic') {
+    if (kind === 'cic' && INK) inkCIC(g, r, h);
+    else if (kind === 'cic') {
       // five stations on the aft arc: a console on the wall, a seat and a crew member in front of it facing the screens
       for (let i = 0; i < 4; i++) { const a = -.9 + i * .6, s = Math.sin(a), c = -Math.cos(a);
         slot('console', rt => box('consfb', 2, .9, .7, steel, rt, 0, .45, 0), g, s * 4.15, 0, c * 4.15, { id: 'console' + i, ry: -a, ground: true, onload: h => mkScreens(i, h.getChildren()[0]) });
@@ -321,7 +381,7 @@
     prop(r.kind, g, r.r, r.h);
     // wall annunciator strips: a dark plate with three LEDs (per-LED blink phase), at the panel seams, skipping the two door positions
     const hs = r.kind === 'tubes' ? [2, 8, 14, 20, 26] : [1.9], step = r.kind === 'tubes' ? 4 : 2;
-    for (let i = 1; i < NS; i += step) { const a = (i + .5) * DA; if (Math.abs(Math.sin(a)) < .28) continue; if (r.kind === 'junction' && Math.abs(Math.cos(a)) < .5 && Math.sin(a) < 0) continue; for (const y of hs) { const px = Math.cos(a) * (r.r - .05), pz = Math.sin(a) * (r.r - .05), ms = [];
+    if (!(INK && r.kind === 'cic')) for (let i = 1; i < NS; i += step) { const a = (i + .5) * DA; if (Math.abs(Math.sin(a)) < .28) continue; if (r.kind === 'junction' && Math.abs(Math.cos(a)) < .5 && Math.sin(a) < 0) continue; for (const y of hs) { const px = Math.cos(a) * (r.r - .05), pz = Math.sin(a) * (r.r - .05), ms = [];
       const pl = box('strip', .56, .2, .04, pbr('#0e1417', { metal: .5, rough: .5 }), g, px, y, pz); pl.rotation.y = -a + Math.PI / 2; pl.isPickable = false; ms.push(pl);
       for (let q = -1; q <= 1; q++) { const k = (i * 5 + q * 3 + y * 2 + r.id.length) & 7, l = box('led', .09, .09, .03, ledM[k], g, px + Math.sin(a) * q * .17 * -1 * -1 - Math.sin(a) * 0, y, pz); l.position.x = px - Math.sin(a) * q * .17; l.position.z = pz + Math.cos(a) * q * .17; l.position.x += -Math.cos(a) * .02; l.position.z += -Math.sin(a) * .02; l.rotation.y = -a + Math.PI / 2; l.isPickable = false; ms.push(l); }
       segAdd(a, ms); } }
@@ -399,7 +459,8 @@
     if (st.mode === 'ship') { st.mode = 'room'; enter(st.room); }
     st.cam = m; const old = sc.activeCamera; if (old) old.detachControl();
     if (m === 'cmd') { if (st.room !== 'A1') { goTo('A1'); setTimeout(() => setCam('cmd'), 900); return; } sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); const g = roomG.A1, d = g.getAbsolutePosition(); if (old === fp && st.cmdWas === 'cmd') st.seat = !st.seat;   // pressing 9 again flips between the two command vantages
-      if (st.seat) { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); }   // the chair itself, facing the scope
+      if (st.seat) { if (INK) { fp.position.set(d.x, d.y + 1.4, d.z - .75); fp.fov = 1.0; fp.setTarget(new B.Vector3(d.x, d.y + 1.55, d.z + 5)); } else { fp.position.set(d.x, d.y + 1.3, d.z - .9); fp.fov = .95; fp.setTarget(new B.Vector3(d.x, d.y + 1.5, d.z + 4)); } }   // the chair itself, facing the scope
+      else if (INK) { fp.position.set(d.x + 1.5, d.y + 2.6, d.z - 4.35); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x - .2, d.y + 1.2, d.z + 2.3)); }   // inked room view: from above the science bank, the whole bridge forward
       else { fp.position.set(d.x + .5, d.y + 2.15, d.z + 3.75); fp.fov = 1.12; fp.setTarget(new B.Vector3(d.x, d.y + 1.15, d.z - 1.9)); }   // room view (ported from the three.js CIC): back by the wall, 64 deg, the whole bridge in frame
       st.zoom = null; }
     else if (m === 'fp') { sc.activeCamera = fp; fp.attachControl(cv, true); who.isVisible = false; plRoot.setEnabled(false); }
@@ -448,7 +509,7 @@
     if (Math.hypot(px, pz - lz) > .7) walkTo(0, lz, go); else go(); }
   function climbStep(dir) { const to = Math.max(0, Math.min(LAD.lv.length - 1, st.lvl + dir)); if (st.room === 'T' && to !== st.lvl) ladTo(to); }
   const walkTo = (x, z, done) => tween.push({ k: 'walk', x, z, done });
-  function goTo(id) { if (id === st.room && st.mode === 'room') return; if (st.lvl && st.room === 'T') { ladTo(0, () => goTo(id)); return; } const from = roomG[st.room].metadata.room; tween.length = 0; st.mode = 'room'; walkTo(-(from.r - .7), 0, () => tween.push({ k: 'climb', id, done: () => { const to = roomG[id].metadata.room; place(id, -(to.r - .7), 0); enter(id); } })); }
+  function goTo(id) { if (INK && id !== 'A1') { tt('This build is the control room only', 'w'); return; } if (id === st.room && st.mode === 'room') return; if (st.lvl && st.room === 'T') { ladTo(0, () => goTo(id)); return; } const from = roomG[st.room].metadata.room; tween.length = 0; st.mode = 'room'; walkTo(-(from.r - .7), 0, () => tween.push({ k: 'climb', id, done: () => { const to = roomG[id].metadata.room; place(id, -(to.r - .7), 0); enter(id); } })); }
   document.getElementById('shipbtn').onclick = () => { if (st.mode === 'ship') enter(st.room); else { if (st.cam !== 'orbit') setCam('orbit'); st.mode = 'ship'; st.tgt.set(0, yOf(70), 0); cam.radius = 150; cam.beta = 1.4; hud(); } };
   sc.onPointerObservable.add(pi => { if (pi.type !== B.PointerEventTypes.POINTERTAP) return; const p = pi.pickInfo; if (!p || !p.hit || !p.pickedMesh.metadata || !p.pickedMesh.metadata.floor) return; const id = p.pickedMesh.metadata.floor; unzoom(); if (st.lvl && st.mode !== 'ship') return;
     if (st.mode === 'ship') { st.mode = 'room'; place(id, 0, 0); enter(id); return; } if (id !== st.room) { goTo(id); return; }
@@ -641,6 +702,7 @@
   addEventListener('pointerdown', e => { if (!radEl.contains(e.target) && !RADIAL.by) radClose(); });
   // station keys: F1-F8. Tap = go to that screen, tap again = back to the command view. Hold = that station's radial. Shift + key = peek (back on release).
   const SKEY = { F1: { m: 'pscr:overview', call: true }, F2: { st: 0, stn: 'sensors' }, F3: { m: 'scr:fire', stn: 'fire' }, F4: { m: 'scr:fire', stn: 'weapons' }, F5: { st: 2, stn: 'thermal' }, F6: { st: 3, stn: 'comms' }, F7: { m: 'scr:nav', stn: 'helm' }, F8: { m: 'pscr:power', stn: 'engineering' } };
+  if (INK) Object.assign(SKEY, { F2: { m: 'scr:contacts', stn: 'sensors' }, F5: { m: 'scr:thermal', stn: 'thermal' }, F6: { m: 'scr:comms', stn: 'comms' }, F8: { m: 'scr:thermal', stn: 'engineering' } });
   const skMesh = d => sc.meshes.find(m => m.metadata && m.metadata.screen && (d.m ? m.name === d.m : (m.metadata.station === d.st && !m.metadata.passive)));
   const skDown = {}, bq = { timer: 0, held: false };
   function stationDown(e, k) { const d = SKEY[k]; if (!d || !HS.ok) return false; e.preventDefault(); if (skDown[k]) return true; if (st.room !== 'A1') { tt('Stations are in the control room (key 9)', 'w'); return true; }
@@ -754,6 +816,7 @@
   eng.runRenderLoop(() => sc.render()); addEventListener('resize', () => eng.resize());
   // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second
   setInterval(() => { try { if (!window.TOON) return; if (st.mode !== 'room' || !roomG[st.room]) return window.TOON.refresh(sc, new B.Vector3(0, -9e5, 0), .001); const g = roomG[st.room], rr = g.metadata.room, p = g.getAbsolutePosition(); window.TOON.refresh(sc, new B.Vector3(p.x, p.y + 1.3, p.z), rr.r + 1.5); } catch (e) { } }, 900);
-  place('A1', 0, 2.5); enter('A1'); cam.target = st.tgt.clone(); setCam('shoulder');
-  window.SHIP_BJS.api = { radial: { open: radialOpen, close: radClose, tree: callTree, pick: radPick, state: RADIAL, stations: mkSTN }, posture: POSTURE, readiness: READY, bracing: BRC, shipTree, contactTree, toIntercom, stationDown, stationUp, airlock: LK && { L: LK, act: lkAct, dock: h => AIRLOCK.dock(LK, h), undock: () => AIRLOCK.undock(LK), arm: m => AIRLOCK.arm(LK, m), choose: i => AIRLOCK.choose(LK, i), status: () => AIRLOCK.status(LK), toLock: () => { goTo('B2'); } }, zoomTo, unzoom, scrTex, who, walkTo, cam, setCam, fp, st, goTo, enter, place, step, roomG, loadManifest: () => fetch('assets_manifest.json').then(r => r.json()).then(m => { manifest = m; return m; }) };
+  if (INK) { Object.keys(roomG).forEach(k => { if (k !== 'A1') roomG[k].setEnabled(false); }); sc.transformNodes.filter(n => /^(ext|slot:engine_bell)/.test(n.name)).forEach(n => n.setEnabled(false)); sc.meshes.filter(m => /^(hull|nose|shaft)$/.test(m.name) || (m.parent && /^ext/.test(m.parent.name))).forEach(m => m.setEnabled(false)); }
+  place('A1', INK ? 1.3 : 0, INK ? -.2 : 2.5); enter('A1'); cam.target = st.tgt.clone(); setCam('shoulder');
+  window.SHIP_BJS.api = { zoomed: () => st.zoom ? st.zoom.mesh.name : null, radial: { open: radialOpen, close: radClose, tree: callTree, pick: radPick, state: RADIAL, stations: mkSTN }, posture: POSTURE, readiness: READY, bracing: BRC, shipTree, contactTree, toIntercom, stationDown, stationUp, airlock: LK && { L: LK, act: lkAct, dock: h => AIRLOCK.dock(LK, h), undock: () => AIRLOCK.undock(LK), arm: m => AIRLOCK.arm(LK, m), choose: i => AIRLOCK.choose(LK, i), status: () => AIRLOCK.status(LK), toLock: () => { goTo('B2'); } }, zoomTo, unzoom, scrTex, who, walkTo, cam, setCam, fp, st, goTo, enter, place, step, roomG, loadManifest: () => fetch('assets_manifest.json').then(r => r.json()).then(m => { manifest = m; return m; }) };
 })();

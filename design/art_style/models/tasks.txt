@@ -1,0 +1,7 @@
+nav_station 01a2375e-ea06-712b-82f9-ad951668a00a
+tactical_station 01a2375e-f067-74c3-90e7-6d89cccd1d62
+situation_viewer 01a2375e-f8fc-776a-9b0c-d5412095ae8a
+science_bank 01a2375e-ff40-73f3-89d7-dcc67d8fde31
+engineering_panel 01a2375f-088a-76ea-9b00-42abef959ded
+command_couch 01a2375f-1072-72af-a551-a8b041923d35
+crew_seat 01a23764-95d0-751b-a1d4-a8e5e8d649d8

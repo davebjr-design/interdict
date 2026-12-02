@@ -1,0 +1,12 @@
+{
+  "model": "nano-banana-pro",
+  "refs": ["design/art_style/r1_console_gemini.png", "design/art_style/command_couch_v1.png"],
+  "blocks": {
+    "NOTEXT": "No words, letters or numbers anywhere; use small abstract stencil marks and hazard stripes instead.",
+    "PLATE": "Single object, centred, three-quarter view, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped."
+  },
+  "jobs": [
+    { "name": "crew_seat", "aspect": "1:1",
+      "prompt": "Using the exact art style of the first image and the materials of the second image (hand-painted cel-shaded, bold black ink outlines, flat banded shading, worn dark padding with taped patches, gunmetal frame with brass fittings), draw a compact crew station seat for a small warship: an upright padded acceleration seat on a short swivel pedestal bolted to the floor, with a four-point harness, a padded headrest and short armrests. Smaller and simpler than the captain's couch in the second image. No screens. {NOTEXT} {PLATE}" }
+  ]
+}

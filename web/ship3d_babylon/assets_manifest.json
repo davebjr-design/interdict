@@ -157,5 +157,44 @@
  "crew_captain_sit": {
   "file": "captain_sit.glb",
   "note": "captain rig + native Meshy Chair Sit Idle (action 33), 512 px webp"
+ },
+ "ink_viewer": {
+  "file": "ink_situation_viewer.glb",
+  "size_m": 2.5,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "ink_eng": {
+  "file": "ink_engineering_panel.glb",
+  "size_m": 2.1,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "ink_nav": {
+  "file": "ink_nav_station.glb",
+  "size_m": 1.55,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "ink_tactical": {
+  "file": "ink_tactical_station.glb",
+  "size_m": 1.55,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "ink_science": {
+  "file": "ink_science_bank.glb",
+  "size_m": 3.7,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "ink_seat": {
+  "file": "ink_crew_seat.glb",
+  "size_m": 1.15,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "ink_couch": {
+  "file": "ink_command_couch.glb",
+  "size_m": 1.6,
+  "note": "inked CIC (Gemini image via Meshy, then image-to-3d smart-topology, 1024 px webp)"
+ },
+ "crew_abara_sit": {
+  "file": "abara_sit.glb",
+  "note": "Abara rig + native Meshy Chair Sit Idle (action 32), 512 px webp"
  }
 }

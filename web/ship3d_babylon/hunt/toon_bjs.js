@@ -6,7 +6,7 @@
  * Unlit materials (screens, sky, emissive-only) are skipped so the CRT text stays crisp. */
 (function () {
   const B = BABYLON, Q = new URLSearchParams(location.search);
-  const T = window.TOON = { on: Q.get('look') !== 'pbr', bands: +(Q.get('bands') || 7), ink: Q.get('ink') !== '0', width: .010, color: new B.Color3(.02, .045, .05), mats: new Set(), outlined: new Set(), maxOutline: 260 };
+  const T = window.TOON = { on: Q.get('look') !== 'pbr', bands: +(Q.get('bands') || (window.CIC_INKED ? 5 : 7)), mix: +(Q.get('mix') || (window.CIC_INKED ? .6 : .7)), ink: Q.get('ink') !== '0', width: .010, color: new B.Color3(.02, .045, .05), mats: new Set(), outlined: new Set(), maxOutline: 260 };
 
   class ToonPlugin extends B.MaterialPluginBase {
     constructor(mat) { super(mat, 'Toon', 200, { TOON: false }); this._enable(true); this.on = true; T.mats.add(this); }
@@ -18,7 +18,7 @@
       if (shaderType !== 'fragment') return null;
       // posterise the LIT colour's luminance into bands, keep hue: reads as painted cel shading; a touch of lift keeps the shadows teal not black
       const v = this._material.getClassName() === 'PBRMaterial' ? 'finalColor' : 'color', n = T.bands.toFixed(1);
-      return { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: '#ifdef TOON\nfloat tl = dot(' + v + '.rgb, vec3(.299,.587,.114)); float tq = floor(tl * ' + n + ' + .5) / ' + n + '; tq = tq * .88 + .1; ' + v + '.rgb *= (tl > .0005 ? mix(1., tq / tl, .7) : 1.);\n#endif' };
+      return { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: '#ifdef TOON\nfloat tl = dot(' + v + '.rgb, vec3(.299,.587,.114)); float tq = floor(tl * ' + n + ' + .5) / ' + n + '; tq = tq * .88 + .1; ' + v + '.rgb *= (tl > .0005 ? mix(1., tq / tl, ' + T.mix.toFixed(2) + ') : 1.);\n#endif' };
     }
   }
   B.RegisterMaterialPlugin('Toon', m => { if (m.getClassName() === 'PBRMaterial' || m.getClassName() === 'StandardMaterial') return new ToonPlugin(m); return null; });
@@ -32,6 +32,6 @@
     let n = 0; const want = [];
     for (const m of scene.meshes) { if (!T.on || !T.ink || !c || n >= T.maxOutline || !T.eligible(m)) continue; const p = m.getAbsolutePosition(); const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; if (dx * dx + dy * dy + dz * dz > r2) continue; want.push(m); n++; }
     const ws = new Set(want); T.outlined.forEach(m => { if (!ws.has(m)) { m.renderOutline = false; T.outlined.delete(m); } });
-    want.forEach(m => { if (!m.renderOutline) { m.renderOutline = true; m.outlineWidth = T.width * Math.max(.6, Math.min(1.5, m.getBoundingInfo().boundingSphere.radiusWorld * .5 + .4)); m.outlineColor = T.color; } T.outlined.add(m); });
+    want.forEach(m => { if (!m.renderOutline) { m.renderOutline = true; const bs = m.getBoundingInfo().boundingSphere, k = m.skeleton || !(bs.radius > 1e-6) ? 1 : bs.radiusWorld / bs.radius; /* skinned rigs (centimetre bones) keep the plain width */ m.outlineWidth = T.width * Math.max(.6, Math.min(1.5, bs.radiusWorld * .5 + .4)) / Math.max(1e-4, k); m.outlineColor = T.color; } T.outlined.add(m); });
   };
 })();
