@@ -26,6 +26,27 @@ Answers to the questions in `claude/cic-and-hunt-design.md` s8. Read this togeth
 | Damage | Fenwick | F8 (the annunciator, on the engineering wall) | Hull, injured crew |
 | Comms | Pell | F6 (nav console, right screen) | Waiting calls |
 
+## Home sector, the jump, and the room's fit-out (Dave, later on 2026-12-02)
+
+**The build starts in the home sector**, a practice area with nothing hostile in it: 1 moon, 12 asteroids, 1 derelict warship, 2 static decoys and 1 stealth satellite. `E.newSandbox(seed)` builds it (no live warships, so nothing can end the hunt). The mission bar reads HOME SECTOR, and the order is: take the command chair, then **ORDER JUMP** (call radial, or the chair menu). The drive spools for eight seconds, then the mission hunt replaces the sandbox and the arrival animation plays. `?mission=0` still starts straight in the mission.
+
+**1MC** replaces BRACE on the call radial, holding **BRACE** and **ACTION STATIONS** (which becomes STAND DOWN once set). Action stations dims the compartment and turns it red over about a second; standing down brings the working light back. MAIN VIEWER moved to the ship radial (middle mouse) and the contact radial.
+
+**Main viewer** is now a wide screen (16:9 model, no buttons under it, a little larger). Its picture is 1280x720: the round scope in the middle, the corner readouts in side columns either side of it.
+
+**Coffee station**: starboard-forward wall, everything clamped down (pot in a bracket, mugs in spring clips, latched canisters), brand plate **THRACE CAFÉ** — for Kara "Starbuck" Thrace.
+
+**Fit-out** (`inkFitout`): the ship around the stations.
+- An overhead ring beam at 2.9 m radius with eight cable trays spoked out to the wall, hung on rods, each ending in a junction box.
+- A ceiling hub plate with radial beams and four downlights, so the overhead is structure rather than a black void.
+- Eight conduit drops: two or three pipes from the high wall runs into a junction box and on into the deck.
+- Two valve stands with hand wheels.
+- **The two aft ladders** the layout always called for, either side of the science bank: rails, rungs, cage hoops and a trunk in the ceiling. They are solid, so you cannot walk through them.
+- Wall kit: breaker cabinet, damage-control locker, two extinguishers, two 1MC horns, a chronometer.
+- Deck: a kick plate all round, ten tie-down sockets, and an umbilical from each console into its own deck box.
+- Soft contact shadows under everything on the floor and behind everything on the wall, so objects sit in the room instead of floating.
+- Every fitting is welded per material into a handful of meshes, each with a fixed ink outline width. Measured: 157 draw calls standing, 107 in the chair; 196k and 171k triangles. Budget is 300 draws and 400k triangles.
+
 ## The room as built (after Dave's notes, later on 2026-12-02)
 | Console | Screens, left to right as you face it | F key |
 |---|---|---|

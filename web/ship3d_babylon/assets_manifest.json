@@ -196,5 +196,15 @@
  "crew_abara_sit": {
   "file": "abara_sit.glb",
   "note": "Abara rig + native Meshy Chair Sit Idle (action 32), 512 px webp"
+ },
+ "ink_viewer_wide": {
+  "file": "ink_situation_viewer_wide.glb",
+  "size_m": 4.3,
+  "note": "wide main viewer, no buttons (Dave 2026-12-02; Gemini image via Meshy, smart-topology, 2048 px webp). Front faces -Z."
+ },
+ "ink_coffee": {
+  "file": "ink_coffee_station.glb",
+  "size_m": 1.45,
+  "note": "coffee station, everything clamped; THRACE CAFE plate (Dave 2026-12-02; Gemini image via Meshy, smart-topology, 2048 px webp). Front faces +Z (the machine on the left)."
  }
 }

@@ -82,13 +82,17 @@
   };
 
   // ---- Command view: the round overview scope and the six station tiles (docs/command_experience.md)
-  const SIZE = { overview: [768, 768], tiles: [1536, 256] };
+  const SIZE = { overview: root.CIC_INKED ? [1280, 720] : [768, 768], tiles: [1536, 256], thrace: [1024, 616] };   // the inked build's main viewer is wide
   const TILES = [['Quill', 'SENSORS', 'sensors'], ['Abara', 'TAC / HELM', 'fire'], ['Castellan', 'ENGINEERING', 'engineering'], ['Dace', 'THERMAL', 'thermal'], ['Fenwick', 'DAMAGE CTL', 'damage'], ['Pell', 'SHIP AI', 'comms']];
   const POST = { silent: 'SILENT RUN', cruise: 'CRUISE', combat: 'COMBAT', evade: 'EVADE' };
   const relOf = a => { const { S, E } = ctx, p = a.idStatus === 'plan' ? E.truePos(a, S.t) : E.displayPos(S, a), me = S.player; return { x: p.x - me.x, y: p.y - me.y, rng: Math.hypot(p.x - me.x, p.y - me.y) }; };
   const cstyle = (a, S) => { const foe = (S.inc || []).some(v => v.id === a.id && v.foe !== false && v.seen !== false); if (a.state === 'disabled') return ['#5f8a85', 'DEAD', 0]; if (a.kind === 'friend' && (a.idStatus === 'plan' || a.idStatus === 'confirmed')) return ['#4aa8ff', 'ALLY', 0]; if (a.idStatus === 'hostile' || foe) return [C.red, foe ? 'FIRING' : 'HOSTILE', 5]; if (a.state === 'locked') return [C.cya, 'LOCKED', 4]; if (a.stage > 0 || a.known) return [C.amb, 'TRACK', 3]; return ['#8aa6a0', 'SUSPECT', 1]; };
   P.overview = function (g, t) {
-    const { S, E, Y } = ctx, cx = 384, cy = 384, R = 300; g.fillStyle = '#020a10'; g.fillRect(0, 0, 768, 768);   /* opaque: the glass ignores alpha, so a translucent fill over a cleared corner would show at full strength */
+    const { S, E, Y } = ctx, cx = 384, cy = 384, R = 300, [CW, CH] = SZ('overview'), WIDE = CW > 800, fz = WIDE ? 1.4 : 1;
+    // the inked build's main viewer is a wide screen (Dave, 2026-12-02): the round scope sits in the middle, the corner readouts move into side columns
+    const L = WIDE ? { chipX: CW - 288, chipY: CH - 160, chipW: 128, chipH: 32, chipG: 6, chipF: 17, tlX: 30, tlY: 52, trX: CW - 30, trY: 52, gX: 30, gY: CH - 130, gW: 230, callX: 165, callY: CH / 2 } : { chipX: 640, chipY: 664, chipW: 60, chipH: 22, chipG: 3, chipF: 13, tlX: 16, tlY: 34, trX: 752, trY: 34, gX: 14, gY: 690, gW: 122, callX: 384, callY: 712 };
+    g.fillStyle = '#020a10'; g.fillRect(0, 0, CW, CH); if (WIDE) { g.strokeStyle = C.line; g.lineWidth = 2; [312, CW - 312].forEach(x => { g.beginPath(); g.moveTo(x, 24); g.lineTo(x, CH - 24); g.stroke(); }); g.save(); const SS = CH / 768; g.translate((CW - 768 * SS) / 2, 0); g.scale(SS, SS); }
+    g.fillStyle = '#020a10'; g.fillRect(0, 0, 768, 768);   /* opaque: the glass ignores alpha, so a translucent fill over a cleared corner would show at full strength */
     g.fillStyle = '#04101a'; g.beginPath(); g.arc(cx, cy, 372, 0, 7); g.fill(); g.strokeStyle = C.line; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 372, 0, 7); g.stroke();
     // ring gauges: four arcs outside the scope (speed, heat, hull, power)
     const rungs = ['v1', 'v2', 'v3', 'v4', 'v5', 'ab'], sp = Math.max(0, rungs.indexOf(S.speed)) / 5, heat = S.sink ? S.sink.h : 0, hull = (S.hull == null ? 100 : S.hull) / 100, pw = Y && Y.bus ? Y.bus.load / Math.max(1, Y.bus.cap) : 0;
@@ -101,6 +105,7 @@
     const shown = (S.an || []).filter(a => a.state !== 'out' && (!ctx.E || !ctx.E.isShown || ctx.E.isShown(a, S))), trans = shown.filter(isTr), live = shown.filter(a => !isTr(a) && (isIdd(a) ? FLT.ident : FLT.unid)), maxR = Math.max(30, ...shown.filter(a => !isTr(a)).map(a => relOf(a).rng)) * 1.15, k = R / maxR;
     g.strokeStyle = 'rgba(61,219,208,.22)'; g.lineWidth = 1.5; g.fillStyle = 'rgba(95,138,133,.9)'; g.font = '15px ' + F; if (FLT.rings) for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(cx, cy, R * i / 3, 0, 7); g.stroke(); g.textAlign = 'left'; g.fillText(Math.round(maxR * i / 3), cx + 6, cy - R * i / 3 + 16); }
     if (FLT.rings) for (let d = 0; d < 360; d += 30) { const a = (d - 90) * Math.PI / 180; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * .93, cy + Math.sin(a) * R * .93); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+    for (const b of S.bodies || []) { if (b.kind !== 'planet') continue; const x = cx + (b.x - S.player.x) * k, y = cy - (b.y - S.player.y) * k, rr = Math.max(5, b.r * k); g.fillStyle = '#122228'; g.strokeStyle = '#5f8a90'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#8fb0b4'; g.font = '14px ' + F; g.textAlign = 'center'; g.fillText(String(b.name || 'planet').toUpperCase(), x, y + 5); g.textAlign = 'left'; }
     const sw = (t * .5) % (2 * Math.PI); const gr = g.createConicGradient ? g.createConicGradient(sw, cx, cy) : null; if (gr) { gr.addColorStop(0, 'rgba(61,219,208,.18)'); gr.addColorStop(.12, 'rgba(61,219,208,0)'); gr.addColorStop(1, 'rgba(61,219,208,0)'); g.fillStyle = gr; g.fillRect(0, 0, 768, 768); }
     const sel = root.LS && root.LS.ctx ? root.LS.ctx.sel : null;
     // our own halo (Dave, 2026-11-23): teal soft bubble = how loud we are right now; an amber ring appears while the capacitors whine or a launch pulse is fading
@@ -126,34 +131,44 @@
         pts.forEach(p => { g.beginPath(); g.arc(mx(p.x), my(p.y), 4.5, 0, 7); g.fill(); }); if (pts[0]) { g.globalAlpha = .5 + .5 * Math.sin(t * 9); g.strokeStyle = C.red; g.lineWidth = 2; g.beginPath(); g.arc(mx(pts[0].x), my(pts[0].y), 11, 0, 7); g.stroke(); g.globalAlpha = 1; g.font = 'bold 15px ' + F; g.textAlign = 'left'; g.fillStyle = C.red; g.fillText('MISSILES ' + pts.length + ' · ' + Math.ceil(eta) + 's', mx(pts[0].x) + 14, my(pts[0].y) + 5); } g.restore(); }); }
     const hd = S.hdg || 0; g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.sin(hd) * 20, cy - Math.cos(hd) * 20); g.lineTo(cx - Math.sin(hd + 2.5) * 12, cy + Math.cos(hd + 2.5) * 12); g.lineTo(cx - Math.sin(hd - 2.5) * 12, cy + Math.cos(hd - 2.5) * 12); g.closePath(); g.fill();
     g.restore();
-    // filter chips down the left side of the scope
+    { const inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false); if (inc.length && Math.floor(t * 3) % 2 === 0) { g.fillStyle = C.red; g.font = 'bold 26px ' + F; g.textAlign = 'center'; g.fillText('INCOMING x' + inc.length, cx, cy - 120); g.textAlign = 'left'; } }
+    if (WIDE) g.restore();
+    // filter chips (small, out of the way)
     { const cnt = { ident: shown.filter(a => !isTr(a) && isIdd(a)).length, unid: shown.filter(a => !isTr(a) && !isIdd(a)).length, trans: trans.length, paths: 0, unc: 0, lock: shown.filter(a => a.state === 'locked').length, msl: (S.inc || []).filter(v => v.seen !== false && v.foe !== false && S.t < v.at + .02).length, rings: 0 };
-      g.save(); FLT_KEYS.forEach(([k, lab, tip], i) => { const x = 640 + (i % 2) * 63, y = 664 + Math.floor(i / 2) * 25, w = 60, h = 22, on = FLT[k]; sregs.overview.push({ x, y, w, h, id: 'flt:' + k, tip }); g.fillStyle = on ? 'rgba(61,219,208,.28)' : 'rgba(2,12,18,.8)'; g.fillRect(x, y, w, h); g.strokeStyle = on ? C.cya : C.line; g.lineWidth = 2; g.strokeRect(x, y, w, h);
-        g.fillStyle = on ? C.txt : C.dim; g.font = 'bold 13px ' + F; g.textAlign = 'center'; g.fillText(lab, x + w / 2, y + 16); }); g.restore(); g.textAlign = 'left'; }
-    // posture, incoming and the top threats
-    const inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false); if (inc.length && Math.floor(t * 3) % 2 === 0) { g.fillStyle = C.red; g.font = 'bold 26px ' + F; g.fillText('INCOMING x' + inc.length, cx, cy - 120); }
+      g.save(); FLT_KEYS.forEach(([k, lab, tip], i) => { const x = L.chipX + (i % 2) * (L.chipW + L.chipG), y = L.chipY + Math.floor(i / 2) * (L.chipH + L.chipG), w = L.chipW, h = L.chipH, on = FLT[k]; sregs.overview.push({ x, y, w, h, id: 'flt:' + k, tip }); g.fillStyle = on ? 'rgba(61,219,208,.28)' : 'rgba(2,12,18,.8)'; g.fillRect(x, y, w, h); g.strokeStyle = on ? C.cya : C.line; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+        g.fillStyle = on ? C.txt : C.dim; g.font = 'bold ' + L.chipF + 'px ' + F; g.textAlign = 'center'; g.fillText(lab, x + w / 2, y + h * .72); }); g.restore(); g.textAlign = 'left'; }
+    // calls waiting
     const thr = live.map(a => ({ a, s: cstyle(a, S), r: relOf(a).rng })).sort((p, q) => q.s[2] - p.s[2] || p.r - q.r).slice(0, 5);
-    const tc = root.CTL && root.CTL.topCall && root.CTL.topCall(); g.textAlign = 'center'; if (tc) { g.fillStyle = Math.floor(t * 2) % 2 ? C.amb : C.txt; g.font = 'bold 19px ' + F; g.fillText(String(tc.officer).toUpperCase() + ' CALLING', cx, 712); } else { g.fillStyle = C.dim; g.font = '18px ' + F; g.fillText('NO CALLS WAITING', cx, 712); }
+    const tc = root.CTL && root.CTL.topCall && root.CTL.topCall(); g.textAlign = 'center'; if (tc) { g.fillStyle = Math.floor(t * 2) % 2 ? C.amb : C.txt; g.font = 'bold ' + Math.round(19 * fz) + 'px ' + F; g.fillText(String(tc.officer).toUpperCase() + ' CALLING', L.callX, L.callY); } else { g.fillStyle = C.dim; g.font = Math.round(18 * fz) + 'px ' + F; g.fillText('NO CALLS WAITING', L.callX, L.callY); }
     g.textAlign = 'left';
     // corners (Dave, 2026-12-02): top left our heat sink and trend, and the crew's estimate of what the enemy holds of us; top right the selected target: identity and confidence, lock status
     { const h = S.sink ? S.sink.h : 0, now = performance.now(); if (!P.overview.hs || now - P.overview.hs.t > 2000) P.overview.hs = { t: now, h, tr: P.overview.hs ? h - P.overview.hs.h : 0 }; const tr = P.overview.hs.tr;
-      txt(g, 'SINK ' + Math.round(h * 100) + '%' + (tr > .004 ? ' \u25B2' : tr < -.004 ? ' \u25BC' : ''), 16, 34, 20, h > .8 ? C.red : h > .6 ? C.amb : C.txt);
+      txt(g, 'SINK ' + Math.round(h * 100) + '%' + (tr > .004 ? ' \u25B2' : tr < -.004 ? ' \u25BC' : ''), L.tlX, L.tlY, Math.round(20 * fz), h > .8 ? C.red : h > .6 ? C.amb : C.txt);
       let th = null; try { (S.an || []).forEach(a => { if (a.state !== 'open' && a.state !== 'locked') return; const kk = E.knowledge ? E.knowledge(S, a) : null; if (kk && (!th || kk.theirs.tier > th.tier)) th = kk.theirs; }); } catch (e) { }
-      txt(g, 'THEY HOLD US', 16, 60, 14, C.dim); txt(g, th ? th.label + (th.trend > 0 ? ' \u25B2' : th.trend < 0 ? ' \u25BC' : '') : 'NO SIGN', 16, 82, 18, th && th.tier >= 2 ? C.red : th && th.tier ? C.amb : C.dim);
+      txt(g, 'THEY HOLD US', L.tlX, L.tlY + 26 * fz, Math.round(14 * fz), C.dim); txt(g, th ? th.label + (th.trend > 0 ? ' \u25B2' : th.trend < 0 ? ' \u25BC' : '') : 'NO SIGN', L.tlX, L.tlY + 48 * fz, Math.round(18 * fz), th && th.tier >= 2 ? C.red : th && th.tier ? C.amb : C.dim);
       const a = sel != null && S.an[sel] && S.an[sel].state !== 'out' ? S.an[sel] : null;
       if (a) { let c = null, si = null; try { c = E.classify(S, a); si = a.state === 'locked' ? E.solveInfo(S, a) : null; } catch (e) { } const [col] = cstyle(a, S), idl = a.idStatus === 'hostile' ? 'HOSTILE' : a.idStatus === 'confirmed' ? 'CONFIRMED' : c && c.n ? (c.best === 'real' ? 'WARSHIP' : c.best === 'lure' ? 'DECOY' : 'STATIC') + ' ' + Math.round(c.p * 100) + '%' : 'UNKNOWN', lk = a.state !== 'locked' ? 'NONE' : si && si.ready && !si.stale ? 'LOCKED' : 'WORKING';
-        txt(g, 'S' + (a.id + 1), 752, 34, 22, col, 'right'); txt(g, idl, 752, 58, 16, col, 'right'); txt(g, 'LOCK ' + lk, 752, 82, 16, lk === 'LOCKED' ? C.grn : lk === 'WORKING' ? C.amb : C.dim, 'right'); }
-      else txt(g, 'NO TARGET', 752, 34, 16, C.dim, 'right'); }
+        txt(g, 'S' + (a.id + 1), L.trX, L.trY, Math.round(22 * fz), col, 'right'); txt(g, idl, L.trX, L.trY + 24 * fz, Math.round(16 * fz), col, 'right'); txt(g, 'LOCK ' + lk, L.trX, L.trY + 48 * fz,  Math.round(16 * fz), lk === 'LOCKED' ? C.grn : lk === 'WORKING' ? C.amb : C.dim, 'right'); }
+      else txt(g, 'NO TARGET', L.trX, L.trY, Math.round(16 * fz), C.dim, 'right'); }
     // g-load gauge and brace warning (Dave, 2026-11-20): what the crew feel now, where it sits against 1 g (cruise), 2 g (fatigue starts), 3 g (redline) and the weakest crew's blackout limit
-    { const gp = E.gPhys ? E.gPhys(S) : (S.gNow || 0), crew = E.gState ? E.gState(S).filter(x => !x.ko) : [], tol = crew.length ? Math.min(...crew.map(x => x.tol)) : 0, X = 14, Wd = 122, Y0 = 690, col = gp > 3 ? C.red : gp > 2 ? C.amb : gp > 1.05 ? C.cya : C.grn;
+    { const gp = E.gPhys ? E.gPhys(S) : (S.gNow || 0), crew = E.gState ? E.gState(S).filter(x => !x.ko) : [], tol = crew.length ? Math.min(...crew.map(x => x.tol)) : 0, X = L.gX, Wd = L.gW, Y0 = L.gY, col = gp > 3 ? C.red : gp > 2 ? C.amb : gp > 1.05 ? C.cya : C.grn;
       g.save();
-      txt(g, 'G ' + gp.toFixed(2), X, Y0 + 14, 20, col); g.textAlign = 'right'; g.fillStyle = C.dim; g.font = '15px ' + F; g.fillText(gp < .05 ? 'COAST' : (S.gSpin || 0) > (S.gNow || 0) ? 'FLIP' : 'BURN', X + Wd, Y0 + 12); g.textAlign = 'left';
+      txt(g, 'G ' + gp.toFixed(2), X, Y0 + 14, Math.round(20 * fz), col); g.textAlign = 'right'; g.fillStyle = C.dim; g.font = '15px ' + F; g.fillText(gp < .05 ? 'COAST' : (S.gSpin || 0) > (S.gNow || 0) ? 'FLIP' : 'BURN', X + Wd, Y0 + 12); g.textAlign = 'left';
       const sc = Wd / 6; g.fillStyle = '#ffffff18'; g.fillRect(X, Y0 + 26, Wd, 8); g.fillStyle = col; g.fillRect(X, Y0 + 26, Math.min(Wd, gp * sc), 8);
       [1, 2, 3].forEach(v => { g.fillStyle = v === 2 ? C.amb : C.dim; g.fillRect(X + v * sc - 1, Y0 + 22, 2, 16); }); if (tol) { g.fillStyle = C.red; g.fillRect(X + Math.min(6, tol) * sc - 1, Y0 + 22, 3, 16); }
       const me = E.PLAYER || {}, up = E.upcomingLoad && S.nav ? E.upcomingLoad(S, (me.braceTime || .4) * 2 * 60) : null, tired = crew.some(x => x.fat >= .3);
       if (up && S.brace !== 'secure') { if (Math.floor(t * 3) % 2 === 0) txt(g, 'BRACE ' + up.g.toFixed(1) + 'g ' + (up.kind === 'rotate' ? 'TURN' : 'BURN') + ' IN ' + Math.ceil(up.inGs * (E.RULES.secPerMin / 60)) + 's', X, Y0 + 52, 15, C.amb); else txt(g, S.brace === 'bracing' ? 'BRACING' : 'NOT BRACED', X, Y0 + 52, 15, C.red); }
       else txt(g, S.brace === 'secure' ? 'CREW BRACED' : tired ? 'CREW TIRED' : 'crew free', X, Y0 + 52, 15, S.brace === 'secure' ? C.grn : tired ? C.amb : C.dim);
       g.restore(); }
+  };
+  // the coffee station's brand plate (Dave, 2026-12-02): THRACE CAFE, for Kara "Starbuck" Thrace. Enamel and brass, printed not lit.
+  P.thrace = function (g) {
+    const [w, h] = SZ('thrace'); if (P.thrace.done) return; P.thrace.done = true; g.fillStyle = '#16231f'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#a8862e'; g.lineWidth = 14; g.strokeRect(18, 18, w - 36, h - 36); g.lineWidth = 3; g.strokeRect(42, 42, w - 84, h - 84);
+    const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + i * Math.PI / 8, q = i % 2 ? r * .42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+    g.fillStyle = '#c9a24a'; star(110, h / 2, 42); star(w - 110, h / 2, 42);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8dcc0'; g.font = 'bold 150px Georgia, "Times New Roman", serif'; g.fillText('THRACE', w / 2, h * .42);
+    g.fillStyle = '#c9a24a'; g.font = 'bold 64px Georgia, "Times New Roman", serif'; g.fillText('\u2014 CAF\u00C9 \u2014', w / 2, h * .72); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   };
   P.tiles = function (g, t) {
     const { S, A } = ctx, tc = root.CTL && root.CTL.topCall && root.CTL.topCall(); g.clearRect(0, 0, 1536, 256);

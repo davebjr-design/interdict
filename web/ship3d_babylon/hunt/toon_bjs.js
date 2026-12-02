@@ -32,6 +32,6 @@
     let n = 0; const want = [];
     for (const m of scene.meshes) { if (!T.on || !T.ink || !c || n >= T.maxOutline || !T.eligible(m)) continue; const p = m.getAbsolutePosition(); const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; if (dx * dx + dy * dy + dz * dz > r2) continue; want.push(m); n++; }
     const ws = new Set(want); T.outlined.forEach(m => { if (!ws.has(m)) { m.renderOutline = false; T.outlined.delete(m); } });
-    want.forEach(m => { if (!m.renderOutline) { m.renderOutline = true; const bs = m.getBoundingInfo().boundingSphere, k = m.skeleton || !(bs.radius > 1e-6) ? 1 : bs.radiusWorld / bs.radius; /* skinned rigs (centimetre bones) keep the plain width */ m.outlineWidth = T.width * Math.max(.6, Math.min(1.5, bs.radiusWorld * .5 + .4)) / Math.max(1e-4, k); m.outlineColor = T.color; } T.outlined.add(m); });
+    want.forEach(m => { if (!m.renderOutline) { m.renderOutline = true; const bs = m.getBoundingInfo().boundingSphere, k = m.skeleton || !(bs.radius > 1e-6) ? 1 : bs.radiusWorld / bs.radius; /* skinned rigs (centimetre bones) keep the plain width */ m.outlineWidth = (m.metadata && m.metadata.outlineW) || T.width * Math.max(.6, Math.min(1.5, bs.radiusWorld * .5 + .4)) / Math.max(1e-4, k);   /* a merged fit-out mesh spans the room, so it carries its own width */ m.outlineColor = T.color; } T.outlined.add(m); });
   };
 })();

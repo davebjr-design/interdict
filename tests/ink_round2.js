@@ -12,7 +12,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   let r = await p.evaluate(() => { const c = SHIP_BJS.sc.activeCamera, f = c.getForwardRay().direction; return { name: c.name, fz: +f.z.toFixed(2), ver: BABYLON.Engine.Version }; });
   ok('Babylon 9, first person facing forward', /^9\./.test(r.ver) && r.fz > .8, r); await p.screenshot({ path: out + '/1_start.png' });
   r = await p.evaluate(() => { const t = SHIP_BJS.api.radial.tree(); return t.map(i => i.lab + (i.kids ? ':' + i.kids.map(k => k.lab).join('/') : '')); });
-  ok('CALL radial: six stations with REPORT, then BRACE and MAIN VIEWER, no posture', r.length === 8 && r.slice(0, 6).every(x => /:REPORT$/.test(x)) && r[6] === 'BRACE' && /^MAIN VIEWER:/.test(r[7]) && !r.join().includes('POSTURE'), r);
+  ok('CALL radial: six stations with REPORT, then the 1MC (BRACE, ACTION STATIONS); no posture, no main viewer', r.length === 7 && r.slice(0, 6).every(x => /:REPORT$/.test(x)) && r[6] === '1MC:BRACE/ACTION STATIONS' && !r.join().includes('POSTURE') && !r.join().includes('MAIN VIEWER'), r);
   r = await p.evaluate(() => { const s = SHIP_BJS.api.radial.stations(); return Object.keys(s).map(k => k + ':' + s[k].map(i => i.lab).join('/')); });
   ok('station hold radials match (REPORT each)', r.every(x => /:REPORT$/.test(x)), r);
   r = await p.evaluate(async () => { const t = SHIP_BJS.api.radial.tree(), got = []; t[1].kids[0].fn(); await new Promise(r => setTimeout(r, 300)); got.push((document.body.innerText.match(/ABARA: [^\n]*/) || [''])[0]); t[0].kids[0].fn(); await new Promise(r => setTimeout(r, 300)); got.push((document.body.innerText.match(/DACE: [^\n]*/) || [''])[0]); return got; });

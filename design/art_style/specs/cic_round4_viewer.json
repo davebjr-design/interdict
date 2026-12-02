@@ -1,0 +1,14 @@
+{
+  "model": "nano-banana-pro",
+  "refs": ["design/art_style/situation_viewer_v1.png", "design/art_style/r1_console_gemini.png"],
+  "blocks": {
+    "STYLE": "Using the exact art style and materials of the first image (hand-painted cel-shaded, bold black ink outlines of varying weight, flat banded shading with hard-edged shadows, hand-painted grime and rust streaks, gunmetal teal paint with chipped brass trim)",
+    "SCREENS": "The screen is completely blank: a flat matte black rectangle inside its bezel, with no image, no graphics, no glow, no reflections and no text.",
+    "NOTEXT": "No words, letters or numbers anywhere; use small abstract stencil marks and hazard stripes instead.",
+    "PLATE": "Single object, centred, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped."
+  },
+  "jobs": [
+    { "name": "situation_viewer_wide", "aspect": "16:9",
+      "prompt": "{STYLE}, draw the main situation display of a small warship's control room as a WIDE LANDSCAPE screen: one large rectangular screen, about 16 by 9, in a heavy riveted bezel of even width on all four sides, mounted flat against a wall on two short bracket arms with thick cable conduits running off behind it. {SCREENS} No buttons, no lamps, no switches and no panel below the screen: the bezel is plain metal all the way round. Seen straight on, as from a seat in front of it. {NOTEXT} {PLATE}" }
+  ]
+}

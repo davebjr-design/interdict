@@ -35,6 +35,7 @@
     rock: { parts: [{ T: 245, eps: 0.92, A: 45000 }], albedo: 0.1, spec: 0.0, plume: null, emitters: [] },
     debris: { parts: [{ T: 260, eps: 0.45, A: 42 }], albedo: 0.35, spec: 0.45, plume: null, emitters: [] },
     decoy: { parts: [{ T: 640, eps: 0.9, A: 9 }], albedo: 0.4, spec: 0.6, plume: { T: 2200, A: 40 }, emitters: ['drive', 'chatter'] },
+    satellite: { parts: [{ T: 190, eps: 0.12, A: 5 }], albedo: 0.05, spec: 0.2, plume: null, emitters: ['chatter'] },   // a small stealthed satellite: cold, dark, a faint electronics hum (home sector, 2026-12-02)
     stealth: { parts: [{ T: 185, eps: 0.15, A: 320 }], albedo: 0.04, spec: 0.3, plume: { T: 2200, A: 250 }, emitters: ['drive', 'search', 'fcr', 'comms'] },
     destroyer: { parts: [{ T: 290, eps: 0.8, A: 380 }, { T: 600, eps: 0.9, A: 40 }], albedo: 0.3, spec: 0.5, plume: { T: 2200, A: 300 }, emitters: ['drive', 'search', 'fcr', 'comms', 'chatter'] },
     cruiser: { parts: [{ T: 290, eps: 0.8, A: 850 }, { T: 650, eps: 0.9, A: 110 }], albedo: 0.3, spec: 0.5, plume: { T: 2300, A: 600 }, emitters: ['drive', 'search', 'fcr', 'comms', 'chatter'] },

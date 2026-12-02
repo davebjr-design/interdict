@@ -81,7 +81,7 @@
   }
   const LOCK_LEN = 4.2, LK = window.AIRLOCK ? AIRLOCK.create() : null; let LKV = null;   // spec: 2.8 m round chamber, 4.2 m long, lying radially from the junction wall through the annulus to the dorsal collar (x about 31)
   // ---- collision: solid props register a room-local box (y relative to the room floor); the player is a .32 m disc. Used by keyboard walking, click-to-walk (A* path planner) and spawn.
-  const SOLID = new Set(['ink_nav', 'ink_tactical', 'ink_science', 'ink_seat', 'console', 'couch', 'messtable', 'reactor', 'pumptower', 'bunk', 'tubebase', 'galley_range', 'galley_fridge', 'suit_locker', 'captain_bunk', 'captain_desk', 'med_cot', 'head_unit', 'shower_pod', 'washer', 'command_chair', 'dc_locker', 'supply_crate', 'warhead']);
+  const SOLID = new Set(['ink_nav', 'ink_tactical', 'ink_science', 'ink_seat', 'ink_coffee', 'console', 'couch', 'messtable', 'reactor', 'pumptower', 'bunk', 'tubebase', 'galley_range', 'galley_fridge', 'suit_locker', 'captain_bunk', 'captain_desk', 'med_cot', 'head_unit', 'shower_pod', 'washer', 'command_chair', 'dc_locker', 'supply_crate', 'warhead']);
   const SOLIDN = /^(ctframe|pellbase|dais_none|table|hub|lockbench|partition|pump|tank|tube|gallery|tower|net|board|crate|post)$/, PR = .32;
   function addObs(node, hint, isMesh) {
     let n = hint; while (n && !(n.metadata && n.metadata.room)) n = n.parent; if (!n) return; let mn, mx;
@@ -120,8 +120,10 @@
   const HS = { ok: false, tex: {}, last: {} };
   if (typeof HuntRT !== 'undefined' && window.LS && window.StationAdapter && window.Annunciator) try {
     window.THREE = window.THREE || { CanvasTexture: function (c) { this.image = c; } };
-    const E = HuntRT; E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1; /* visibility tiers on in the 3D build */ HS.E = E; HS.S = E.newHunt(7, { entry: 'standard', friendly: true }); HS.A = StationAdapter.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); HS.A.update(HS.S, 0); HS.ANN = Annunciator.create();
+    const E = HuntRT; E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1; /* visibility tiers on in the 3D build */ HS.E = E; HS.S = INK && !/[?&]mission=0/.test(location.search) && E.newSandbox ? E.newSandbox(11) : E.newHunt(7, { entry: 'standard', friendly: true }); HS.A = StationAdapter.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); HS.A.update(HS.S, 0); HS.ANN = Annunciator.create();
     LS.ctx.S = HS.S; LS.ctx.E = E; LS.ctx.A = HS.A; LS.ctx.sel = null; window.CTL_HOST = { E, S: () => HS.S, A: () => HS.A, ANN: () => HS.ANN }; window.CTL_INIT(); HS.ok = true; if (window.AUD) AUD.attach(); if (window.SHIPSYS) { HS.Y = SHIPSYS.create(); if (window.PS) Object.assign(PS.ctx, { S: HS.S, E, A: HS.A, Y: HS.Y, ann: HS.ANN.update({ s: HS.S, model: HS.A.model, E }) }); }
+    HS.load = S => { HS.S = S; HS.A = StationAdapter.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); HS.A.update(S, 0); HS.ANN = Annunciator.create(); LS.ctx.S = S; LS.ctx.A = HS.A; LS.ctx.sel = null; LS.ctx.hover = { scr: null, id: null };
+      if (LS.ctx.nav) { LS.ctx.nav.draft = []; LS.ctx.nav.sel = null; } if (window.PS) Object.assign(PS.ctx, { S, E, A: HS.A, ann: HS.ANN.update({ s: S, model: HS.A.model, E }) }); };   // swap in a new hunt (the jump out of the home sector)
   } catch (e) { console.warn('hunt init', e); }
   const scrTex = n => HS.tex[n] || (HS.tex[n] = (() => { const o = LS.make(n), tex = new B.DynamicTexture('scr_' + n, o.c, sc, true, B.Texture.TRILINEAR_SAMPLINGMODE, B.Engine.TEXTUREFORMAT_RGBA, false); o.paint(performance.now()); tex.update(false); const m = new B.StandardMaterial('scrM_' + n, sc); m.disableLighting = true; m.emissiveTexture = tex; m.backFaceCulling = false; return { o, tex, m }; })());
   const polar = (g, a, rad, ry0) => { const n = new B.TransformNode('fx', sc); n.parent = g; n.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad); n.rotation.y = -a + Math.PI / 2 + (ry0 || 0); return n; };   // local z = radial outward, x = tangent
@@ -287,16 +289,131 @@
       const n = V(q.normal), r = V(q.right), u = V(q.up), ks = Math.abs(holder.scaling.x) || 1; p.position = V(q.center).add(n.scale(.03 / ks));   // 3 cm proud of the glass: clears the ink outline pass, which inflates the model along its normals
       p.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.FromValues(r.x, r.y, r.z, 0, u.x, u.y, u.z, 0, n.x, n.y, n.z, 0, 0, 0, 0, 1));   // local x = the recess's right, y = up, z = out of the screen
       if (window.INK_FLIPX) p.scaling.x = -1; if (window.INK_FLIPY !== false) p.scaling.y = -1;   // the screen canvases are uploaded with invertY off, as on the old planes
-      p.metadata = { screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh, console: file + '#' + holder.uniqueId, pages: sp.pages || null, page: 0, ca, sx: p.scaling.x, sy: p.scaling.y }; p.isPickable = true; });
+      p.metadata = { deco: sp.n === 'thrace', screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh, console: file + '#' + holder.uniqueId, pages: sp.pages || null, page: 0, ca, sx: p.scaling.x, sy: p.scaling.y }; p.isPickable = sp.n !== 'thrace'; });
+  }
+  // grounding (Dave, 2026-12-02: "the way objects sit doesn't look natural"): soft contact shadows under everything on the floor, and a soft shadow on the wall
+  // behind everything hung on it. Cheap (one small texture each, a few alpha planes) and in keeping with the inked look; no real-time shadow maps.
+  function inkGround(g, r, A) {
+    const mk = (name, draw) => { const t = new B.DynamicTexture(name, 128, sc, true); const c = t.getContext(); draw(c); t.update(); t.hasAlpha = true; const m = new B.StandardMaterial(name + 'M', sc); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.disableLighting = true; m.emissiveColor = new B.Color3(0, 0, 0); m.specularColor = new B.Color3(0, 0, 0); m.backFaceCulling = false; m.zOffset = -3; return m; };
+    const blobM = mk('blobTex', c => { const gr = c.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(.55, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); });
+    const wallM = mk('wallShTex', c => { c.clearRect(0, 0, 128, 128); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 26; c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(34, 34, 60, 60); });
+    const P = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
+    const blob = (x, z, w, d, ry, y) => { const p = B.MeshBuilder.CreateGround('blob', { width: w, height: d }, sc); p.material = blobM; p.parent = g; p.position.set(x, (y || 0) + .012, z); p.rotation.y = ry || 0; p.isPickable = false; return p; };
+    const wallSh = (a, y, w, hh, dr) => { const [x, z] = P(a, r - (dr || .03)); const p = B.MeshBuilder.CreatePlane('wallsh', { width: w, height: hh }, sc); p.material = wallM; p.parent = g; p.position.set(x, y, z); p.rotation.y = face(a) + Math.PI; p.isPickable = false; return p; };
+    [[A.aT, r - 1.05, 2.0, 1.35], [A.aN, r - 1.05, 2.0, 1.35], [A.aS, r - .62, 4.3, 1.5]].forEach(([a, R, w, d]) => { const [x, z] = P(a, R); blob(x, z, w, d, face(a)); });   // consoles
+    [[A.aT, r - 1.05 - 1.0], [A.aN, r - 1.05 - 1.0], [A.aS, r - .62 - 1.1]].forEach(([a, R]) => { const [x, z] = P(a, R); blob(x, z, 1.05, 1.05, 0); });   // seats and their officers
+    blob(0, -.55, 1.5, 1.8, 0, .14);   // command chair on the dais
+    { const [x, z] = P(A.aC, r - .62); blob(x, z, 1.3, 1.05, face(A.aC)); }   // coffee station
+    wallSh(A.aE, 1.42, 2.6, 1.45); wallSh(A.aE + .28, 1.62, 1.25, 1.25); wallSh(Math.PI / 2, 1.72, 3.9, 1.5, .05);   // engineering panel, annunciator, main viewer
+  }
+  // ---- CIC fit-out (Dave, 2026-12-02: "a warehouse with some stations dropped down"). The ship around the stations: an overhead ring beam with cable
+  // trays spoked out to the wall, conduit drops into junction boxes, umbilicals from each console into the deck, the two aft ladders the layout always
+  // had, and the wall kit a real compartment carries. Each fitting is built in room-local space and merged per material, so one fitting is one draw
+  // call with one ink outline. Nothing here animates, so it is all frozen with the rest of the static geometry.
+  function inkFitout(g, r, h) {
+    const PP = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
+    const M = { pipe: pbr('#3f5b66', { metal: .6, rough: .45 }), beam: pbr('#1d2d35', { metal: .5, rough: .6 }), hot: pbr('#8c3a26', { metal: .5, rough: .5 }), gas: pbr('#9c7c2c', { metal: .6, rough: .4 }), cable: pbr('#12171a', { rough: .9 }), kit: pbr('#1e2f38', { metal: .5, rough: .5 }), rail: pbr('#c4a136', { metal: .4, rough: .5 }), dark: pbr('#0a0f12') };
+    let parts = []; const bank = [];
+    const bx = (w, hh, d, m, x, y, z, ry) => { const q = box('fitp', w, hh, d, m, null, x, y, z); if (ry) q.rotation.y = ry; parts.push(q); return q; };
+    const tube = (d, len, m, x, y, z, rx, rz, ry) => { const q = B.MeshBuilder.CreateCylinder('fitp', { diameter: d, height: len, tessellation: 12 }, sc); q.material = m; q.position.set(x, y, z); if (rx) q.rotation.x = rx; if (rz) q.rotation.z = rz; if (ry) q.rotation.y = ry; parts.push(q); return q; };
+    const ring = (d, th, m, x, y, z, rx, tess) => { const q = B.MeshBuilder.CreateTorus('fitp', { diameter: d, thickness: th, tessellation: tess || 20 }, sc); q.material = m; q.position.set(x, y, z); if (rx != null) q.rotation.x = rx; parts.push(q); return q; };
+    // one fitting -> one mesh per material it uses, in room-local space, parented to the room
+    const weld = (list, name, w) => { const by = new Map(); for (const q of list) { const a = by.get(q.material) || []; a.push(q); by.set(q.material, a); } let i = 0;
+      for (const [mat, ms] of by) { const mm = ms.length > 1 ? B.Mesh.MergeMeshes(ms, true, true, undefined, false, false) : ms[0]; if (!mm) continue; mm.material = mat; mm.name = name + (i++ || ''); mm.parent = g; mm.isPickable = false; mm.metadata = { outlineW: w }; } };
+    // ordinary fittings all go into one bank and are welded per material at the end: the whole fit-out is a handful of draw calls. Ladders weld on
+    // their own, because they need their own bounding box for collision ('post' is in the solid-name list).
+    const fuse = (name, solid) => { if (solid) weld(parts, 'post', .008); else bank.push(...parts); parts = []; };
+    // 1. overhead ring beam and cable trays: a box-section ring inboard of the stations, spokes out to the wall, each carrying cables and hung on rods
+    const RB = 2.9, YB = h - .62;
+    { const N = 28; for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, [x, z] = PP(a, RB); bx(2 * Math.PI * RB / N + .04, .13, .11, M.beam, x, YB, z, face(a)); }
+      for (const [dy, dd, mt] of [[.11, .05, M.cable], [.04, .045, M.hot]]) { const t = B.MeshBuilder.CreateTorus('fitp', { diameter: RB * 2 + dy * .2, thickness: dd, tessellation: 40 }, sc); t.material = mt; t.position.y = YB + dy; parts.push(t); }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, [x, z] = PP(a, RB); tube(.05, h - YB - .1, M.pipe, x, YB + (h - YB) / 2 - .05, z); }
+      fuse('fitring'); }
+    { const hub = B.MeshBuilder.CreateCylinder('fitp', { diameter: 2.2, height: .1, tessellation: 24 }, sc); hub.material = M.kit; hub.position.y = h - .12; parts.push(hub);
+      const rim = B.MeshBuilder.CreateTorus('fitp', { diameter: 2.26, thickness: .07, tessellation: 28 }, sc); rim.material = M.beam; rim.position.y = h - .12; parts.push(rim);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, mid = (1.1 + RB) / 2, [mx, mz] = PP(a, mid); bx(.14, .09, RB - 1.1, M.beam, mx, h - .13, mz, face(a)); }
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .6, [lx, lz] = PP(a, .72); const lp = box('ceillamp', .5, .04, .22, lampM, g, lx, h - .18, lz); lp.rotation.y = face(a); lp.isPickable = false; (g.metadata.ceil = g.metadata.ceil || []).push(lp); }
+      fuse('fithub'); }
+    const SPOKES = [.18, .62, 2.12, 2.74, 3.3, 3.96, 4.66, 5.5];
+    for (const a of SPOKES) {
+      const R0 = RB, R1 = r - .16, mid = (R0 + R1) / 2, len = R1 - R0, [mx, mz] = PP(a, mid), ry = face(a);
+      bx(.26, .05, len, M.beam, mx, YB - .04, mz, ry);
+      for (const sx of [-.1, .1]) { const [ox, oz] = PP(a, mid), nx = Math.cos(ry) * sx, nz = -Math.sin(ry) * sx; bx(.035, .09, len, M.beam, ox + nx, YB + .02, oz + nz, ry); }
+      for (const [sx, dd, mt] of [[-.055, .07, M.cable], [.015, .06, M.cable], [.075, .05, M.hot]]) { const nx = Math.cos(ry) * sx, nz = -Math.sin(ry) * sx; tube(dd, len - .06, mt, mx + nx, YB + .07, mz + nz, Math.PI / 2, 0, ry); }
+      for (const f of [.3, .72]) { const [hx, hz] = PP(a, R0 + len * f); tube(.035, h - YB - .06, M.pipe, hx, YB + (h - YB) / 2 - .03, hz); }
+      { const [ex, ez] = PP(a, R1); bx(.4, .28, .13, M.kit, ex, YB - .04, ez, ry); }
+      fuse('fittray');
+    }
+    // 2. conduit drops: from the wall pipe runs down to a junction box, then into the deck. Different bundles at each station so the wall is not a pattern
+    const DROPS = [[1.06, 3], [2.08, 2], [2.52, 3], [3.52, 2], [4.12, 3], [5.3, 2], [5.9, 3], [.02, 2]];
+    for (const [a, n] of DROPS) {
+      const R = r - .13, ry = face(a), [x, z] = PP(a, R), off = s => { const nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s; return [x + nx, z + nz]; };
+      const yb = 1.46 + (n === 3 ? .12 : 0);
+      for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * .15, [px, pz] = off(s), mt = i === 0 ? M.pipe : i === 1 ? M.hot : M.gas, dd = i === 0 ? .075 : i === 1 ? .055 : .045;
+        tube(dd, h - .42 - yb, mt, px, yb + (h - .42 - yb) / 2, pz);
+        for (const fy of [yb + .22, h - .74]) ring(dd + .06, .035, M.pipe, px, fy, pz, 0); }
+      bx(.16 + n * .16, .4, .18, M.kit, x, yb - .16, z, ry);
+      bx(.1 + n * .1, .06, .02, M.rail, off(0)[0], yb - .32, off(0)[1], ry);
+      for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * .15, [px, pz] = off(s); tube(.05, yb - .38, M.cable, px, (yb - .38) / 2, pz); }
+      fuse('fitdrop');
+    }
+    // 3. valve manifold: two pipe stands with hand wheels, the kind that sits in every compartment
+    for (const a of [3.74, 5.72]) {
+      const [x, z] = PP(a, r - .42), ry = face(a);
+      tube(.12, 1.5, M.pipe, x, .75, z); ring(.2, .05, M.pipe, x, 1.44, z, 0); ring(.2, .05, M.pipe, x, .2, z, 0);
+      const [wx, wz] = PP(a, r - .42 - .18); ring(.34, .035, M.rail, wx, 1.12, wz, Math.PI / 2); parts[parts.length - 1].rotation.y = ry;   /* hand wheel: upright, facing the room */
+      for (let k = 0; k < 3; k++) { const an = k * 2 * Math.PI / 3, s = Math.cos(an) * .08, up = Math.sin(an) * .08, nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s; tube(.022, .32, M.rail, wx + nx, 1.12 + up, wz + nz, 0, Math.PI / 2 + an, ry); }
+      tube(.06, .3, M.pipe, PP(a, r - .42 - .1)[0], 1.44, PP(a, r - .42 - .1)[1], Math.PI / 2, 0, ry);
+      bx(.3, .12, .12, M.kit, x, .08, z, ry);
+      fuse('fitvalve');
+    }
+    // 4. the two aft ladders the layout always had, either side of the science bank: rails, rungs, a cage hoop and a dark trunk in the ceiling
+    for (const a of [-Math.PI / 2 + .82, -Math.PI / 2 - .82]) {
+      const R = r - .42, ry = face(a), [x, z] = PP(a, R), side = s => { const nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s; return [x + nx, z + nz]; };
+      for (const s of [-.23, .23]) { const [px, pz] = side(s); tube(.055, h - .1, M.rail, px, (h - .1) / 2, pz); }
+      for (let i = 0; i < 10; i++) { const y = .26 + i * .3; tube(.04, .46, M.rail, x, y, z, 0, Math.PI / 2, ry); }
+      for (const y of [1.3, 2.1, 2.8]) { const q = B.MeshBuilder.CreateTorus('fitp', { diameter: .8, thickness: .035, tessellation: 18, arc: .55 }, sc); q.material = M.pipe; q.position.set(x, y, z); q.rotation.y = ry - Math.PI * .55; parts.push(q); }   /* cage hoops: horizontal, open at the wall */
+      for (const s of [-.3, .3]) { const [px, pz] = side(s); bx(.1, .12, .22, M.pipe, px, 1.9, pz, ry); }
+      { const [tx, tz] = PP(a, R); const d = B.MeshBuilder.CreateDisc('fitp', { radius: .52, tessellation: 20 }, sc); d.material = M.dark; d.position.set(tx, h - .02, tz); d.rotation.x = Math.PI / 2; parts.push(d);   /* the trunk looking up into the deck above */
+        const col = B.MeshBuilder.CreateTorus('fitp', { diameter: 1.08, thickness: .09, tessellation: 24 }, sc); col.material = M.pipe; col.position.set(tx, h - .06, tz); parts.push(col); }
+      fuse('fitladder', true);
+    }
+    // 5. wall kit: breaker cabinets, a damage-control locker, extinguishers, 1MC horns, a chronometer plate. Small, scattered, each with its own brackets
+    const kit = (a, y, w, hh, d, mt, extra) => { const [x, z] = PP(a, r - .1 - d / 2), ry = face(a); bx(w, hh, d, mt || M.kit, x, y, z, ry); bx(w - .06, hh - .06, .02, M.dark, PP(a, r - .12 - d)[0], y, PP(a, r - .12 - d)[1], ry); if (extra) extra(x, z, ry); };
+    kit(3.48, 1.75, .66, 1.0, .22, M.kit, (x, z, ry) => { for (const sy of [-.3, 0, .3]) for (const sx of [-.16, .16]) { const nx = Math.cos(ry) * sx, nz = -Math.sin(ry) * sx; bx(.1, .06, .03, M.rail, x + nx - Math.sin(ry) * .12, 1.75 + sy, z + nz - Math.cos(ry) * .12, ry); } });
+    fuse('fitbreaker');
+    kit(5.08, 1.8, .8, 1.3, .26, M.kit, (x, z, ry) => { bx(.5, .1, .03, M.rail, x - Math.sin(ry) * .14, 2.3, z - Math.cos(ry) * .14, ry); bx(.08, .2, .06, M.rail, x - Math.sin(ry) * .16, 1.8, z - Math.cos(ry) * .16, ry); });
+    fuse('fitlocker');
+    for (const a of [2.36, 4.46]) { const [x, z] = PP(a, r - .24), ry = face(a);
+      tube(.17, .52, M.hot, x, 1.1, z); ring(.2, .03, M.rail, x, 1.3, z, Math.PI / 2); tube(.05, .18, M.dark, x, 1.42, z); bx(.3, .06, .12, M.pipe, x, .82, z, ry); bx(.06, .34, .1, M.pipe, x, 1.12, z, ry);
+      fuse('fitext'); }
+    for (const a of [1.02, 4.0]) { const [x, z] = PP(a, r - .2), ry = face(a);
+      const cone = B.MeshBuilder.CreateCylinder('fitp', { diameterTop: .34, diameterBottom: .1, height: .3, tessellation: 14 }, sc); cone.material = M.kit; cone.position.set(x, 2.35, z); cone.rotation.z = Math.PI / 2; cone.rotation.y = ry + Math.PI / 2; cone.rotation.x = .25; parts.push(cone);
+      bx(.1, .16, .1, M.kit, x, 2.3, z, ry); bx(.2, .06, .06, M.pipe, x, 2.5, z, ry);
+      fuse('fithorn'); }
+    { const a = 5.72, [x, z] = PP(a, r - .14), ry = face(a); bx(.5, .5, .1, M.kit, x, 2.2, z, ry); ring(.38, .045, M.gas, PP(a, r - .2)[0], 2.2, PP(a, r - .2)[1], Math.PI / 2); parts[parts.length - 1].rotation.y = ry;
+      const d = B.MeshBuilder.CreateDisc('fitp', { radius: .17, tessellation: 20 }, sc); d.material = M.dark; d.position.set(PP(a, r - .21)[0], 2.2, PP(a, r - .21)[1]); d.rotation.y = ry; parts.push(d); fuse('fitclock'); }
+    // 6. deck: a kick plate all round, tie-down sockets, and an umbilical from each console into its own deck box
+    { const kp = B.MeshBuilder.CreateCylinder('fitp', { diameter: (r - .06) * 2, height: .14, tessellation: 64, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.DOUBLESIDE }, sc); kp.material = M.beam; kp.position.y = .07; parts.push(kp); fuse('fitkick'); }
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + .3, [x, z] = PP(a, r - 2.3); ring(.22, .03, M.pipe, x, .02, z, 0); bx(.3, .02, .3, M.kit, x, .011, z, 0); }
+    fuse('fittie');
+    for (const [a, R] of [[Math.PI / 2 - .68, r - 1.05], [Math.PI / 2 + .68, r - 1.05], [-Math.PI / 2, r - .62], [Math.PI - .42, r - .62]]) {
+      const [x, z] = PP(a, R), ry = face(a), [bxx, bz] = PP(a, R + .55);
+      bx(.42, .1, .34, M.kit, bxx, .05, bz, ry);
+      for (const s of [-.1, .1]) { const nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s, pth = [new B.Vector3(x + nx, .3, z + nz), new B.Vector3((x + bxx) / 2 + nx, .09, (z + bz) / 2 + nz), new B.Vector3(bxx + nx, .12, bz + nz)];
+        const tb = B.MeshBuilder.CreateTube('fitp', { path: pth, radius: .045, tessellation: 8, cap: B.Mesh.CAP_ALL }, sc); tb.material = M.cable; parts.push(tb); }
+      fuse('fitumb');
+    }
+    weld(bank, 'fitout', .0085);
   }
   function inkCIC(g, r, h) {
     cicDress(g, r, h); { const cl = cyl('ceil', r * 2, .1, ceilM, g, 0, h + .05, 0); cl.isPickable = false; }   // the deck above is hidden in this build: close the ceiling
     const BP = g.metadata.brace, P = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
     const aT = Math.PI / 2 - .68, aN = Math.PI / 2 + .68, aS = -Math.PI / 2, aE = .42;   // front = +z: tactical on the captain's left, navigation on the right (TNG's conn), science aft, engineering report on the left wall
-    { const [x, z] = P(Math.PI / 2, r - .5); slot('ink_viewer', rt => box('ivfb', 2, 1.8, .2, steel, rt, 0, 0, 0), g, x, 1.72, z, { id: 'ink_viewer', ry: face(Math.PI / 2), size: 2.5, onload: hd => { hd.scaling.z *= .35; inkMount(hd, 'ink_situation_viewer.glb', [{ n: 'overview', passive: true }]); setTimeout(() => { const v = sc.meshes.find(m => m.name === 'pscr:overview' && m.isDescendantOf(hd)); if (!v) return; const bb = hd.getHierarchyBoundingVectors(true, m => m !== v && !/^scr:/.test(m.name)); v.metadata.frameH = (bb.max.y - bb.min.y) * .98; }, 0); } }); }   // the wall bracket is deep: flatten it against the wall
+    { const [x, z] = P(Math.PI / 2, r - .45); slot('ink_viewer_wide', rt => box('ivfb', 3.6, 1.1, .2, steel, rt, 0, 0, 0), g, x, 1.8, z, { id: 'ink_viewer', ry: face(Math.PI / 2) + Math.PI, size: 4.3, onload: hd => { inkMount(hd, 'ink_situation_viewer_wide.glb', [{ n: 'overview', passive: true }]); setTimeout(() => { const v = sc.meshes.find(m => m.name === 'pscr:overview' && m.isDescendantOf(hd)); if (!v) return; v.computeWorldMatrix(true); v.metadata.frameH = B.Vector3.TransformNormal(new B.Vector3(0, v.metadata.sh, 0), v.getWorldMatrix()).length() * 1.45; }, 0); } }); }   // Dave 2026-12-02: wide, no buttons, a little larger; the zoom frames the bezel   // the wall bracket is deep: flatten it against the wall
     { const [x, z] = P(aE, r - .14); slot('ink_eng', rt => box('iefb', 2, 1, .1, steel, rt, 0, 0, 0), g, x, 1.5, z, { id: 'ink_eng', ry: face(aE), size: 2.1, onload: hd => { const S0 = window.INK_SCREENS && INK_SCREENS['ink_engineering_panel.glb']; if (S0 && !S0.dials) { S0.dials = true; S0.screens.push({ center: [.205, -.005, .056], normal: [0, 0, 1], up: [0, 1, 0], right: [1, 0, 0], w: .4, h: .3 }); }   /* over the painted dials */
       inkMount(hd, 'ink_engineering_panel.glb', [{ n: 'eng', st: 2 }, { n: 'engdials', st: 2 }]); } }); }
-    { const aA = aE + .28, [x, z] = P(aA, r - .2); slot('ink_viewer', rt => box('iafb', 1, 1, .1, steel, rt, 0, 0, 0), g, x, 1.72, z, { id: 'ink_annun', ry: face(aA), size: .95, onload: hd => { hd.scaling.z *= .35; inkMount(hd, 'ink_situation_viewer.glb', [{ n: 'annun', passive: true }]); } }); }   // the ship's annunciator, beside engineering's (Dave, 2026-12-02)
+    { const aA = aE + .28, [x, z] = P(aA, r - .08); slot('ink_viewer', rt => box('iafb', 1, 1, .1, steel, rt, 0, 0, 0), g, x, 1.72, z, { id: 'ink_annun', ry: face(aA), size: .95, onload: hd => { hd.scaling.z *= .35; inkMount(hd, 'ink_situation_viewer.glb', [{ n: 'annun', passive: true }]); } }); }   // the ship's annunciator, beside engineering's (Dave, 2026-12-02)
     const station = (key, file, a, R, size, specs, byX, crew) => { const [x, z] = P(a, R); slot(key, rt => box(key + 'fb', 1.2, 1.4, .6, steel, rt, 0, .7, 0), g, x, 0, z, { id: key, ry: face(a), ground: true, size, onload: hd => inkMount(hd, file, specs, byX) });
       if (!crew) return; const [sx, sz] = P(a, R - crew.back), ry = face(a) + Math.PI;
       slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, sx, 0, sz, { id: 'seat_' + key, ry, ground: true, size: 1.0 });
@@ -306,6 +423,10 @@
     station('ink_tactical', 'ink_tactical_station.glb', aT, r - 1.05, 1.55, [{ n: 'tac', st: 1 }, { n: 'tid', st: 1 }, { n: 'fire', st: 1, pages: ['fire', 'engage', 'payload', 'probes'] }], false, { who: 'Dace', clip: 'dace_sit.glb', back: 1.0 });
     station('ink_science', 'ink_science_bank.glb', aS, r - .62, 3.7, [{ n: 'em', st: 0 }, { n: 'opt', st: 0 }, { n: 'ir', st: 0 }, { n: 'contacts', st: 0 }], true, { who: 'Quill', clip: 'quill_sit.glb', back: 1.1 });
     slot('ink_couch', rt => box('icfb', .8, 1, 1.6, pbr('#3a4038'), rt, 0, .5, 0), g, 0, .14, -.55, { id: 'cochair', ry: 0, ground: true, size: 1.6 });   // on the dais
+    // the coffee station (Dave, 2026-12-02): on the right wall, opposite engineering; everything on it clamps down. Brand plate: THRACE CAFE (for Kara Thrace)
+    { const aC = Math.PI - .42, [x, z] = P(aC, r - .62); slot('ink_coffee', rt => box('ikfb', .9, 1.1, .7, steel, rt, 0, .55, 0), g, x, 0, z, { id: 'ink_coffee', ry: face(aC), ground: true, size: 1.45, onload: hd => inkMount(hd, 'ink_coffee_station.glb', [{ n: 'thrace', passive: true }]) }); }
+    inkFitout(g, r, h);
+    inkGround(g, r, { aT, aN, aS, aE, aC: Math.PI - .42 });
   }
   function prop(kind, g, r, h) {
     if (kind === 'cic' && INK) inkCIC(g, r, h);
@@ -537,7 +658,7 @@
     LS.ctx.hover = { scr: null, id: null }; snd2('tick'); hud(); return true; }
   let wheelAcc = 0, wheelT = 0;
   function stepScreen(dir) {   // A / D at a station: the next screen left or right on the same console, as you see it
-    const cur = st.zoom && st.zoom.mesh; if (!cur || !cur.metadata || !cur.metadata.console) return; const list = sc.meshes.filter(m => m !== cur && m.metadata && m.metadata.console === cur.metadata.console && m.isEnabled());
+    const cur = st.zoom && st.zoom.mesh; if (!cur || !cur.metadata || !cur.metadata.console) return; const list = sc.meshes.filter(m => m !== cur && m.metadata && m.metadata.console === cur.metadata.console && !m.metadata.deco && m.isEnabled());
     const tm = sc.getTransformMatrix(), vp = sc.activeCamera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight()), sx = m => B.Vector3.Project(m.getAbsolutePosition(), B.Matrix.IdentityReadOnly, tm, vp).x, x0 = sx(cur);
     let best = null, bd = 1e9; for (const m of list) { const d = (sx(m) - x0) * dir; if (d > 2 && d < bd) { bd = d; best = m; } }
     if (best) { zNoPush = true; zoomTo(best); zNoPush = false; snd2('tick'); } else tt(dir > 0 ? 'Last screen on this console' : 'First screen on this console', 'g'); }
@@ -634,31 +755,41 @@
   const STATIONS = [['tactical', 'TACTICAL'], ['nav', 'NAV / HELM'], ['sensors', 'SENSORS'], ['engineering', 'ENGINEERING'], ['damage', 'DAMAGE'], ['comms', 'COMMS']], STN_ALIAS = { fire: 'tactical', weapons: 'tactical', helm: 'nav', thermal: 'engineering' };
   const mkSTN = () => { const o = {}; STATIONS.forEach(([k]) => { o[k] = [askItem(k)]; }); Object.keys(STN_ALIAS).forEach(a => { o[a] = o[STN_ALIAS[a]]; }); return o; };
   function viewerItems() { return window.SHIP_EXT && SHIP_EXT.items ? SHIP_EXT.items() : [{ lab: 'SITUATION', off: true }]; }
-  const callTree = () => [...STATIONS.map(([k, lab]) => ({ lab, kids: [askItem(k)] })), idItem('brace', 'BRACE'), { lab: 'MAIN VIEWER', kids: viewerItems() }];
+  const callTree = () => [...STATIONS.map(([k, lab]) => ({ lab, kids: [askItem(k)] })), { lab: '1MC', kids: [idItem('brace', 'BRACE'), window.READINESS && READINESS.current === 'battle' ? { lab: 'STAND DOWN', fn: () => READINESS.set('watch') } : { lab: 'ACTION STATIONS', fn: () => READINESS.set('battle') }] }, ...(window.MISSION && MISSION.phase === 'home' ? [{ lab: 'ORDER JUMP', fn: () => MISSION.jump() }] : [])];
   // Readiness (docs/ship_conditions.md): how the crew is posted. Separate from POSTURE (how the ship moves and emits). Lamp shape plus colour so colour is never the only cue. Pell sounds the alert.
   const READY = window.READINESS = { current: 'watch', LAB: { watch: 'Standing Watch', alert: 'Alert', battle: 'Action Stations' }, SHORT: { watch: 'WATCH', alert: 'ALERT', battle: 'ACTION' }, SHAPE: { watch: '●', alert: '▲', battle: '■' }, COL: { watch: '#4cd98a', alert: '#ffb43c', battle: '#ff5a4d' },
     PELL: { watch: 'Standing watch. All stations on auto.', alert: 'Alert. All hands to stations.', battle: 'Action stations. Action stations.' },
-    set(name) { if (!this.LAB[name] || this.current === name) return false; if (name === 'battle' && MISSION.phase === 'transit') { tt('Not in the mission zone yet.', 'w'); return false; } if (name === 'battle' && MISSION.phase === 'arrival' && !MISSION.atChair()) { tt('Action stations are called from the command chair.', 'w'); return false; } if (name === 'battle' && MISSION.phase === 'arrival') setTimeout(() => MISSION.enterArena(), 400); this.current = name; tt('READINESS: ' + this.SHAPE[name] + ' ' + this.LAB[name].toUpperCase(), name === 'watch' ? 'g' : 'w'); say2('Pell', this.PELL[name], 3); snd2(name === 'battle' ? 'alarm' : 'tick'); lampUpdate(); return true; } };
+    set(name) { if (!this.LAB[name] || this.current === name) return false; if (name === 'battle' && MISSION.phase === 'transit') { tt('Not in the mission zone yet.', 'w'); return false; } if (name === 'battle' && MISSION.phase === 'arrival' && !MISSION.atChair()) { tt('Action stations are called from the command chair.', 'w'); return false; } if (name === 'battle' && MISSION.phase === 'arrival') setTimeout(() => MISSION.enterArena(), 400); this.current = name; if (window.SHIP_LIGHTS) SHIP_LIGHTS.set(name); tt('READINESS: ' + this.SHAPE[name] + ' ' + this.LAB[name].toUpperCase(), name === 'watch' ? 'g' : 'w'); say2('Pell', this.PELL[name], 3); snd2(name === 'battle' ? 'alarm' : 'tick'); lampUpdate(); return true; } };
   const lamp = document.createElement('div'); lamp.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:30;pointer-events:none;font:bold 13px monospace;background:#08201cd9;border:1px solid #1d4a42;border-radius:14px;padding:5px 12px;color:#c4dcd2'; document.body.appendChild(lamp);
   function lampUpdate() { lamp.innerHTML = '<span style="color:' + READY.COL[READY.current] + '">' + READY.SHAPE[READY.current] + '</span> ' + READY.LAB[READY.current].toUpperCase(); }
   lampUpdate(); setInterval(lampUpdate, 1000);
   // ---- mission flow (Dave, 2026-11-23): transit -> Abara calls "entering the mission zone" -> the captain walks to the command chair and calls ACTION STATIONS -> the arrival animation plays -> the mission clock runs. ?mission=0 skips it.
-  const MISSION = window.MISSION = { phase: /[?&]mission=0/.test(location.search) ? 'running' : 'transit', type: (/[?&]type=(\w+)/.exec(location.search) || [0, 'interdiction'])[1], t0: 0, mk: null,
+  const MISSION = window.MISSION = { phase: /[?&]mission=0/.test(location.search) ? 'running' : INK ? 'home' : 'transit', type: (/[?&]type=(\w+)/.exec(location.search) || [0, 'interdiction'])[1], t0: 0, mk: null,
     TYPES: { interdiction: ['INTERDICTION', 'Find the raiders and stop them'], salvage: ['SALVAGE', 'Recover the wreck before anyone else claims it'], recon: ['RECON', 'Map the zone and stay unseen'] },
-    live() { return this.phase === 'running'; },
+    live() { return this.phase === 'running' || this.phase === 'home' || this.phase === 'jumping'; },
     cic() { return Object.keys(roomG).find(k => roomG[k].metadata && roomG[k].metadata.room && roomG[k].metadata.room.kind === 'cic'); },
-    atChair() { const id = this.cic(); if (!id || st.mode !== 'room' || st.room !== id) return false; const b = roomG[id].getAbsolutePosition(); return Math.hypot(who.position.x - b.x, who.position.z - b.z + .9) < 1.9; },
+    atChair() { if (INK && st.cam === 'cmd') return true; const id = this.cic(); if (!id || st.mode !== 'room' || st.room !== id) return false; const b = roomG[id].getAbsolutePosition(); return Math.hypot(who.position.x - b.x, who.position.z - b.z + .9) < 1.9; },
     name() { return (this.TYPES[this.type] || this.TYPES.interdiction)[0]; } };
   const mbar = document.createElement('div'); mbar.style.cssText = 'position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:31;font:bold 14px monospace;background:#1c1406e6;border:2px solid #ffb43c;border-radius:6px;padding:8px 14px;color:#ffd890;display:none;text-align:center;pointer-events:auto'; document.body.appendChild(mbar);
-  function mbarUpdate() { const m = MISSION; if (m.phase === 'transit') { mbar.style.display = 'block'; mbar.style.borderColor = '#1d4a42'; mbar.style.background = '#08201cd9'; mbar.style.color = '#c4dcd2'; mbar.innerHTML = 'IN TRANSIT &middot; ' + m.name() + ' &middot; <span style="color:#8ca3b0">approaching the mission zone</span>'; }
+  function mbarUpdate() { const m = MISSION;
+    if (m.phase === 'home' || m.phase === 'jumping') { mbar.style.display = 'block'; mbar.style.borderColor = m.phase === 'jumping' ? '#ffb43c' : '#1d4a42'; mbar.style.background = m.phase === 'jumping' ? '#1c1406e6' : '#08201cd9'; mbar.style.color = m.phase === 'jumping' ? '#ffd890' : '#c4dcd2'; mbar.style.boxShadow = 'none';
+      if (m.phase === 'jumping') { mbar.innerHTML = 'JUMPING TO THE MISSION AREA &middot; ' + m.name() + '<br><span style="font-weight:normal">Drive spooling: jump in <b>' + Math.max(0, Math.ceil((m.jumpAt - performance.now()) / 1000)) + '</b> s</span>'; return; }
+      if (mbar._k === 'home') return; mbar._k = 'home'; mbar.innerHTML = 'HOME SECTOR &middot; PRACTICE AREA &middot; <span style="font-weight:normal">nothing here shoots back</span><br><span style="font-weight:normal">Ready? Command chair, then <b>ORDER JUMP</b> to the mission area (' + m.name() + ')</span> &nbsp; <button id="tochair" style="font:bold 13px monospace;background:#3ddbd0;color:#111;border:0;border-radius:4px;padding:4px 10px;cursor:pointer">TO THE CHAIR</button>';
+      const b = document.getElementById('tochair'); if (b) b.onclick = () => MISSION.toChair(() => MISSION.chairMenu()); return; }
+    mbar._k = null; if (m.phase === 'transit') { mbar.style.display = 'block'; mbar.style.borderColor = '#1d4a42'; mbar.style.background = '#08201cd9'; mbar.style.color = '#c4dcd2'; mbar.innerHTML = 'IN TRANSIT &middot; ' + m.name() + ' &middot; <span style="color:#8ca3b0">approaching the mission zone</span>'; }
     else if (m.phase === 'arrival') { mbar.style.display = 'block'; mbar.style.borderColor = '#ffb43c'; mbar.style.background = '#1c1406e6'; mbar.style.color = '#ffd890'; mbar.style.boxShadow = '0 0 ' + (8 + 8 * Math.sin(performance.now() / 220)) + 'px #ffb43c'; mbar.innerHTML = 'ENTERING MISSION ZONE &middot; ' + m.name() + '<br><span style="font-weight:normal">Go to the command chair and set <b>ACTION STATIONS</b></span> &nbsp; <button id="tochair" style="font:bold 13px monospace;background:#ffb43c;color:#111;border:0;border-radius:4px;padding:4px 10px;cursor:pointer">TO THE CHAIR</button>'; const b = document.getElementById('tochair'); if (b) b.onclick = () => MISSION.toChair(() => MISSION.chairMenu()); }
     else mbar.style.display = 'none'; }
   setInterval(mbarUpdate, 250);
-  MISSION.toChair = function (done) { const id = this.cic(); if (!id) return; if (st.zoom) unzoom(); const finish = () => walkTo(0, -.2, done);
+  MISSION.toChair = function (done) { const id = this.cic(); if (!id) return; if (st.zoom) unzoom(); if (INK) { setCam('cmd'); setTimeout(() => done && done(), 400); return; } const finish = () => walkTo(0, -.2, done);
     if (st.mode === 'ship') { st.mode = 'room'; place(id, 0, 0); enter(id); finish(); return; }
     if (st.room !== id) { goTo(id); const iv = setInterval(() => { if (st.room === id && st.mode === 'room' && !tween.length) { clearInterval(iv); finish(); } }, 300); setTimeout(() => clearInterval(iv), 25000); return; }
     tween.length = 0; if (this.atChair()) done && done(); else finish(); };
-  MISSION.chairMenu = function () { radialOpen([{ lab: 'ACTION STATIONS', fn: () => READY.set('battle') }, { lab: 'KEEP WATCH', fn: () => { } }], innerWidth / 2, innerHeight / 2, 'COMMAND CHAIR'); };
+  MISSION.chairMenu = function () { if (this.phase === 'home') { radialOpen([{ lab: 'ORDER JUMP', fn: () => MISSION.jump() }, { lab: 'STAY, PRACTISE', fn: () => { } }], innerWidth / 2, innerHeight / 2, 'COMMAND CHAIR'); return; } radialOpen([{ lab: 'ACTION STATIONS', fn: () => READY.set('battle') }, { lab: 'KEEP WATCH', fn: () => { } }], innerWidth / 2, innerHeight / 2, 'COMMAND CHAIR'); };
+  MISSION.jumpLeft = 0;
+  MISSION.jump = function () { if (this.phase !== 'home') return; if (!this.atChair()) { tt('The jump is ordered from the command chair.', 'w'); return; } this.phase = 'jumping'; this.jumpAt = performance.now() + 8000;
+    say2('Abara', 'Jump plotted to the mission area. Spooling the drive, eight seconds.', 3); setTimeout(() => say2('Castellan', 'Spool is good. Ready when the clock says so.', 2), 3500); snd2('tick'); mbarUpdate();
+    const iv = setInterval(() => { if (MISSION.phase !== 'jumping') { clearInterval(iv); return; } if (performance.now() < MISSION.jumpAt) return; clearInterval(iv);
+      if (window.SHIP_EXT) { SHIP_EXT.hide && SHIP_EXT.hide(); } HS.load(HS.E.newHunt(7, { entry: 'standard', friendly: true })); MISSION.phase = 'arrival'; MISSION.enterArena(); }, 200); };
   MISSION.arrive = function () { if (this.phase !== 'transit') return; this.phase = 'arrival'; const id = this.cic(); if (id && !this.mk) { const m = new B.StandardMaterial('chairMkM', sc); m.diffuseColor = new B.Color3(0, 0, 0); m.emissiveColor = new B.Color3(1, .7, .2); const mk = B.MeshBuilder.CreateTorus('chairMk', { diameter: 1.7, thickness: .07, tessellation: 48 }, sc); mk.material = m; mk.parent = roomG[id]; mk.position.set(0, .34, -.9); mk.isPickable = false; this.mk = mk; }
     say2('Abara', 'Captain, we are entering the mission zone. I recommend action stations. Command chair, whenever you are ready.', 3); tt('ENTERING MISSION ZONE', 'w'); snd2('tick'); mbarUpdate(); };
   // ceiling pipe and trim rings sit between an overhead camera and the room: show them only from the first-person view (graphics pass, Dave 2026-11-23)
@@ -681,7 +812,7 @@
       if (t > 1.8) { g.fillStyle = '#c4dcd2'; g.globalAlpha = Math.min(1, (t - 1.8) / .6); g.font = 'bold ' + Math.round(H * 0.05) + 'px monospace'; g.fillText('ENTERING MISSION ZONE', W / 2, H * 0.12); g.fillStyle = '#ffb43c'; g.fillText(ty[0], W / 2, H * 0.92 - H * 0.05); g.fillStyle = '#8ca3b0'; g.font = Math.round(H * 0.03) + 'px monospace'; g.fillText(ty[1], W / 2, H * 0.92); g.globalAlpha = 1; }
       if (t > 4.6) { done(); return; } requestAnimationFrame(frame); })(); };
   // C: the ship radial (middle mouse, from the nearest intercom). D: the contact radial (click a target).
-  const shipTree = () => [
+  const shipTree = () => [{ lab: 'MAIN VIEWER', kids: viewerItems() },
     { lab: 'READINESS', kids: Object.keys(READY.LAB).map(k => ({ lab: READY.SHAPE[k] + ' ' + READY.SHORT[k] + (READY.current === k ? ' •' : ''), fn: () => READY.set(k) })) },
     idItem('brace', 'BRACE'), { lab: 'DAMAGE CTRL', off: true }];
   const contactTree = () => [{ lab: 'ON MAIN VIEWER', fn: () => { if (window.SHIP_EXT && SHIP_EXT.show) SHIP_EXT.show(LS.ctx.sel); } }, idItem('act:classify', 'WATCH'), idItem('act:challenge', 'CHALLENGE'), idItem('act:hail', 'HAIL'), idItem('act:ping', 'PING'), idItem('act:mark', 'HOSTILE'), idItem('act:rule', 'RULE OUT')];
@@ -842,6 +973,12 @@
     for (const o of life.glow) { const s = Math.sin(t * o.sp * (o.strobe ? 3 : 1) + (o.ph || 0)); o.m.emissiveIntensity = o.strobe ? (s > .85 ? o.hi : o.lo) : o.lo + (o.hi - o.lo) * (.5 + .5 * s); }
     ringM.emissiveColor = B.Color3.FromHexString('#3ddbd0'); ringM.emissiveIntensity = .12 + .1 * Math.sin(t * 1.4);
     for (const c of life.crew) { if (c.y0 === undefined) { c.y0 = c.h.position.y; c.r0 = c.h.rotation.y; } c.h.position.y = c.y0 + .008 * Math.sin(t * 1.7 + c.ph); c.h.rotation.y = c.r0 + .05 * Math.sin(t * .35 + c.ph); } }
+  // ---- action stations lighting (Dave, 2026-12-02): the room dims and goes red; standing down brings the working light back. Eased over about a second.
+  { const fill = sc.getLightByName('scopeFill'), base = { hd: hl.diffuse.clone(), hg: hl.groundColor.clone(), hi: hl.intensity, dd: dl.diffuse.clone(), di: dl.intensity, lamp: lampM.emissiveColor.clone(), fd: fill ? fill.diffuse.clone() : null, fi: fill ? fill.intensity : 0 };
+    const red = { hd: new B.Color3(1, .42, .36), hg: new B.Color3(.12, .03, .03), hi: .5, dd: new B.Color3(1, .35, .3), di: .28, lamp: B.Color3.FromHexString('#ff2a1a'), fd: new B.Color3(1, .25, .2), fi: .35 };
+    const L = window.SHIP_LIGHTS = { k: 0, to: 0, set(name) { this.to = name === 'battle' ? 1 : 0; } };
+    sc.onBeforeRenderObservable.add(() => { if (Math.abs(L.k - L.to) < .001) return; L.k += (L.to - L.k) * Math.min(1, eng.getDeltaTime() / 1000 * 3); if (Math.abs(L.k - L.to) < .002) L.k = L.to; const k = L.k, C3 = B.Color3.Lerp;
+      hl.diffuse = C3(base.hd, red.hd, k); hl.groundColor = C3(base.hg, red.hg, k); hl.intensity = base.hi + (red.hi - base.hi) * k; dl.diffuse = C3(base.dd, red.dd, k); dl.intensity = base.di + (red.di - base.di) * k; lampM.emissiveColor = C3(base.lamp, red.lamp, k); if (fill) { fill.diffuse = C3(base.fd, red.fd, k); fill.intensity = base.fi + (red.fi - base.fi) * k; } }); }
   // ---- sharpness and performance (Dave, 2026-12-02). Render at the screen's real pixel density (Windows at 125-150% scaling and phones were
   // being drawn at a fraction of their pixels and stretched: the main cause of the soft look), capped at 2x. Quality: ?q=high|medium|low, default
   // auto, which starts at full resolution and steps the render resolution down (then drops the ink outlines) only if the frame rate sags.
@@ -862,7 +999,7 @@
       else { PERF.lowSince = 0; PERF.highSince = 0; } }
     if (PERF.on) { PERF.el.style.display = 'block'; PERF.el.textContent = PERF.fps.toFixed(0) + ' fps  ' + PERF.ms.toFixed(1) + ' ms\n' + PERF.draws + ' draws  ' + sc.getActiveMeshes().length + ' meshes\n' + eng.getRenderWidth() + 'x' + eng.getRenderHeight() + '  quality ' + PERF.q + (PERF.res < 1 ? ' ' + Math.round(PERF.res * 100) + '%' : '') + (window.TOON && !TOON.ink ? '  no ink' : ''); } }, 500);
   setTimeout(() => {   // static geometry never moves: skip its world-matrix work every frame (skinned crew and anything that animates are left alone)
-    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|p?scr:.*)$/;
+    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|fit[a-z]*\d*|post\d*|blob|wallsh|p?scr:.*)$/;
     let n = 0; sc.meshes.forEach(m => { if (!m.skeleton && STATIC.test(m.name) && !m.isWorldMatrixFrozen) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); n++; } }); PERF.frozen = n; }, 15000);
   eng.runRenderLoop(() => sc.render()); addEventListener('resize', () => eng.resize());
   // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second
@@ -914,7 +1051,7 @@
       cam.lowerRadiusLimit = 3; cam.upperRadiusLimit = 220; xbtn.textContent = '8  Exterior'; hud(); if (LOOK.mode === 'mouse') LOOK.lock(); };
     // the exterior camera for the main viewer
     const extCam = new B.UniversalCamera('extcam', new B.Vector3(0, 300, 0), sc); extCam.fov = .75; extCam.minZ = 1; extCam.maxZ = 3000; extCam.layerMask = 0xFFFFFFFF; extCam.inputs.clear();
-    const rtt = new B.RenderTargetTexture('extfeed', { width: 512, height: 512 }, sc, true); rtt.activeCamera = extCam; rtt.refreshRate = 3; rtt.clearColor = new B.Color4(.004, .012, .04, 1);
+    const rtt = new B.RenderTargetTexture('extfeed', { width: 1024, height: 576 }, sc, true); rtt.activeCamera = extCam; rtt.refreshRate = 3; rtt.clearColor = new B.Color4(.004, .012, .04, 1);
     const mkTex = new B.DynamicTexture('scrextmk', { width: 512, height: 384 }, sc, true), mkM = new B.StandardMaterial('scrextmkM', sc); mkTex.hasAlpha = true; mkM.diffuseTexture = mkTex; mkM.emissiveTexture = mkTex; mkM.useAlphaFromDiffuseTexture = true; mkM.disableLighting = true; mkM.backFaceCulling = false;
     const mk = B.MeshBuilder.CreatePlane('extmark', { width: 150, height: 112 }, sc); mk.material = mkM; mk.billboardMode = B.Mesh.BILLBOARDMODE_ALL; mk.layerMask = XL; mk.isPickable = false; mk.setEnabled(false);
     rtt.renderList = EXT.meshes.concat([sky, mk]);

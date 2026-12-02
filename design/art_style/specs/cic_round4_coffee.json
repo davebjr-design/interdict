@@ -1,0 +1,13 @@
+{
+  "model": "nano-banana-pro",
+  "refs": ["design/art_style/r1_console_gemini.png", "design/art_style/engineering_panel_v1.png"],
+  "blocks": {
+    "STYLE": "Using the exact art style and materials of the first image (hand-painted cel-shaded, bold black ink outlines of varying weight, flat banded shading with hard-edged shadows, hand-painted grime and rust streaks, gunmetal teal paint with chipped brass trim)",
+    "NOTEXT": "No words, letters or numbers anywhere; use small abstract stencil marks and hazard stripes instead.",
+    "PLATE": "Single object, centred, three-quarter view from slightly above, plain flat mid-grey background, even lighting, no cast shadow, nothing cropped."
+  },
+  "jobs": [
+    { "name": "coffee_station", "aspect": "1:1",
+      "prompt": "{STYLE}, draw a compact coffee station for a small warship's control room, built to survive hard manoeuvres: a waist-high steel cabinet bolted to the floor, with a chunky drip coffee machine on top, its glass coffee pot locked into a padded clamp bracket, and a rack of six thick enamel mugs each held in its own spring clip with a hinged retaining bar across them. A sugar tin and a lidded canister sit in recessed cups with latches. Grab handles on the sides. On the front of the cabinet, one blank flat matte black rectangular label plate, wider than tall, with nothing on it. {NOTEXT} {PLATE}" }
+  ]
+}
