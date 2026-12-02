@@ -36,7 +36,9 @@ Answers to the questions in `claude/cic-and-hunt-design.md` s8. Read this togeth
 
 **Coffee station**: starboard-forward wall, everything clamped down (pot in a bracket, mugs in spring clips, latched canisters), brand plate **THRACE CAFÉ** — for Kara "Starbuck" Thrace.
 
-**Fit-out** (`inkFitout`): the ship around the stations.
+**Fit-out: REMOVED later on 2026-12-02.** Dave: objects overlapped, the ladders went nowhere, cables hung in front of screens. The contact and wall shadows stay. The two aft ladders below were also wrong by the hull spec, which puts the two ladder shafts on the side walls with round doors. The replacement is `docs/cic-rebuild-plan.md`: a checked floor plan, generated wall kit, domed ceiling. The record below is kept for history.
+
+**Fit-out as it was** (`inkFitout`): the ship around the stations.
 - An overhead ring beam at 2.9 m radius with eight cable trays spoked out to the wall, hung on rods, each ending in a junction box.
 - A ceiling hub plate with radial beams and four downlights, so the overhead is structure rather than a black void.
 - Eight conduit drops: two or three pipes from the high wall runs into a junction box and on into the deck.
