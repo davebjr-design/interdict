@@ -370,7 +370,22 @@
         let b = bbF(); const kx = inner / (b.mx[0] - b.mn[0]), ky = hgt / (b.mx[1] - b.mn[1]), dz = (b.mx[2] - b.mn[2]) * kx, kz = dz > u.depth * 1.15 ? u.depth * 1.15 / (b.mx[2] - b.mn[2]) : kx;
         hd.scaling.x *= kx; hd.scaling.y *= ky; hd.scaling.z *= kz; hd.computeWorldMatrix(true); b = bbF();
         rt.position.x -= (b.mn[0] + b.mx[0]) / 2; rt.position.y += y0 - b.mn[1]; rt.position.z += .004 + RM.R * (1 - Math.cos(bayW / 2 * Dg)) - b.mn[2];   /* a flat panel on a round wall: its back corners touch the wall */ rt.computeWorldMatrix(true); hd.computeWorldMatrix(true);
-        hd.getChildMeshes().forEach(m => { m.metadata = Object.assign(m.metadata || {}, { outlineW: .007 }); }); if (done) done(hd); } }); };
+        hd.getChildMeshes().forEach(m => { m.metadata = Object.assign(m.metadata || {}, { outlineW: .007 }); });
+        const fb = bbF(), flatMat = (hd.getChildMeshes().find(m => m.material) || {}).material, made = [];
+        const paint = ms => { if (!flatMat) return; const inv = f.getWorldMatrix().clone().invert(), v = new B.Vector3(); for (const m of ms) { const P = m.getVerticesData(B.VertexBuffer.PositionKind), U = new Float32Array(P.length / 3 * 2), T = m.computeWorldMatrix(true).multiply(inv);
+          for (let i = 0, k = 0; i < P.length; i += 3, k += 2) { B.Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], T, v); U[k] = (v.x - fb.mn[0]) / (fb.mx[0] - fb.mn[0]); U[k + 1] = 1 - (v.y - fb.mn[1]) / (fb.mx[1] - fb.mn[1]); }   /* glTF convention, as on the flat */
+          m.setVerticesData(B.VertexBuffer.UVKind, U); m.material = flatMat; } };   // each part wears the panel's own painting, projected from the front: same colour, shading and rust as the painted part it stands on
+        for (const q of man.parts || []) {   // real 3D parts laid exactly over their painted versions (measured from the straightened image), so the flat has depth where it matters
+          const zs = surfZ(f, hd, q.x, q.y != null ? q.y : (q.y0 + q.y1) / 2, .3, .3) + (q.z || .04), mt = q.mat === 'haz' ? (M.hazRing || (M.hazRing = (() => { const m = hazM.clone('hazRingM'), t = hazTex.clone(); t.uScale = 18; t.vScale = 1; m.diffuseTexture = t; return m; })())) : M.brass;   // stripes tiled finely round the ring
+          if (q.t === 'ring') { const t = B.MeshBuilder.CreateTorus('unitpartk', { diameter: q.d, thickness: q.th, tessellation: 48 }, sc); t.material = mt; t.parent = f; t.position.set(q.x, q.y, zs); t.rotation.x = Math.PI / 2; }
+          if (q.t === 'wheel') { const t = B.MeshBuilder.CreateTorus('unitpartk', { diameter: q.d, thickness: .03, tessellation: 32 }, sc); t.material = M.brass; t.parent = f; t.position.set(q.x, q.y, zs); t.rotation.x = Math.PI / 2;
+            for (let k = 0; k < 3; k++) { const c = B.MeshBuilder.CreateCylinder('unitpartk', { diameter: .022, height: q.d, tessellation: 8 }, sc); c.material = M.brass; c.parent = f; c.position.set(q.x, q.y, zs); c.rotation.z = k * Math.PI / 3; }
+            const hb = B.MeshBuilder.CreateCylinder('unitpartk', { diameter: .07, height: .06, tessellation: 12 }, sc); hb.material = M.brass; hb.parent = f; hb.position.set(q.x, q.y, zs); hb.rotation.x = Math.PI / 2; }
+          if (q.t === 'pipe') { const c = B.MeshBuilder.CreateCylinder('unitpart', { diameter: q.d, height: q.y1 - q.y0, tessellation: 14 }, sc); c.material = M[q.mat || 'pipe']; c.parent = f; c.position.set(q.x, (q.y0 + q.y1) / 2, zs - q.d * .15);
+            for (const y of q.clamps || []) { const k = B.MeshBuilder.CreateTorus('unitpart', { diameter: q.d + .02, thickness: .022, tessellation: 18 }, sc); k.material = M.kit; k.parent = f; k.position.set(q.x, y, zs - q.d * .15); } }
+          if (q.t === 'rail') { const L = q.y1 - q.y0, c = B.MeshBuilder.CreateCylinder('unitpart', { diameter: .038, height: L, tessellation: 10 }, sc); c.material = M.brass; c.parent = f; c.position.set(q.x, (q.y0 + q.y1) / 2, zs);
+            for (const y of [q.y0 + .03, q.y1 - .03]) { const so = B.MeshBuilder.CreateCylinder('unitpart', { diameter: .03, height: zs - .02, tessellation: 8 }, sc); so.material = M.brass; so.parent = f; so.position.set(q.x, y, (zs + .02) / 2); so.rotation.x = Math.PI / 2; } } }
+        paint(sc.meshes.filter(m => m.name === 'unitpart' && m.parent === f && !m.metadata)); if (done) done(hd); } }); };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
       if (UNITGLB[u.type] && manifest[UNITGLB[u.type]]) {

@@ -211,31 +211,140 @@
   "file": "ink_unit_shaft_door.glb",
   "size_m": 2.6,
   "ry": 0,
-  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+  "note": "CIC wall unit: painted flat from a straightened Gemini image (tools/rectify_unit.py, tools/glb_flat.py); parts in code on top",
+  "parts": [
+   {
+    "t": "ring",
+    "x": 0.043,
+    "y": 1.121,
+    "d": 0.93,
+    "th": 0.075,
+    "mat": "haz",
+    "z": 0.018
+   },
+   {
+    "t": "wheel",
+    "x": 0.043,
+    "y": 1.121,
+    "d": 0.27,
+    "z": 0.045
+   },
+   {
+    "t": "rail",
+    "x": -0.435,
+    "y0": 0.803,
+    "y1": 1.58,
+    "z": 0.035
+   },
+   {
+    "t": "rail",
+    "x": 0.555,
+    "y0": 0.833,
+    "y1": 1.566,
+    "z": 0.035
+   }
+  ]
  },
  "unit_doorside": {
   "file": "ink_unit_doorside.glb",
   "size_m": 2.6,
   "ry": 0,
-  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+  "note": "CIC wall unit: painted flat from a straightened Gemini image (tools/rectify_unit.py, tools/glb_flat.py); parts in code on top",
+  "parts": [
+   {
+    "t": "rail",
+    "x": -0.242,
+    "y0": 0.6,
+    "y1": 1.966,
+    "z": 0.035
+   }
+  ]
  },
  "unit_services": {
   "file": "ink_unit_services.glb",
   "size_m": 2.6,
   "ry": 0,
-  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+  "note": "CIC wall unit: painted flat from a straightened Gemini image (tools/rectify_unit.py, tools/glb_flat.py); parts in code on top",
+  "parts": [
+   {
+    "t": "pipe",
+    "x": -0.256,
+    "y0": 0.05,
+    "y1": 2.85,
+    "d": 0.105,
+    "mat": "pipe",
+    "z": 0.06,
+    "clamps": [
+     0.5,
+     2.35
+    ]
+   },
+   {
+    "t": "pipe",
+    "x": -0.028,
+    "y0": 0.05,
+    "y1": 2.85,
+    "d": 0.075,
+    "mat": "hot",
+    "z": 0.05,
+    "clamps": [
+     0.5,
+     2.35
+    ]
+   },
+   {
+    "t": "pipe",
+    "x": 0.152,
+    "y0": 0.05,
+    "y1": 2.85,
+    "d": 0.072,
+    "mat": "gas",
+    "z": 0.05,
+    "clamps": [
+     0.5,
+     2.35
+    ]
+   },
+   {
+    "t": "wheel",
+    "x": -0.028,
+    "y": 1.53,
+    "d": 0.22,
+    "z": 0.11
+   }
+  ]
  },
  "unit_locker": {
   "file": "ink_unit_locker.glb",
   "size_m": 2.6,
   "ry": 0,
-  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+  "note": "CIC wall unit: painted flat from a straightened Gemini image (tools/rectify_unit.py, tools/glb_flat.py); parts in code on top"
  },
  "unit_breaker": {
   "file": "ink_unit_breaker.glb",
   "size_m": 2.6,
   "ry": 0,
-  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+  "note": "CIC wall unit: painted flat from a straightened Gemini image (tools/rectify_unit.py, tools/glb_flat.py); parts in code on top",
+  "parts": [
+   {
+    "t": "pipe",
+    "x": 0.1,
+    "y0": 1.86,
+    "y1": 2.75,
+    "d": 0.09,
+    "mat": "pipe",
+    "z": 0.05
+   },
+   {
+    "t": "pipe",
+    "x": 0.1,
+    "y0": 0.15,
+    "y1": 0.97,
+    "d": 0.09,
+    "mat": "pipe",
+    "z": 0.05
+   }
+  ]
  },
  "unit_coffee": {
   "file": "ink_unit_coffee.glb",

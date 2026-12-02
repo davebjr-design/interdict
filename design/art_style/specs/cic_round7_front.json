@@ -1,0 +1,57 @@
+{
+  "model": "nano-banana-pro",
+  "refs": [],
+  "blocks": {
+    "STYLE": "Using the exact art style of the first image (hand-painted cel-shaded, bold black ink outlines of varying weight, flat banded shading with hard-edged shadows, hand-painted grime and rust streaks, gunmetal teal paint with chipped brass trim)",
+    "ORTHO": "Redraw the wall module of the second image as the SAME object with the same parts in the same places, but as a FLAT, STRAIGHT-ON FRONT ELEVATION: orthographic, no perspective, seen exactly face-on, so its left and right edges are perfectly vertical and its top and bottom perfectly horizontal. The module fills the frame from top to bottom with only a thin margin, exactly twice as tall as it is wide, centred. Crisp, clean ink lines and flat colour, high detail, sharp.",
+    "NOTEXT": "No words, letters or numbers anywhere; small abstract stencil marks and hazard stripes instead.",
+    "PLATE": "Plain flat mid-grey background, even lighting, no cast shadow, nothing cropped, nothing else in the frame."
+  },
+  "jobs": [
+    {
+      "name": "front_shaft_door",
+      "aspect": "9:16",
+      "refs": [
+        "design/art_style/r1_console_gemini.png",
+        "design/art_style/unit_shaft_door_v2.png"
+      ],
+      "prompt": "{STYLE}. {ORTHO} The hatch is a perfect circle. The lamp box keeps its green and red lamps and blank label plates. {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "front_doorside",
+      "aspect": "9:16",
+      "refs": [
+        "design/art_style/r1_console_gemini.png",
+        "design/art_style/unit_doorside_v1.png"
+      ],
+      "prompt": "{STYLE}. {ORTHO}  {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "front_services",
+      "aspect": "9:16",
+      "refs": [
+        "design/art_style/r1_console_gemini.png",
+        "design/art_style/unit_services_v1.png"
+      ],
+      "prompt": "{STYLE}. {ORTHO} The three pipes run off the top and bottom edges of the module. {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "front_locker",
+      "aspect": "9:16",
+      "refs": [
+        "design/art_style/r1_console_gemini.png",
+        "design/art_style/unit_locker_v1.png"
+      ],
+      "prompt": "{STYLE}. {ORTHO}  {NOTEXT} {PLATE}"
+    },
+    {
+      "name": "front_breaker",
+      "aspect": "9:16",
+      "refs": [
+        "design/art_style/r1_console_gemini.png",
+        "design/art_style/unit_breaker_v1.png"
+      ],
+      "prompt": "{STYLE}. {ORTHO}  {NOTEXT} {PLATE}"
+    }
+  ]
+}
