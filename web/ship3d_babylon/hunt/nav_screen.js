@@ -6,7 +6,7 @@
   'use strict';
   const LS = root.LS; if (!LS || !LS.P) return;
   const C = LS.C, W = LS.W, H = LS.H, FONT = 'monospace', MX = 16, MY = 76, MS = 584, PX = 676, PW = 332;
-  const N = { draft: [], sel: null, style: 'standard', view: 30, v: null };
+  const N = { draft: [], sel: null, style: 'standard', view: 126, v: null };   // view = half the span shown; opens on the whole arena (Dave, 2026-12-02)
   LS.ctx.nav = N;
   const BAND = { quiet: '#3fd38a', firm: '#3ddbd0', combat: '#f0ab3a', emergency: '#ff4a3d' };
   const STYLES = ['stealth', 'standard', 'combat', 'emergency'];
@@ -35,12 +35,14 @@
   }
   LS.P.nav = function (g, t) {
     const s = S(), e = E(); LS.hdr(g, 'NAV PLANNER', C.pas, 'ROUTE · G · AUTO NAVIGATE');
-    N.v = { cx: s.player.x, cy: s.player.y, k: MS / (2 * N.view) };
+    const AR = (e.P && e.P.arena) || 240, HA = AR / 2, fit = v => N.view >= HA ? HA : Math.max(N.view, Math.min(AR - N.view, v));   // zoomed out: the arena centred; zoomed in: follow the ship but never pan past the edge
+    N.v = { cx: fit(s.player.x), cy: fit(s.player.y), k: MS / (2 * N.view) };
     // ---- map
     g.save(); g.beginPath(); g.rect(MX, MY, MS, MS); g.clip(); g.fillStyle = '#020c0a'; g.fillRect(MX, MY, MS, MS);
     const step = N.view > 50 ? 20 : 10; g.strokeStyle = '#123a33'; g.lineWidth = 1; g.fillStyle = C.dim; g.font = '14px ' + FONT;
     for (let gx = Math.ceil((N.v.cx - N.view) / step) * step; gx <= N.v.cx + N.view; gx += step) { const p = toPx(gx, 0); g.beginPath(); g.moveTo(p.x, MY); g.lineTo(p.x, MY + MS); g.stroke(); g.fillText(gx, p.x + 3, MY + 14); }
     for (let gy = Math.ceil((N.v.cy - N.view) / step) * step; gy <= N.v.cy + N.view; gy += step) { const p = toPx(0, gy); g.beginPath(); g.moveTo(MX, p.y); g.lineTo(MX + MS, p.y); g.stroke(); g.fillText(gy, MX + 4, p.y - 3); }
+    { const a0 = toPx(0, 0), a1 = toPx(AR, AR); g.save(); g.strokeStyle = 'rgba(240,171,58,.55)'; g.lineWidth = 2; g.setLineDash([10, 8]); g.strokeRect(Math.min(a0.x, a1.x), Math.min(a0.y, a1.y), Math.abs(a1.x - a0.x), Math.abs(a1.y - a0.y)); g.setLineDash([]); g.fillStyle = 'rgba(240,171,58,.8)'; g.font = '14px ' + FONT; g.fillText('ARENA EDGE · ' + AR + ' km', Math.min(a0.x, a1.x) + 6, Math.min(a0.y, a1.y) + 18); g.restore(); }   // the arena boundary (240 km square)
     // contacts (what the crew believe)
     for (const a of s.an) { if (a.state === 'out') continue; const r = LS.rel(a), p = toPx(r.x, r.y), st = LS.style(a); g.strokeStyle = st.col; g.fillStyle = st.fill === 'solid' || st.fill === 'halo' ? st.col : 'transparent'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); if (st.fill === 'solid' || st.fill === 'halo') g.fill(); g.stroke(); g.fillStyle = st.col; g.font = '14px ' + FONT; g.fillText('S' + (a.id + 1), p.x + 10, p.y - 6); }
     { const sa = LS.ctx.sel != null ? s.an[LS.ctx.sel] : null; if (sa && sa.state !== 'out') { const r = LS.rel(sa), p = toPx(r.x, r.y); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(p.x - 12, p.y - 12, 24, 24); } }
@@ -110,7 +112,7 @@
     if (id.startsWith('nav:spd:')) { const q = N.sel && N.sel.t === 'leg' && N.draft[N.sel.i]; if (!q) { toast('Pick a leg first', 'w'); return { ok: true }; } q.speed = id.slice(8); return { ok: true }; }
     if (id.startsWith('nav:kind:')) { const q = N.sel && N.sel.t === 'wp' && N.draft[N.sel.i]; if (!q || N.sel.i === N.draft.length - 1) { toast('Pick an elbow (not the final point) first', 'w'); return { ok: true }; } q.kind = id.slice(9); return { ok: true }; }
     if (id === 'nav:zoom+') { N.view = clamp(N.view * 0.7, 8, 120); return { ok: true }; }
-    if (id === 'nav:zoom-') { N.view = clamp(N.view / 0.7, 8, 120); return { ok: true }; }
+    if (id === 'nav:zoom-') { N.view = clamp(N.view / 0.7, 8, ((E().P && E().P.arena) || 240) / 2 * 1.05); return { ok: true }; }
     if (id === 'nav:undo') { N.draft.pop(); if (N.draft.length) N.draft[N.draft.length - 1].kind = 'stop'; N.sel = null; return { ok: true }; }
     if (id === 'nav:clear') { N.draft = []; N.sel = null; return { ok: true }; }
     if (id === 'nav:engage') { if (!N.draft.length) { toast('Nothing plotted', 'w'); return { ok: false }; } if (root.CTL_ORDER) root.CTL_ORDER('helm', 'route', 'Flight plan, ' + N.draft.length + ' waypoint' + (N.draft.length > 1 ? 's' : ''), { pts: N.draft.map(q => Object.assign({}, q)) }); N.draft = []; N.sel = null; return { ok: true }; }

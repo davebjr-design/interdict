@@ -86,7 +86,7 @@
   const tag = a => a ? 'S' + (a.id + 1) : '--';
 
   const P = {
-    contacts(g, t) { const { S, E } = ctx; hdr(g, 'CONTACT PICTURE', C.pas, 'SENSORS  T+' + fmtT(S.t)); const cols = [58, 128, 400, 500, 610, 700];
+    contacts(g, t) { const { S, E } = ctx; hdr(g, 'CONTACTS', C.pas, 'SENSORS  T+' + fmtT(S.t)); const cols = [58, 128, 400, 500, 610, 700];
       g.font = 'bold 20px ' + FONT; g.fillStyle = C.dim; ['', 'TRK', 'STATE', 'BRG', 'RNG', 'AGE', 'ID GUESS'].forEach((h, i) => { if (h) g.fillText(h, [0, 70, 150, 450, 560, 665, 770][i], 90); });
       const rows = S.an.filter(live); const n = Math.min(rows.length, 10);
       for (let i = 0; i < n; i++) { const a = rows[i], y = 138 + i * 50, r = rel(a), st = style(a), sel = ctx.sel === a.id, cl = E.classify(S, a);
@@ -128,6 +128,38 @@
         else { g.fillStyle = C.dim; g.font = '24px ' + FONT; g.fillText('NOT LOCKED. LOCK A TRACK', X, 250); g.fillText('TO START A SOLUTION.', X, 280); } }
       btn(g, X, 600, 190, 56, (selA() || {}).state === 'locked' ? 'TRACK' : 'LOCK', 'act:lock', { key: 'L', col: C.aff, fs: 22 }); btn(g, X + 204, 600, 190, 56, 'REFRESH', 'act:refresh', { key: 'R', col: C.ok, fs: 22 });
       g.fillStyle = C.dim; g.font = '20px ' + FONT; g.fillText('RINGS: ' + Math.round(far / 4) + 'k   dashed ring = position uncertainty', 24, 726); scan(g); },
+    tac(g, t) {   // TACTICAL (Dave, 2026-12-02): the tactical reading of the main viewer. Identified contacts only (stage 4), every salvo in flight, enemy reach, the spread a salvo must cover on the selected target. Tap a contact to select it.
+      const { S, E, A } = ctx; hdr(g, 'TACTICAL', C.hos, 'IDENTIFIED · SALVOS · SOLUTION'); const me = S.player, cx = 512, cy = 424, R = 312, sa = selA();
+      const idd = a => { if (a.idStatus === 'hostile' || a.idStatus === 'confirmed' || a.idStatus === 'plan' || a.state === 'locked' || a.state === 'disabled') return true; try { const c = E.classify(S, a); return c.n >= 2 && c.p >= .8; } catch (e) { return false; } };
+      const shown = (S.an || []).filter(a => live(a) && idd(a)), inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false && v.from && S.t < v.at + .02), ours = (S.volleys || []).filter(v => v.from && S.t < v.at + .02);
+      const maxR = Math.max(30, ...shown.map(a => rel(a).rng)) * 1.15, k = R / maxR, X = x => cx + (x - me.x) * k, Y = y => cy - (y - me.y) * k, mpos = v => { try { return E.missilePos ? E.missilePos(S, v) : []; } catch (e) { return []; } };
+      g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = '#060e0c'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(255,74,61,.2)'; g.lineWidth = 1.5; g.fillStyle = C.dim; g.font = '15px ' + FONT; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(cx, cy, R * i / 3, 0, 7); g.stroke(); g.fillText(Math.round(maxR * i / 3) + 'k', cx + 6, cy - R * i / 3 + 16); }
+      // enemy reach: a dashed ring around each identified hostile at its weapons' range; inside it, it can engage us
+      shown.forEach(a => { if (a.idStatus !== 'hostile' || !a.ai || !a.ai.fireRange) return; const r = rel(a), rr = a.ai.fireRange * k, inside = r.rng < a.ai.fireRange; g.save(); g.strokeStyle = inside ? 'rgba(255,74,61,.75)' : 'rgba(255,74,61,.35)'; g.lineWidth = inside ? 2.5 : 1.5; g.setLineDash([10, 8]); g.beginPath(); g.arc(X(r.x), Y(r.y), rr, 0, 7); g.stroke(); g.restore(); });
+      // the spread on the selected, locked target: a wedge from us as wide as the crew's position error at that range
+      if (sa && sa.state === 'locked') { const r = rel(sa); let u = null; try { u = E.uncertainty(S, sa); } catch (e) { } if (u && r.rng > 0) { const ang = Math.atan2(-(r.y - me.y), r.x - me.x), half = Math.max(.01, Math.atan2(Math.max(.5, u.r), r.rng)), L = Math.min(R * 1.05, r.rng * k + 40);
+        g.save(); g.fillStyle = 'rgba(240,171,58,.12)'; g.strokeStyle = 'rgba(240,171,58,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, L, ang - half, ang + half); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
+      // salvos in flight: ours amber, theirs red, each with its time to impact
+      [[ours, C.amber, 'OURS'], [inc, C.hos, 'INBOUND']].forEach(([list, col, lab]) => list.forEach(v => { const pts = mpos(v); if (!pts.length) return; const eta = Math.max(0, (v.at - S.t) * E.P.secPerMin); g.save(); g.strokeStyle = col + '66'; g.lineWidth = 1.5; g.setLineDash([4, 5]);
+        pts.forEach(p => { g.beginPath(); g.moveTo(X(v.from.x), Y(v.from.y)); g.lineTo(X(p.x), Y(p.y)); g.stroke(); }); g.setLineDash([]); g.fillStyle = col; pts.forEach(p => { g.beginPath(); g.arc(X(p.x), Y(p.y), 4.5, 0, 7); g.fill(); });
+        g.font = 'bold 16px ' + FONT; g.textAlign = 'left'; g.fillText(lab + ' ' + pts.length + ' · ' + Math.ceil(eta) + 's', X(pts[0].x) + 12, Y(pts[0].y) - 8); g.restore(); }));
+      // contacts
+      shown.forEach(a => { const r = rel(a), st = style(a), x = X(r.x), y = Y(r.y); mark(g, x, y, 13, st, ctx.sel === a.id, t); g.fillStyle = st.col; g.font = 'bold 19px ' + FONT; g.textAlign = 'left'; g.fillText(tag(a), x + 18, y - 8);
+        if (a.state === 'locked') { let si = null, fs = null; try { si = E.solveInfo(S, a); if (si && si.ready && !si.stale) fs = E.firingSolution(S, a, { cone: (A.salvo && A.salvo.cone) || 6, homing: !!(A.salvo && A.salvo.homing) }); } catch (e) { } g.font = '15px ' + FONT; g.fillStyle = fs && fs.ready ? C.ok : C.aff; g.fillText(fs && fs.ready ? 'HIT ' + Math.round(fs.lo * 100) + '-' + Math.round(fs.hi * 100) + '%' : 'SOLVING ' + Math.round(100 * (si ? si.prog : 0)) + '%', x + 18, y + 12); }
+        reg(x - 24, y - 24, 48, 48, 'sel:' + a.id, 'Select ' + tag(a)); });
+      const hd = S.hdg || 0; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx + Math.sin(hd) * 18, cy - Math.cos(hd) * 18); g.lineTo(cx - Math.sin(hd + 2.5) * 11, cy + Math.cos(hd + 2.5) * 11); g.lineTo(cx - Math.sin(hd - 2.5) * 11, cy + Math.cos(hd - 2.5) * 11); g.closePath(); g.fill();
+      if (!shown.length) { g.textAlign = 'center'; g.fillStyle = C.dim; g.font = 'bold 26px ' + FONT; g.fillText('NO IDENTIFIED CONTACTS', cx, cy - 40); g.font = '19px ' + FONT; g.fillText('Tactical shows a contact once Quill has identified it.', cx, cy - 8); }
+      g.restore(); g.strokeStyle = C.hos + '66'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+      // corners: weapons (top left), selected target (top right), salvos (bottom left)
+      const tubes = S.cap && S.cap.t ? S.cap.t.filter(u => u.q >= .999).length + '/' + S.cap.t.length + ' HOT' : '--';
+      g.textAlign = 'left'; g.font = 'bold 18px ' + FONT; g.fillStyle = C.dim; g.fillText('WEAPONS', 24, 96); g.font = '18px ' + FONT; g.fillStyle = C.txt; g.fillText('MAG ' + (S.mag ? S.mag.total + '/' + S.mag.max : '--'), 24, 122); g.fillText('TUBES ' + tubes, 24, 146); g.fillStyle = S.pd === 'active' ? C.ok : S.pd === 'armed' ? C.aff : C.dim; g.fillText('PD ' + String(S.pd || 'cold').toUpperCase(), 24, 170);
+      g.textAlign = 'right'; g.font = 'bold 18px ' + FONT; g.fillStyle = C.dim; g.fillText('TARGET', W - 24, 96);
+      if (sa) { const st = style(sa); let si = null; try { si = sa.state === 'locked' ? E.solveInfo(S, sa) : null; } catch (e) { } const lk = sa.state !== 'locked' ? 'NONE' : si && si.ready && !si.stale ? 'LOCKED' : 'WORKING'; g.font = 'bold 22px ' + FONT; g.fillStyle = st.col; g.fillText(tag(sa) + ' ' + st.lab, W - 24, 124); g.font = '18px ' + FONT; g.fillStyle = lk === 'LOCKED' ? C.ok : lk === 'WORKING' ? C.aff : C.dim; g.fillText('LOCK ' + lk, W - 24, 150); g.fillStyle = C.txt; const r = rel(sa); g.fillText(String(Math.round(r.brg)).padStart(3, '0') + '°  ' + Math.round(r.rng) + 'k', W - 24, 174); }
+      else { g.font = '18px ' + FONT; g.fillStyle = C.dim; g.fillText('none selected', W - 24, 124); }
+      g.textAlign = 'left'; g.font = 'bold 18px ' + FONT; g.fillStyle = inc.length ? C.hos : C.dim; g.fillText(inc.length ? 'INBOUND ' + inc.length + ' · ' + Math.ceil(Math.min(...inc.map(v => (v.at - S.t) * E.P.secPerMin))) + 's' : 'NO INBOUND', 24, H - 44); g.fillStyle = ours.length ? C.amber : C.dim; g.fillText(ours.length ? 'OURS ' + ours.length + ' IN FLIGHT' : 'NOTHING IN FLIGHT', 24, H - 20);
+      g.textAlign = 'right'; g.font = '14px ' + FONT; g.fillStyle = C.dim; g.fillText('identified contacts only · tap to select', W - 24, H - 24); g.textAlign = 'left';
+      scan(g); },
     fire(g, t) { const { S, E, A } = ctx; hdr(g, 'FIRE CONTROL', C.hos, 'TARGET · TUBES · BIRDS'); const a = selA(), st = a ? style(a) : null, locked = a && a.state === 'locked', si = locked ? (st.si || E.solveInfo(S, a)) : null, ready = !!(si && si.ready && !si.stale);
       g.fillStyle = C.dim; g.font = 'bold 20px ' + FONT; g.fillText('TARGET', 24, 94); btn(g, 290, 76, 50, 36, '<', 'sel:prev', { col: C.dim, fs: 20 }); btn(g, 350, 76, 50, 36, '>', 'sel:next', { col: C.dim, fs: 20 });
       g.fillStyle = st ? st.col : C.dim; g.font = 'bold 30px ' + FONT; g.fillText(a ? tag(a) + '  ' + st.lab : 'NONE SELECTED', 24, 134);

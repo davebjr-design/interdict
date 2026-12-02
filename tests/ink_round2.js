@@ -18,9 +18,9 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   r = await p.evaluate(async () => { const t = SHIP_BJS.api.radial.tree(), got = []; t[1].kids[0].fn(); await new Promise(r => setTimeout(r, 300)); got.push((document.body.innerText.match(/ABARA: [^\n]*/) || [''])[0]); t[0].kids[0].fn(); await new Promise(r => setTimeout(r, 300)); got.push((document.body.innerText.match(/DACE: [^\n]*/) || [''])[0]); return got; });
   ok('NAV report from Abara, TACTICAL report from Dace', r && r.some(x => /^ABARA: Speed/.test(x)) && r.some(x => /^DACE: /.test(x)), r);
   r = await p.evaluate(() => document.body.innerText.match(/STANDING WATCH[^\n]*/)); ok('readiness lamp shows no posture', r && !/CRUISE/.test(r[0]), r);
-  await p.keyboard.press('F3'); let z = await waitZ(z => z === 'scr:fire'); ok('F3: tactical fire screen', z === 'scr:fire', z); await p.waitForTimeout(2500);
-  await p.keyboard.press('KeyD'); z = await waitZ(z => z && z !== 'scr:fire'); ok('D: next screen on the tactical console', z && z !== 'scr:fire', z); await p.waitForTimeout(3500); await p.screenshot({ path: out + '/2_stepD.png' });
-  await p.keyboard.press('KeyA'); z = await waitZ(z => z === 'scr:fire'); ok('A: back to the fire screen', z === 'scr:fire', z); await p.waitForTimeout(2500);
+  await p.keyboard.press('F4'); let z = await waitZ(z => z === 'scr:fire'); ok('F4: fire control screen', z === 'scr:fire', z); await p.waitForTimeout(2500);
+  await p.keyboard.press('KeyA'); z = await waitZ(z => z && z !== 'scr:fire'); ok('A: next screen on the tactical console', z && z !== 'scr:fire', z); await p.waitForTimeout(3500); await p.screenshot({ path: out + '/2_stepD.png' });
+  await p.keyboard.press('KeyD'); z = await waitZ(z => z === 'scr:fire'); ok('D: back to the fire screen', z === 'scr:fire', z); await p.waitForTimeout(2500);
   await p.keyboard.down('KeyS'); await p.waitForTimeout(500); await p.keyboard.up('KeyS'); z = await waitZ(z => !z, 5000); ok('S backs off the station', !z, z);
   await p.keyboard.press('AltLeft'); r = await p.evaluate(() => SHIP_LOOK.mode); ok('Alt switches to mouse look', r === 'mouse', r); await p.keyboard.press('AltLeft'); r = await p.evaluate(() => SHIP_LOOK.mode); ok('Alt switches back to hold-to-look', r === 'drag', r);
   const before = await p.evaluate(() => SHIP_BJS.sc.activeCamera.position.asArray().map(v => +v.toFixed(2)));

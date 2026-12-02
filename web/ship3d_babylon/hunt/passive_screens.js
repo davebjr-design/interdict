@@ -88,7 +88,7 @@
   const relOf = a => { const { S, E } = ctx, p = a.idStatus === 'plan' ? E.truePos(a, S.t) : E.displayPos(S, a), me = S.player; return { x: p.x - me.x, y: p.y - me.y, rng: Math.hypot(p.x - me.x, p.y - me.y) }; };
   const cstyle = (a, S) => { const foe = (S.inc || []).some(v => v.id === a.id && v.foe !== false && v.seen !== false); if (a.state === 'disabled') return ['#5f8a85', 'DEAD', 0]; if (a.kind === 'friend' && (a.idStatus === 'plan' || a.idStatus === 'confirmed')) return ['#4aa8ff', 'ALLY', 0]; if (a.idStatus === 'hostile' || foe) return [C.red, foe ? 'FIRING' : 'HOSTILE', 5]; if (a.state === 'locked') return [C.cya, 'LOCKED', 4]; if (a.stage > 0 || a.known) return [C.amb, 'TRACK', 3]; return ['#8aa6a0', 'SUSPECT', 1]; };
   P.overview = function (g, t) {
-    const { S, E, Y } = ctx, cx = 384, cy = 384, R = 300; g.clearRect(0, 0, 768, 768);
+    const { S, E, Y } = ctx, cx = 384, cy = 384, R = 300; g.fillStyle = '#020a10'; g.fillRect(0, 0, 768, 768);   /* opaque: the glass ignores alpha, so a translucent fill over a cleared corner would show at full strength */
     g.fillStyle = '#04101a'; g.beginPath(); g.arc(cx, cy, 372, 0, 7); g.fill(); g.strokeStyle = C.line; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 372, 0, 7); g.stroke();
     // ring gauges: four arcs outside the scope (speed, heat, hull, power)
     const rungs = ['v1', 'v2', 'v3', 'v4', 'v5', 'ab'], sp = Math.max(0, rungs.indexOf(S.speed)) / 5, heat = S.sink ? S.sink.h : 0, hull = (S.hull == null ? 100 : S.hull) / 100, pw = Y && Y.bus ? Y.bus.load / Math.max(1, Y.bus.cap) : 0;
@@ -128,19 +128,26 @@
     g.restore();
     // filter chips down the left side of the scope
     { const cnt = { ident: shown.filter(a => !isTr(a) && isIdd(a)).length, unid: shown.filter(a => !isTr(a) && !isIdd(a)).length, trans: trans.length, paths: 0, unc: 0, lock: shown.filter(a => a.state === 'locked').length, msl: (S.inc || []).filter(v => v.seen !== false && v.foe !== false && S.t < v.at + .02).length, rings: 0 };
-      g.save(); FLT_KEYS.forEach(([k, lab, tip], i) => { const x = 92, y = 232 + i * 40, w = 112, h = 32, on = FLT[k]; sregs.overview.push({ x, y, w, h, id: 'flt:' + k, tip }); g.fillStyle = on ? 'rgba(61,219,208,.28)' : 'rgba(2,12,18,.8)'; g.fillRect(x, y, w, h); g.strokeStyle = on ? C.cya : C.line; g.lineWidth = 2; g.strokeRect(x, y, w, h);
-        g.fillStyle = on ? C.txt : C.dim; g.font = 'bold 16px ' + F; g.textAlign = 'left'; g.fillText(lab, x + 8, y + 22); const n = cnt[k]; if (n) { g.textAlign = 'right'; g.fillStyle = on ? C.cya : C.dim; g.fillText(String(n), x + w - 8, y + 22); } }); g.restore(); g.textAlign = 'left'; }
+      g.save(); FLT_KEYS.forEach(([k, lab, tip], i) => { const x = 640 + (i % 2) * 63, y = 664 + Math.floor(i / 2) * 25, w = 60, h = 22, on = FLT[k]; sregs.overview.push({ x, y, w, h, id: 'flt:' + k, tip }); g.fillStyle = on ? 'rgba(61,219,208,.28)' : 'rgba(2,12,18,.8)'; g.fillRect(x, y, w, h); g.strokeStyle = on ? C.cya : C.line; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+        g.fillStyle = on ? C.txt : C.dim; g.font = 'bold 13px ' + F; g.textAlign = 'center'; g.fillText(lab, x + w / 2, y + 16); }); g.restore(); g.textAlign = 'left'; }
     // posture, incoming and the top threats
-    g.textAlign = 'center'; g.fillStyle = C.txt; g.font = 'bold 22px ' + F; g.fillText((POST[root.POSTURE ? root.POSTURE.current : 'cruise'] || 'CRUISE'), cx, 40);
     const inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false); if (inc.length && Math.floor(t * 3) % 2 === 0) { g.fillStyle = C.red; g.font = 'bold 26px ' + F; g.fillText('INCOMING x' + inc.length, cx, cy - 120); }
     const thr = live.map(a => ({ a, s: cstyle(a, S), r: relOf(a).rng })).sort((p, q) => q.s[2] - p.s[2] || p.r - q.r).slice(0, 5);
-    g.textAlign = 'center'; g.font = '16px ' + F; thr.forEach((o, i) => { g.fillStyle = o.s[0]; g.fillText('S' + (o.a.id + 1) + ' ' + o.s[1] + ' ' + o.r.toFixed(0), cx, 596 + i * 18); });
     const tc = root.CTL && root.CTL.topCall && root.CTL.topCall(); g.textAlign = 'center'; if (tc) { g.fillStyle = Math.floor(t * 2) % 2 ? C.amb : C.txt; g.font = 'bold 19px ' + F; g.fillText(String(tc.officer).toUpperCase() + ' CALLING', cx, 712); } else { g.fillStyle = C.dim; g.font = '18px ' + F; g.fillText('NO CALLS WAITING', cx, 712); }
     g.textAlign = 'left';
+    // corners (Dave, 2026-12-02): top left our heat sink and trend, and the crew's estimate of what the enemy holds of us; top right the selected target: identity and confidence, lock status
+    { const h = S.sink ? S.sink.h : 0, now = performance.now(); if (!P.overview.hs || now - P.overview.hs.t > 2000) P.overview.hs = { t: now, h, tr: P.overview.hs ? h - P.overview.hs.h : 0 }; const tr = P.overview.hs.tr;
+      txt(g, 'SINK ' + Math.round(h * 100) + '%' + (tr > .004 ? ' \u25B2' : tr < -.004 ? ' \u25BC' : ''), 16, 34, 20, h > .8 ? C.red : h > .6 ? C.amb : C.txt);
+      let th = null; try { (S.an || []).forEach(a => { if (a.state !== 'open' && a.state !== 'locked') return; const kk = E.knowledge ? E.knowledge(S, a) : null; if (kk && (!th || kk.theirs.tier > th.tier)) th = kk.theirs; }); } catch (e) { }
+      txt(g, 'THEY HOLD US', 16, 60, 14, C.dim); txt(g, th ? th.label + (th.trend > 0 ? ' \u25B2' : th.trend < 0 ? ' \u25BC' : '') : 'NO SIGN', 16, 82, 18, th && th.tier >= 2 ? C.red : th && th.tier ? C.amb : C.dim);
+      const a = sel != null && S.an[sel] && S.an[sel].state !== 'out' ? S.an[sel] : null;
+      if (a) { let c = null, si = null; try { c = E.classify(S, a); si = a.state === 'locked' ? E.solveInfo(S, a) : null; } catch (e) { } const [col] = cstyle(a, S), idl = a.idStatus === 'hostile' ? 'HOSTILE' : a.idStatus === 'confirmed' ? 'CONFIRMED' : c && c.n ? (c.best === 'real' ? 'WARSHIP' : c.best === 'lure' ? 'DECOY' : 'STATIC') + ' ' + Math.round(c.p * 100) + '%' : 'UNKNOWN', lk = a.state !== 'locked' ? 'NONE' : si && si.ready && !si.stale ? 'LOCKED' : 'WORKING';
+        txt(g, 'S' + (a.id + 1), 752, 34, 22, col, 'right'); txt(g, idl, 752, 58, 16, col, 'right'); txt(g, 'LOCK ' + lk, 752, 82, 16, lk === 'LOCKED' ? C.grn : lk === 'WORKING' ? C.amb : C.dim, 'right'); }
+      else txt(g, 'NO TARGET', 752, 34, 16, C.dim, 'right'); }
     // g-load gauge and brace warning (Dave, 2026-11-20): what the crew feel now, where it sits against 1 g (cruise), 2 g (fatigue starts), 3 g (redline) and the weakest crew's blackout limit
-    { const gp = E.gPhys ? E.gPhys(S) : (S.gNow || 0), crew = E.gState ? E.gState(S).filter(x => !x.ko) : [], tol = crew.length ? Math.min(...crew.map(x => x.tol)) : 0, X = 304, Wd = 160, Y0 = 112, col = gp > 3 ? C.red : gp > 2 ? C.amb : gp > 1.05 ? C.cya : C.grn;
-      g.save(); g.fillStyle = 'rgba(2,12,18,.82)'; g.fillRect(X - 8, Y0 - 6, Wd + 16, 62); g.strokeStyle = C.line; g.lineWidth = 2; g.strokeRect(X - 8, Y0 - 6, Wd + 16, 62);
-      txt(g, 'G ' + gp.toFixed(2), X, Y0 + 14, 24, col); g.textAlign = 'right'; g.fillStyle = C.dim; g.font = '15px ' + F; g.fillText(gp < .05 ? 'FREE FALL' : (S.gSpin || 0) > (S.gNow || 0) ? 'FLIP' : 'BURN', X + Wd, Y0 + 12); g.textAlign = 'left';
+    { const gp = E.gPhys ? E.gPhys(S) : (S.gNow || 0), crew = E.gState ? E.gState(S).filter(x => !x.ko) : [], tol = crew.length ? Math.min(...crew.map(x => x.tol)) : 0, X = 14, Wd = 122, Y0 = 690, col = gp > 3 ? C.red : gp > 2 ? C.amb : gp > 1.05 ? C.cya : C.grn;
+      g.save();
+      txt(g, 'G ' + gp.toFixed(2), X, Y0 + 14, 20, col); g.textAlign = 'right'; g.fillStyle = C.dim; g.font = '15px ' + F; g.fillText(gp < .05 ? 'COAST' : (S.gSpin || 0) > (S.gNow || 0) ? 'FLIP' : 'BURN', X + Wd, Y0 + 12); g.textAlign = 'left';
       const sc = Wd / 6; g.fillStyle = '#ffffff18'; g.fillRect(X, Y0 + 26, Wd, 8); g.fillStyle = col; g.fillRect(X, Y0 + 26, Math.min(Wd, gp * sc), 8);
       [1, 2, 3].forEach(v => { g.fillStyle = v === 2 ? C.amb : C.dim; g.fillRect(X + v * sc - 1, Y0 + 22, 2, 16); }); if (tol) { g.fillStyle = C.red; g.fillRect(X + Math.min(6, tol) * sc - 1, Y0 + 22, 3, 16); }
       const me = E.PLAYER || {}, up = E.upcomingLoad && S.nav ? E.upcomingLoad(S, (me.braceTime || .4) * 2 * 60) : null, tired = crew.some(x => x.fat >= .3);

@@ -19,12 +19,31 @@ Answers to the questions in `claude/cic-and-hunt-design.md` s8. Read this togeth
 
 | Station | Officer | F key (inked CIC) | Report says |
 |---|---|---|---|
-| Tactical | Dace | F3 fire control, F4 target ID | Selected contact's lock and solution, magazine, point defence |
+| Tactical | Dace | F3 tactical, F4 fire control | Selected contact's lock and solution, magazine, point defence |
 | Nav / helm (one station) | Abara | F7 | Speed, heading, coasting / burning / turning, route leg |
 | Sensors | Quill (Pell assisting) | F2 | Contacts, hostiles, selected contact |
-| Engineering incl. thermal | Castellan (intercom) | F5 | Drive, sink, fins, water |
-| Damage | Fenwick | F8 (annunciator for now) | Hull, injured crew |
-| Comms | Pell | F6 | Waiting calls |
+| Engineering incl. thermal | Castellan (intercom) | F5 engineering wall | Drive, sink, fins, water |
+| Damage | Fenwick | F8 (the annunciator, on the engineering wall) | Hull, injured crew |
+| Comms | Pell | F6 (nav console, right screen) | Waiting calls |
+
+## The room as built (after Dave's notes, later on 2026-12-02)
+| Console | Screens, left to right as you face it | F key |
+|---|---|---|
+| Main viewer (front) | MAIN VIEWER: round scope. Corners: top left heat sink and trend plus what the enemy holds of us; top right the selected target's identity, confidence and lock; bottom left g-load and brace; bottom right small filter chips | F1 |
+| Tactical (front left, Dace) | TARGET ID · **TACTICAL** · FIRE CONTROL. The wheel pages fire control: Fire control, Engage, Payload, Probes | F3 tactical, F4 fire control |
+| Nav / helm (front right, Abara) | HELM · NAV PLANNER · COMMAND NET (comms moved here) | F7, F6 comms |
+| Science bank (aft, Quill) | **EM SPECTRUM · OPTICAL · THERMAL IR · CONTACTS** | F2 contacts |
+| Engineering wall (left) | ENGINEERING screen (heat level, direction and rate, time to full or empty, big VENTING lamp), nine live dials (heat, heat rate, signature, drive, g, power, propellant, hull, tube charge), and the ship's ANNUNCIATOR beside it | F5, F8 annunciator |
+
+Controls at a screen: A and D step along the console, S backs off, the wheel pages a paged screen, Esc steps back. The zoom stops a little short of the glass; the main viewer frames its whole bezel, so overlays sit on the frame.
+
+**TACTICAL** is the tactical reading of the main viewer:
+- identified contacts only (stage 4), with a dashed reach ring round each identified hostile;
+- every salvo in flight, ours amber and theirs red, each with its time to impact;
+- on a locked target, a wedge as wide as the crew's position error, and the hit-chance band once the solution is ready;
+- corners: weapons state, the selected target, inbound and outbound salvos.
+
+**Nav planner** opens on the whole arena (240 km square, `RULES.arena`; the design target is 150 km pending the balance pass) with the edge drawn. Zooming in follows the ship without panning past the edge.
 
 ## Engine finding: are the two confidences modelled? (checked 2026-12-02, `hunt_rt_engine.js`)
 Both exist, but they are not cleanly separate.
