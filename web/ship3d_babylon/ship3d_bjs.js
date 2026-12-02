@@ -306,106 +306,6 @@
     { const [x, z] = P(A.aC, r - .62); blob(x, z, 1.3, 1.05, face(A.aC)); }   // coffee station
     wallSh(A.aE, 1.42, 2.6, 1.45); wallSh(A.aE + .28, 1.62, 1.25, 1.25); wallSh(Math.PI / 2, 1.72, 3.9, 1.5, .05);   // engineering panel, annunciator, main viewer
   }
-  // ---- CIC fit-out (Dave, 2026-12-02: "a warehouse with some stations dropped down"). The ship around the stations: an overhead ring beam with cable
-  // trays spoked out to the wall, conduit drops into junction boxes, umbilicals from each console into the deck, the two aft ladders the layout always
-  // had, and the wall kit a real compartment carries. Each fitting is built in room-local space and merged per material, so one fitting is one draw
-  // call with one ink outline. Nothing here animates, so it is all frozen with the rest of the static geometry.
-  function inkFitout(g, r, h) {
-    const PP = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
-    const M = { pipe: pbr('#3f5b66', { metal: .6, rough: .45 }), beam: pbr('#1d2d35', { metal: .5, rough: .6 }), hot: pbr('#8c3a26', { metal: .5, rough: .5 }), gas: pbr('#9c7c2c', { metal: .6, rough: .4 }), cable: pbr('#12171a', { rough: .9 }), kit: pbr('#1e2f38', { metal: .5, rough: .5 }), rail: pbr('#c4a136', { metal: .4, rough: .5 }), dark: pbr('#0a0f12') };
-    let parts = []; const bank = [];
-    const bx = (w, hh, d, m, x, y, z, ry) => { const q = box('fitp', w, hh, d, m, null, x, y, z); if (ry) q.rotation.y = ry; parts.push(q); return q; };
-    const tube = (d, len, m, x, y, z, rx, rz, ry) => { const q = B.MeshBuilder.CreateCylinder('fitp', { diameter: d, height: len, tessellation: 12 }, sc); q.material = m; q.position.set(x, y, z); if (rx) q.rotation.x = rx; if (rz) q.rotation.z = rz; if (ry) q.rotation.y = ry; parts.push(q); return q; };
-    const ring = (d, th, m, x, y, z, rx, tess) => { const q = B.MeshBuilder.CreateTorus('fitp', { diameter: d, thickness: th, tessellation: tess || 20 }, sc); q.material = m; q.position.set(x, y, z); if (rx != null) q.rotation.x = rx; parts.push(q); return q; };
-    // one fitting -> one mesh per material it uses, in room-local space, parented to the room
-    const weld = (list, name, w) => { const by = new Map(); for (const q of list) { const a = by.get(q.material) || []; a.push(q); by.set(q.material, a); } let i = 0;
-      for (const [mat, ms] of by) { const mm = ms.length > 1 ? B.Mesh.MergeMeshes(ms, true, true, undefined, false, false) : ms[0]; if (!mm) continue; mm.material = mat; mm.name = name + (i++ || ''); mm.parent = g; mm.isPickable = false; mm.metadata = { outlineW: w }; } };
-    // ordinary fittings all go into one bank and are welded per material at the end: the whole fit-out is a handful of draw calls. Ladders weld on
-    // their own, because they need their own bounding box for collision ('post' is in the solid-name list).
-    const fuse = (name, solid) => { if (solid) weld(parts, 'post', .008); else bank.push(...parts); parts = []; };
-    // 1. overhead ring beam and cable trays: a box-section ring inboard of the stations, spokes out to the wall, each carrying cables and hung on rods
-    const RB = 2.9, YB = h - .62;
-    { const N = 28; for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, [x, z] = PP(a, RB); bx(2 * Math.PI * RB / N + .04, .13, .11, M.beam, x, YB, z, face(a)); }
-      for (const [dy, dd, mt] of [[.11, .05, M.cable], [.04, .045, M.hot]]) { const t = B.MeshBuilder.CreateTorus('fitp', { diameter: RB * 2 + dy * .2, thickness: dd, tessellation: 40 }, sc); t.material = mt; t.position.y = YB + dy; parts.push(t); }
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, [x, z] = PP(a, RB); tube(.05, h - YB - .1, M.pipe, x, YB + (h - YB) / 2 - .05, z); }
-      fuse('fitring'); }
-    { const hub = B.MeshBuilder.CreateCylinder('fitp', { diameter: 2.2, height: .1, tessellation: 24 }, sc); hub.material = M.kit; hub.position.y = h - .12; parts.push(hub);
-      const rim = B.MeshBuilder.CreateTorus('fitp', { diameter: 2.26, thickness: .07, tessellation: 28 }, sc); rim.material = M.beam; rim.position.y = h - .12; parts.push(rim);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, mid = (1.1 + RB) / 2, [mx, mz] = PP(a, mid); bx(.14, .09, RB - 1.1, M.beam, mx, h - .13, mz, face(a)); }
-      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .6, [lx, lz] = PP(a, .72); const lp = box('ceillamp', .5, .04, .22, lampM, g, lx, h - .18, lz); lp.rotation.y = face(a); lp.isPickable = false; (g.metadata.ceil = g.metadata.ceil || []).push(lp); }
-      fuse('fithub'); }
-    const SPOKES = [.18, .62, 2.12, 2.74, 3.3, 3.96, 4.66, 5.5];
-    for (const a of SPOKES) {
-      const R0 = RB, R1 = r - .16, mid = (R0 + R1) / 2, len = R1 - R0, [mx, mz] = PP(a, mid), ry = face(a);
-      bx(.26, .05, len, M.beam, mx, YB - .04, mz, ry);
-      for (const sx of [-.1, .1]) { const [ox, oz] = PP(a, mid), nx = Math.cos(ry) * sx, nz = -Math.sin(ry) * sx; bx(.035, .09, len, M.beam, ox + nx, YB + .02, oz + nz, ry); }
-      for (const [sx, dd, mt] of [[-.055, .07, M.cable], [.015, .06, M.cable], [.075, .05, M.hot]]) { const nx = Math.cos(ry) * sx, nz = -Math.sin(ry) * sx; tube(dd, len - .06, mt, mx + nx, YB + .07, mz + nz, Math.PI / 2, 0, ry); }
-      for (const f of [.3, .72]) { const [hx, hz] = PP(a, R0 + len * f); tube(.035, h - YB - .06, M.pipe, hx, YB + (h - YB) / 2 - .03, hz); }
-      { const [ex, ez] = PP(a, R1); bx(.4, .28, .13, M.kit, ex, YB - .04, ez, ry); }
-      fuse('fittray');
-    }
-    // 2. conduit drops: from the wall pipe runs down to a junction box, then into the deck. Different bundles at each station so the wall is not a pattern
-    const DROPS = [[1.06, 3], [2.08, 2], [2.52, 3], [3.52, 2], [4.12, 3], [5.3, 2], [5.9, 3], [.02, 2]];
-    for (const [a, n] of DROPS) {
-      const R = r - .13, ry = face(a), [x, z] = PP(a, R), off = s => { const nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s; return [x + nx, z + nz]; };
-      const yb = 1.46 + (n === 3 ? .12 : 0);
-      for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * .15, [px, pz] = off(s), mt = i === 0 ? M.pipe : i === 1 ? M.hot : M.gas, dd = i === 0 ? .075 : i === 1 ? .055 : .045;
-        tube(dd, h - .42 - yb, mt, px, yb + (h - .42 - yb) / 2, pz);
-        for (const fy of [yb + .22, h - .74]) ring(dd + .06, .035, M.pipe, px, fy, pz, 0); }
-      bx(.16 + n * .16, .4, .18, M.kit, x, yb - .16, z, ry);
-      bx(.1 + n * .1, .06, .02, M.rail, off(0)[0], yb - .32, off(0)[1], ry);
-      for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * .15, [px, pz] = off(s); tube(.05, yb - .38, M.cable, px, (yb - .38) / 2, pz); }
-      fuse('fitdrop');
-    }
-    // 3. valve manifold: two pipe stands with hand wheels, the kind that sits in every compartment
-    for (const a of [3.74, 5.72]) {
-      const [x, z] = PP(a, r - .42), ry = face(a);
-      tube(.12, 1.5, M.pipe, x, .75, z); ring(.2, .05, M.pipe, x, 1.44, z, 0); ring(.2, .05, M.pipe, x, .2, z, 0);
-      const [wx, wz] = PP(a, r - .42 - .18); ring(.34, .035, M.rail, wx, 1.12, wz, Math.PI / 2); parts[parts.length - 1].rotation.y = ry;   /* hand wheel: upright, facing the room */
-      for (let k = 0; k < 3; k++) { const an = k * 2 * Math.PI / 3, s = Math.cos(an) * .08, up = Math.sin(an) * .08, nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s; tube(.022, .32, M.rail, wx + nx, 1.12 + up, wz + nz, 0, Math.PI / 2 + an, ry); }
-      tube(.06, .3, M.pipe, PP(a, r - .42 - .1)[0], 1.44, PP(a, r - .42 - .1)[1], Math.PI / 2, 0, ry);
-      bx(.3, .12, .12, M.kit, x, .08, z, ry);
-      fuse('fitvalve');
-    }
-    // 4. the two aft ladders the layout always had, either side of the science bank: rails, rungs, a cage hoop and a dark trunk in the ceiling
-    for (const a of [-Math.PI / 2 + .82, -Math.PI / 2 - .82]) {
-      const R = r - .42, ry = face(a), [x, z] = PP(a, R), side = s => { const nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s; return [x + nx, z + nz]; };
-      for (const s of [-.23, .23]) { const [px, pz] = side(s); tube(.055, h - .1, M.rail, px, (h - .1) / 2, pz); }
-      for (let i = 0; i < 10; i++) { const y = .26 + i * .3; tube(.04, .46, M.rail, x, y, z, 0, Math.PI / 2, ry); }
-      for (const y of [1.3, 2.1, 2.8]) { const q = B.MeshBuilder.CreateTorus('fitp', { diameter: .8, thickness: .035, tessellation: 18, arc: .55 }, sc); q.material = M.pipe; q.position.set(x, y, z); q.rotation.y = ry - Math.PI * .55; parts.push(q); }   /* cage hoops: horizontal, open at the wall */
-      for (const s of [-.3, .3]) { const [px, pz] = side(s); bx(.1, .12, .22, M.pipe, px, 1.9, pz, ry); }
-      { const [tx, tz] = PP(a, R); const d = B.MeshBuilder.CreateDisc('fitp', { radius: .52, tessellation: 20 }, sc); d.material = M.dark; d.position.set(tx, h - .02, tz); d.rotation.x = Math.PI / 2; parts.push(d);   /* the trunk looking up into the deck above */
-        const col = B.MeshBuilder.CreateTorus('fitp', { diameter: 1.08, thickness: .09, tessellation: 24 }, sc); col.material = M.pipe; col.position.set(tx, h - .06, tz); parts.push(col); }
-      fuse('fitladder', true);
-    }
-    // 5. wall kit: breaker cabinets, a damage-control locker, extinguishers, 1MC horns, a chronometer plate. Small, scattered, each with its own brackets
-    const kit = (a, y, w, hh, d, mt, extra) => { const [x, z] = PP(a, r - .1 - d / 2), ry = face(a); bx(w, hh, d, mt || M.kit, x, y, z, ry); bx(w - .06, hh - .06, .02, M.dark, PP(a, r - .12 - d)[0], y, PP(a, r - .12 - d)[1], ry); if (extra) extra(x, z, ry); };
-    kit(3.48, 1.75, .66, 1.0, .22, M.kit, (x, z, ry) => { for (const sy of [-.3, 0, .3]) for (const sx of [-.16, .16]) { const nx = Math.cos(ry) * sx, nz = -Math.sin(ry) * sx; bx(.1, .06, .03, M.rail, x + nx - Math.sin(ry) * .12, 1.75 + sy, z + nz - Math.cos(ry) * .12, ry); } });
-    fuse('fitbreaker');
-    kit(5.08, 1.8, .8, 1.3, .26, M.kit, (x, z, ry) => { bx(.5, .1, .03, M.rail, x - Math.sin(ry) * .14, 2.3, z - Math.cos(ry) * .14, ry); bx(.08, .2, .06, M.rail, x - Math.sin(ry) * .16, 1.8, z - Math.cos(ry) * .16, ry); });
-    fuse('fitlocker');
-    for (const a of [2.36, 4.46]) { const [x, z] = PP(a, r - .24), ry = face(a);
-      tube(.17, .52, M.hot, x, 1.1, z); ring(.2, .03, M.rail, x, 1.3, z, Math.PI / 2); tube(.05, .18, M.dark, x, 1.42, z); bx(.3, .06, .12, M.pipe, x, .82, z, ry); bx(.06, .34, .1, M.pipe, x, 1.12, z, ry);
-      fuse('fitext'); }
-    for (const a of [1.02, 4.0]) { const [x, z] = PP(a, r - .2), ry = face(a);
-      const cone = B.MeshBuilder.CreateCylinder('fitp', { diameterTop: .34, diameterBottom: .1, height: .3, tessellation: 14 }, sc); cone.material = M.kit; cone.position.set(x, 2.35, z); cone.rotation.z = Math.PI / 2; cone.rotation.y = ry + Math.PI / 2; cone.rotation.x = .25; parts.push(cone);
-      bx(.1, .16, .1, M.kit, x, 2.3, z, ry); bx(.2, .06, .06, M.pipe, x, 2.5, z, ry);
-      fuse('fithorn'); }
-    { const a = 5.72, [x, z] = PP(a, r - .14), ry = face(a); bx(.5, .5, .1, M.kit, x, 2.2, z, ry); ring(.38, .045, M.gas, PP(a, r - .2)[0], 2.2, PP(a, r - .2)[1], Math.PI / 2); parts[parts.length - 1].rotation.y = ry;
-      const d = B.MeshBuilder.CreateDisc('fitp', { radius: .17, tessellation: 20 }, sc); d.material = M.dark; d.position.set(PP(a, r - .21)[0], 2.2, PP(a, r - .21)[1]); d.rotation.y = ry; parts.push(d); fuse('fitclock'); }
-    // 6. deck: a kick plate all round, tie-down sockets, and an umbilical from each console into its own deck box
-    { const kp = B.MeshBuilder.CreateCylinder('fitp', { diameter: (r - .06) * 2, height: .14, tessellation: 64, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.DOUBLESIDE }, sc); kp.material = M.beam; kp.position.y = .07; parts.push(kp); fuse('fitkick'); }
-    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + .3, [x, z] = PP(a, r - 2.3); ring(.22, .03, M.pipe, x, .02, z, 0); bx(.3, .02, .3, M.kit, x, .011, z, 0); }
-    fuse('fittie');
-    for (const [a, R] of [[Math.PI / 2 - .68, r - 1.05], [Math.PI / 2 + .68, r - 1.05], [-Math.PI / 2, r - .62], [Math.PI - .42, r - .62]]) {
-      const [x, z] = PP(a, R), ry = face(a), [bxx, bz] = PP(a, R + .55);
-      bx(.42, .1, .34, M.kit, bxx, .05, bz, ry);
-      for (const s of [-.1, .1]) { const nx = Math.cos(ry) * s, nz = -Math.sin(ry) * s, pth = [new B.Vector3(x + nx, .3, z + nz), new B.Vector3((x + bxx) / 2 + nx, .09, (z + bz) / 2 + nz), new B.Vector3(bxx + nx, .12, bz + nz)];
-        const tb = B.MeshBuilder.CreateTube('fitp', { path: pth, radius: .045, tessellation: 8, cap: B.Mesh.CAP_ALL }, sc); tb.material = M.cable; parts.push(tb); }
-      fuse('fitumb');
-    }
-    weld(bank, 'fitout', .0085);
-  }
   function inkCIC(g, r, h) {
     cicDress(g, r, h); { const cl = cyl('ceil', r * 2, .1, ceilM, g, 0, h + .05, 0); cl.isPickable = false; }   // the deck above is hidden in this build: close the ceiling
     const BP = g.metadata.brace, P = (a, R) => [Math.cos(a) * R, Math.sin(a) * R];
@@ -425,7 +325,6 @@
     slot('ink_couch', rt => box('icfb', .8, 1, 1.6, pbr('#3a4038'), rt, 0, .5, 0), g, 0, .14, -.55, { id: 'cochair', ry: 0, ground: true, size: 1.6 });   // on the dais
     // the coffee station (Dave, 2026-12-02): on the right wall, opposite engineering; everything on it clamps down. Brand plate: THRACE CAFE (for Kara Thrace)
     { const aC = Math.PI - .42, [x, z] = P(aC, r - .62); slot('ink_coffee', rt => box('ikfb', .9, 1.1, .7, steel, rt, 0, .55, 0), g, x, 0, z, { id: 'ink_coffee', ry: face(aC), ground: true, size: 1.45, onload: hd => inkMount(hd, 'ink_coffee_station.glb', [{ n: 'thrace', passive: true }]) }); }
-    inkFitout(g, r, h);
     inkGround(g, r, { aT, aN, aS, aE, aC: Math.PI - .42 });
   }
   function prop(kind, g, r, h) {
@@ -999,7 +898,7 @@
       else { PERF.lowSince = 0; PERF.highSince = 0; } }
     if (PERF.on) { PERF.el.style.display = 'block'; PERF.el.textContent = PERF.fps.toFixed(0) + ' fps  ' + PERF.ms.toFixed(1) + ' ms\n' + PERF.draws + ' draws  ' + sc.getActiveMeshes().length + ' meshes\n' + eng.getRenderWidth() + 'x' + eng.getRenderHeight() + '  quality ' + PERF.q + (PERF.res < 1 ? ' ' + Math.round(PERF.res * 100) + '%' : '') + (window.TOON && !TOON.ink ? '  no ink' : ''); } }, 500);
   setTimeout(() => {   // static geometry never moves: skip its world-matrix work every frame (skinned crew and anything that animates are left alone)
-    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|fit[a-z]*\d*|post\d*|blob|wallsh|p?scr:.*)$/;
+    const STATIC = /^(wall\d*|rib|floor:.*|ceil|ceillamp|trim|ring|pipe|dais|daisedge|door|handhold|hatchbar|belt|strip|led|node0|blob|wallsh|p?scr:.*)$/;
     let n = 0; sc.meshes.forEach(m => { if (!m.skeleton && STATIC.test(m.name) && !m.isWorldMatrixFrozen) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); n++; } }); PERF.frozen = n; }, 15000);
   eng.runRenderLoop(() => sc.render()); addEventListener('resize', () => eng.resize());
   // toon look: inked outlines on the props of the room the player is in (capped; none in the ship overview), refreshed a few times a second
