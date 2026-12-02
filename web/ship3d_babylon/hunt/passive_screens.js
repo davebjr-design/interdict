@@ -82,7 +82,7 @@
   };
 
   // ---- Command view: the round overview scope and the six station tiles (docs/command_experience.md)
-  const SIZE = { overview: root.CIC_INKED ? [1280, 720] : [768, 768], tiles: [1536, 256], thrace: [1024, 616] };   // the inked build's main viewer is wide
+  const SIZE = { overview: root.CIC_INKED ? [1280, 720] : [768, 768], tiles: [1536, 256], thrace: root.CIC_INKED ? [1024, 280] : [1024, 616] };   // inked build: the long plate above the coffee niche   // the inked build's main viewer is wide
   const TILES = [['Quill', 'SENSORS', 'sensors'], ['Abara', 'TAC / HELM', 'fire'], ['Castellan', 'ENGINEERING', 'engineering'], ['Dace', 'THERMAL', 'thermal'], ['Fenwick', 'DAMAGE CTL', 'damage'], ['Pell', 'SHIP AI', 'comms']];
   const POST = { silent: 'SILENT RUN', cruise: 'CRUISE', combat: 'COMBAT', evade: 'EVADE' };
   const relOf = a => { const { S, E } = ctx, p = a.idStatus === 'plan' ? E.truePos(a, S.t) : E.displayPos(S, a), me = S.player; return { x: p.x - me.x, y: p.y - me.y, rng: Math.hypot(p.x - me.x, p.y - me.y) }; };
@@ -166,9 +166,11 @@
     const [w, h] = SZ('thrace'); if (P.thrace.done) return; P.thrace.done = true; g.fillStyle = '#16231f'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#a8862e'; g.lineWidth = 14; g.strokeRect(18, 18, w - 36, h - 36); g.lineWidth = 3; g.strokeRect(42, 42, w - 84, h - 84);
     const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + i * Math.PI / 8, q = i % 2 ? r * .42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
-    g.fillStyle = '#c9a24a'; star(110, h / 2, 42); star(w - 110, h / 2, 42);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8dcc0'; g.font = 'bold 150px Georgia, "Times New Roman", serif'; g.fillText('THRACE', w / 2, h * .42);
-    g.fillStyle = '#c9a24a'; g.font = 'bold 64px Georgia, "Times New Roman", serif'; g.fillText('\u2014 CAF\u00C9 \u2014', w / 2, h * .72); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#c9a24a'; star(110, h / 2, h < 400 ? 34 : 42); star(w - 110, h / 2, h < 400 ? 34 : 42);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (h < 400) { g.fillStyle = '#e8dcc0'; g.font = 'bold 118px Georgia, "Times New Roman", serif'; g.fillText('THRACE', w * .43, h / 2 + 4); g.fillStyle = '#c9a24a'; g.font = 'bold 64px Georgia, "Times New Roman", serif'; g.fillText('CAF\u00C9', w * .76, h / 2 + 8); }
+    else { g.fillStyle = '#e8dcc0'; g.font = 'bold 150px Georgia, "Times New Roman", serif'; g.fillText('THRACE', w / 2, h * .42); g.fillStyle = '#c9a24a'; g.font = 'bold 64px Georgia, "Times New Roman", serif'; g.fillText('\u2014 CAF\u00C9 \u2014', w / 2, h * .72); }
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   };
   P.tiles = function (g, t) {
     const { S, A } = ctx, tc = root.CTL && root.CTL.topCall && root.CTL.topCall(); g.clearRect(0, 0, 1536, 256);

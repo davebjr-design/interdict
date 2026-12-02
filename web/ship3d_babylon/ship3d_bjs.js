@@ -349,8 +349,8 @@
     // a back panel on every bay, the unit's own colour
     for (const u of units) for (const b of u.bays) { const f = frameAt('bay', b * bayW, RM.R * Math.cos(bayW / 2 * Dg)); bx('bay', f, inner, H2, .04, u.type === 'console' ? M.panelD : M.panel, 0, Hk + H2 / 2, -.01); }
     const HATCH = window.SHIP_HATCHES = window.SHIP_HATCHES || { st: {}, lamps: {}, set(id, s) { this.st[id] = s; const l = this.lamps[id]; if (l) l.draw(); }, get(id) { return this.st[id] || 'press'; } };
-    const hatchLamp = (par, id, x, y, z) => { const t = new B.DynamicTexture('hatchlamp_' + id, { width: 128, height: 200 }, sc, true), m = new B.StandardMaterial('hatchlampM_' + id, sc); m.disableLighting = true; m.emissiveTexture = t; m.backFaceCulling = false;
-      const p = B.MeshBuilder.CreatePlane('hatchlamp:' + id, { width: .18, height: .28, sideOrientation: B.Mesh.DOUBLESIDE }, sc); p.material = m; p.parent = par; p.position.set(x, y, z); p.isPickable = false; bx('lampbox', par, .22, .32, .05, M.dark, x, y, z - .03);
+    const hatchLamp = (par, id, x, y, z, onModel) => { const t = new B.DynamicTexture('hatchlamp_' + id, { width: 128, height: 200 }, sc, true), m = new B.StandardMaterial('hatchlampM_' + id, sc); m.disableLighting = true; m.emissiveTexture = t; m.backFaceCulling = false;
+      const p = B.MeshBuilder.CreatePlane('hatchlamp:' + id, { width: .18, height: .28, sideOrientation: B.Mesh.DOUBLESIDE }, sc); p.material = m; p.parent = par; p.position.set(x, y, z); p.scaling.y = -1; p.isPickable = false; if (!onModel) bx('lampbox', par, .22, .32, .05, M.dark, x, y, z - .045);   // canvases upload with invertY off, as on the screens
       let blink = 0; const draw = () => { const c = t.getContext(), s = HATCH.get(id), on = s === 'press', vac = s === 'vacuum'; c.fillStyle = '#0b1210'; c.fillRect(0, 0, 128, 200); c.strokeStyle = '#c9a24a'; c.lineWidth = 6; c.strokeRect(3, 3, 122, 194);
         const lamp = (y0, col, lit) => { c.fillStyle = lit ? col : '#1d2522'; c.beginPath(); c.arc(64, y0, 26, 0, 7); c.fill(); c.lineWidth = 4; c.strokeStyle = '#000'; c.stroke(); if (lit) { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(56, y0 - 8, 8, 0, 7); c.fill(); } };
         lamp(46, '#3fd38a', on); lamp(132, '#ff4a3d', vac && blink % 2 === 0);
@@ -358,8 +358,27 @@
       HATCH.lamps[id] = { draw }; draw(); setInterval(() => { if (HATCH.get(id) === 'vacuum') { blink++; draw(); } }, 450); };
     const pushToWall = (hd, rt, a, gap) => { const gp = g.getAbsolutePosition(); let mx = 0; hd.getChildMeshes().forEach(m => { m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { mx = Math.max(mx, Math.hypot(v.x - gp.x, v.z - gp.z)); }); });
       const dR = (RM.R - (gap == null ? .06 : gap)) - mx, [dx, dz] = P(a, 1); rt.position.x += dx * dR; rt.position.z += dz * dR; };
+    // generated wall units (step 3): each model is fitted to its bay exactly (width between the posts, plinth to cornice), set back against the wall,
+    // and its live parts (hatch lamp, brand plate) are mounted on the surfaces measured by a ray cast into the model
+    const UNITGLB = { shaft: 'unit_shaft_door', doorside: 'unit_doorside', services: 'unit_services', locker: 'unit_locker', breaker: 'unit_breaker', coffee: 'unit_coffee' };
+    const surfZ = (f, hd, x, y, hw, hh) => { hw = hw || .08; hh = hh || .12; const inv = f.getWorldMatrix().clone().invert(); let mz = -1;   // the model's front surface around (x, y), from its own vertices
+      hd.getChildMeshes().forEach(m => { const src = m.sourceMesh || m, P = src.getVerticesData && src.getVerticesData(B.VertexBuffer.PositionKind); if (!P) return; const T = m.computeWorldMatrix(true).multiply(inv), v = new B.Vector3();
+        for (let i = 0; i < P.length; i += 3) { B.Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], T, v); if (Math.abs(v.x - x) < hw && Math.abs(v.y - y) < hh && v.z > mz) mz = v.z; } }); return mz > -1 ? mz : .2; };
+    const fitUnit = (u, f, key, done) => { const man = manifest[key], hgt = u.type === 'services' ? H2 + .2 : H2, y0 = u.type === 'services' ? Hk - .1 : Hk;
+      slot(key, rt => box(key + 'fb', inner, H2, .1, M.panel, rt, 0, Hk + H2 / 2, .05), f, 0, 0, 0, { id: key + ':' + u.id, ry: man.ry || 0, size: hgt, onload: (hd, rt) => {
+        const bbF = () => { const inv = f.getWorldMatrix().clone().invert(); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; hd.getChildMeshes().forEach(m => { m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { const q = B.Vector3.TransformCoordinates(v, inv); [q.x, q.y, q.z].forEach((c, i) => { mn[i] = Math.min(mn[i], c); mx[i] = Math.max(mx[i], c); }); }); }); return { mn, mx }; };
+        let b = bbF(); const kx = inner / (b.mx[0] - b.mn[0]), ky = hgt / (b.mx[1] - b.mn[1]), dz = (b.mx[2] - b.mn[2]) * kx, kz = dz > u.depth * 1.15 ? u.depth * 1.15 / (b.mx[2] - b.mn[2]) : kx;
+        hd.scaling.x *= kx; hd.scaling.y *= ky; hd.scaling.z *= kz; hd.computeWorldMatrix(true); b = bbF();
+        rt.position.x -= (b.mn[0] + b.mx[0]) / 2; rt.position.y += y0 - b.mn[1]; rt.position.z += .004 + RM.R * (1 - Math.cos(bayW / 2 * Dg)) - b.mn[2];   /* a flat panel on a round wall: its back corners touch the wall */ rt.computeWorldMatrix(true); hd.computeWorldMatrix(true);
+        hd.getChildMeshes().forEach(m => { m.metadata = Object.assign(m.metadata || {}, { outlineW: .007 }); }); if (done) done(hd); } }); };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
+      if (UNITGLB[u.type] && manifest[UNITGLB[u.type]]) {
+        if (u.type === 'shaft') { fitUnit(u, f, UNITGLB[u.type], hd => hatchLamp(f, u.id, .405, 2.18, surfZ(f, hd, .405, 2.18, .1, .18) + .02, true));
+          for (const sx of [-1, 1]) { const [bxp, bzp] = P(u.a + sx * (.5 / RM.R) / Dg, RM.R - .2); BP.push({ x: bxp, z: bzp, y: 1.1, type: 'handhold', tag: u.id }); } obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); continue; }
+        if (u.type === 'coffee') { fitUnit(u, f, UNITGLB[u.type], hd => { const z = surfZ(f, hd, .02, 2.39, .26, .05) + .02, pl = mountScreen(f, 'thrace', true, .62, .17, .02, 2.39, z, 'coffee#' + u.id, { deco: true }); pl.isPickable = false; }); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
+        fitUnit(u, f, UNITGLB[u.type]); if (u.type === 'doorside') { const [hx, hz] = P(u.a + (.3 / RM.R) / Dg, RM.R - .16); BP.push({ x: hx, z: hz, y: 1.35, type: 'handhold', tag: u.id }); }
+        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
       if (u.type === 'shaft') {   // flush door unit: 1.2 m round hatch into the hull bump-out, striped rim, grab rails, PRESS / VACUUM lamp on the upper corner
         bx('door', f, inner, H2, .15, M.panel, 0, Hk + H2 / 2, .075); const dc = B.MeshBuilder.CreateDisc('cicu', { radius: u.door / 2 - .04, tessellation: 32 }, sc); dc.material = M.kit; dc.parent = f; dc.position.set(0, 1.0, .16); dc.rotation.y = Math.PI; keep(dc);
         const rim = B.MeshBuilder.CreateTorus('hatchrim', { diameter: u.door, thickness: .1, tessellation: 40 }, sc); rim.material = hazM; rim.parent = f; rim.position.set(0, 1.0, .17); rim.rotation.x = Math.PI / 2; rim.isPickable = false;

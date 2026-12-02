@@ -16,12 +16,12 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   ok('hatch lamp state can be set (VACUUM) and cleared', r[0] === 'vacuum' && r[1] === 'press', r);
   // every model sits inside its own unit's bays (angle) and inside the wall
   r = await p.evaluate(() => { const B = BABYLON, g = SHIP_BJS.sc.transformNodes.find(n => n.metadata && n.metadata.room && n.metadata.room.id === 'A1'), gp = g.getAbsolutePosition(), U = Object.fromEntries(CIC_SHELL.units.map(u => [u.id, u])), bad = [];
-    const map = { ink_tactical: 'tactical', ink_nav: 'nav', ink_science: 'science', ink_coffee: 'coffee', ink_eng: 'engineering' };
+    const map = { ink_tactical: 'tactical', ink_nav: 'nav', ink_science: 'science', ink_eng: 'engineering' }; Object.keys(SHIP_BJS.slots).filter(k => /^unit_\w+:/.test(k)).forEach(k => { map[k] = k.split(':')[1]; });
     for (const [slot, uid] of Object.entries(map)) { const s = SHIP_BJS.slots[slot]; if (!s || !s.holder) { bad.push(slot + ': not loaded'); continue; } const u = U[uid]; let a0 = 1e9, a1 = -1e9, rmax = 0;
-      s.holder.getChildMeshes().forEach(m => { if (/^p?scr:/.test(m.name)) return; m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { const x = v.x - gp.x, z = v.z - gp.z; let a = Math.atan2(z, x) * 180 / Math.PI; if (a < -20) a += 360; a0 = Math.min(a0, a); a1 = Math.max(a1, a); rmax = Math.max(rmax, Math.hypot(x, z)); }); });
+      s.holder.getChildMeshes().forEach(m => { if (/^p?scr:/.test(m.name)) return; m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { const x = v.x - gp.x, z = v.z - gp.z; let a = Math.atan2(z, x) * 180 / Math.PI; const ac = (u.a0 + u.a1) / 2; while (a < ac - 180) a += 360; while (a > ac + 180) a -= 360; a0 = Math.min(a0, a); a1 = Math.max(a1, a); rmax = Math.max(rmax, Math.hypot(x, z)); }); });
       if (a0 < u.a0 - .5 || a1 > u.a1 + .5 || rmax > CIC_LAYOUT.room.R + .01) bad.push(slot + ` spans ${a0.toFixed(1)}..${a1.toFixed(1)} (unit ${u.a0}..${u.a1}), reaches ${rmax.toFixed(2)} m`); }
     return bad; });
-  ok('every station model stays inside its unit and inside the wall', r.length === 0, r);
+  ok('every station and wall-unit model stays inside its unit and inside the wall', r.length === 0, r);
   r = await p.evaluate(() => ['pscr:overview', 'pscr:annun', 'scr:tac', 'scr:nav', 'scr:em', 'scr:eng', 'pscr:thrace'].filter(n => !SHIP_BJS.sc.getMeshByName(n)));
   ok('all the room screens are mounted', r.length === 0, r);
   const shot = async (name, pos, tgt) => { await p.evaluate(([pos, tgt]) => { const c = SHIP_BJS.sc.activeCamera, g = SHIP_BJS.sc.transformNodes.find(n => n.metadata && n.metadata.room && n.metadata.room.id === 'A1'), gp = g.getAbsolutePosition(); window.__hold = new BABYLON.Vector3(gp.x + pos[0], gp.y + pos[1], gp.z + pos[2]); c.position = window.__hold.clone(); c.setTarget(new BABYLON.Vector3(gp.x + tgt[0], gp.y + tgt[1], gp.z + tgt[2])); if (!window.__holdObs) window.__holdObs = SHIP_BJS.sc.onBeforeRenderObservable.add(() => { if (window.__hold) c.position.copyFrom(window.__hold); }); }, [pos, tgt]); await p.waitForTimeout(3500); await p.screenshot({ path: out + '/' + name + '.png' }); };
@@ -30,6 +30,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await shot('3_left_door', [-1.5, 1.6, -.4], [5, 1.2, .6]);
   await shot('4_right_door', [1.5, 1.6, .4], [-5, 1.2, -.6]);
   await shot('5_dome', [0, 1.6, -1.5], [0, 5, 1.2]);
+  await shot('6_door_lamp', [4.4, 2.0, .3], [5.6, 1.95, .3]);
+  await shot('7_coffee', [-3.6, 2.2, 2.08], [-4.8, 2.25, 2.77]);
   await p.evaluate(() => { window.__hold = null; });
   ok('no page errors', errs.length === 0, errs.slice(0, 5));
   console.log(res.every(Boolean) ? 'ALL OK (shell)' : 'FAILURES'); await b.close(); srv.close(); process.exit(res.every(Boolean) ? 0 : 1);

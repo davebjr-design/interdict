@@ -206,5 +206,41 @@
   "file": "ink_coffee_station.glb",
   "size_m": 1.45,
   "note": "coffee station, everything clamped; THRACE CAFE plate (Dave 2026-12-02; Gemini image via Meshy, smart-topology, 2048 px webp). Front faces +Z (the machine on the left)."
+ },
+ "unit_shaft_door": {
+  "file": "ink_unit_shaft_door.glb",
+  "size_m": 2.6,
+  "ry": 0,
+  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+ },
+ "unit_doorside": {
+  "file": "ink_unit_doorside.glb",
+  "size_m": 2.6,
+  "ry": 0,
+  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+ },
+ "unit_services": {
+  "file": "ink_unit_services.glb",
+  "size_m": 2.6,
+  "ry": 0,
+  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+ },
+ "unit_locker": {
+  "file": "ink_unit_locker.glb",
+  "size_m": 2.6,
+  "ry": 0,
+  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+ },
+ "unit_breaker": {
+  "file": "ink_unit_breaker.glb",
+  "size_m": 2.6,
+  "ry": 0,
+  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
+ },
+ "unit_coffee": {
+  "file": "ink_unit_coffee.glb",
+  "size_m": 2.6,
+  "ry": 0,
+  "note": "CIC wall unit (step 3, 2026-12-02): Gemini image via Meshy, smart-topology 6k, 2048 px webp; fitted to its bay in code"
  }
 }
