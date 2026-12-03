@@ -88,7 +88,7 @@
     g.textAlign = 'left'; reg(x, y, w, h, id, o.tip || (cn.ok === false ? cn.why : ''));
   }
   const selA = () => { const S = ctx.S; return ctx.sel != null && S.an[ctx.sel] && S.an[ctx.sel].state !== 'out' ? S.an[ctx.sel] : null; };
-  const tag = a => a ? 'S' + (a.id + 1) : '--';
+  const tag = a => a ? (a.tag || 'S' + (a.id + 1)) : '--';
 
   const P = {
     contacts(g, t) { const { S, E } = ctx; hdr(g, 'CONTACTS', C.pas, 'SENSORS  T+' + fmtT(S.t)); const cols = [58, 128, 400, 500, 610, 700];
@@ -96,7 +96,7 @@
       const TV = E.triageView ? E.triageView(S) : null, triOn = !!(TV && TV.on), rows = triOn ? TV.survivors.map(x => S.an[x.id]).concat(TV.triaging.map(id => S.an[id])).filter(a => a && a.state !== 'out').concat(ctx.showOut ? TV.ruledOut.map(id => S.an[id]) : []) : S.an.filter(live); const n = Math.min(rows.length, triOn ? 9 : 10);
       for (let i = 0; i < n; i++) { const a = rows[i], y = 138 + i * 50, r = rel(a), st = style(a), sel = ctx.sel === a.id, cl = E.classify(S, a);
         if (sel) { g.fillStyle = '#ffffff1c'; g.fillRect(10, y - 23, W - 20, 46); g.strokeStyle = '#ffffff88'; g.lineWidth = 2; g.strokeRect(10, y - 23, W - 20, 46); } else if (hov('sel:' + a.id)) { g.fillStyle = '#ffffff0e'; g.fillRect(10, y - 23, W - 20, 46); }
-        mark(g, 38, y, 11, st, false, t); g.font = 'bold 30px ' + FONT; g.fillStyle = C.txt; g.fillText('S' + (a.id + 1), 70, y); if (triOn) { const lab = E.triageLabel(S, a), pct = E.triageProgress(S, a), out = a.tri && a.tri.st === -1; g.fillStyle = out ? C.dim : a.tri && a.tri.st === 4 ? st.col : C.pas; g.font = 'bold 21px ' + FONT; g.fillText(lab, 150, y - 7);
+        mark(g, 38, y, 11, st, false, t); g.font = 'bold 30px ' + FONT; g.fillStyle = C.txt; g.fillText((a.tag || 'S' + (a.id + 1)), 70, y); if (triOn) { const lab = E.triageLabel(S, a), pct = E.triageProgress(S, a), out = a.tri && a.tri.st === -1; g.fillStyle = out ? C.dim : a.tri && a.tri.st === 4 ? st.col : C.pas; g.font = 'bold 21px ' + FONT; g.fillText(lab, 150, y - 7);
           if (!out && a.tri && a.tri.st !== 4) { g.fillStyle = '#ffffff22'; g.fillRect(150, y + 10, 280, 6); g.fillStyle = C.pas; g.fillRect(150, y + 10, 280 * pct / 100, 6); g.fillStyle = '#ffcf6a'; g.fillRect(150 + 280 * .6 - 1, y + 6, 2, 14); } }
         else { g.fillStyle = st.col; g.font = 'bold 26px ' + FONT; g.fillText(st.lab, 150, y); }
         g.font = '28px ' + FONT; g.fillStyle = C.txt; g.fillText(String(Math.round(r.brg)).padStart(3, '0') + '°', 450, y); g.fillText(Math.round(r.rng) + 'k', 560, y); g.fillStyle = C.dim; g.fillText(fmtT(S.t - (a.lastRead || 0)), 665, y);
@@ -112,7 +112,7 @@
       S.an.filter(live).forEach(a => { const r = rel(a), x = Math.floor(r.brg / 360 * 256) % 256, amp = (a.kind === 'real' ? .8 : a.kind === 'lure' ? .55 : .35) * Math.min(1, 40 / (r.rng + 8) + .25); for (let d = -2; d <= 2; d++) row[(x + d + 256) % 256] += amp / (1 + Math.abs(d)); });
       if (!ctx.wfAt || t - ctx.wfAt > .1) { ctx.wfAt = t; hist.unshift(row); if (hist.length > 80) hist.pop(); }
       const x0 = 24, y0 = 110, w = W - 48, ch = 7, cw = w / 256; hist.forEach((r, j) => { for (let i = 0; i < 256; i++) { const v = Math.min(1, r[i]); g.fillStyle = 'rgb(' + (v > .7 ? 255 : 12 + v * 180 | 0) + ',' + (40 + v * 200 | 0) + ',' + (v > .5 ? 70 : 90 + v * 120 | 0) + ')'; g.fillRect(x0 + i * cw, y0 + j * ch, cw + 1, ch); } });
-      S.an.filter(live).forEach(a => { const r = rel(a), x = x0 + r.brg / 360 * w, st = style(a), sel = ctx.sel === a.id; mark(g, x, 84, 10, st, sel, t); g.fillStyle = st.col; g.font = 'bold 20px ' + FONT; g.textAlign = 'center'; g.fillText('S' + (a.id + 1), x, 66 + 0); g.textAlign = 'left'; if (sel) { g.strokeStyle = '#ffffff88'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 96); g.lineTo(x, y0 + 80 * ch); g.stroke(); } reg(x - 22, 66, 44, 40, 'sel:' + a.id, 'Select ' + tag(a)); });
+      S.an.filter(live).forEach(a => { const r = rel(a), x = x0 + r.brg / 360 * w, st = style(a), sel = ctx.sel === a.id; mark(g, x, 84, 10, st, sel, t); g.fillStyle = st.col; g.font = 'bold 20px ' + FONT; g.textAlign = 'center'; g.fillText((a.tag || 'S' + (a.id + 1)), x, 66 + 0); g.textAlign = 'left'; if (sel) { g.strokeStyle = '#ffffff88'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 96); g.lineTo(x, y0 + 80 * ch); g.stroke(); } reg(x - 22, 66, 44, 40, 'sel:' + a.id, 'Select ' + tag(a)); });
       g.fillStyle = C.dim; g.font = '22px ' + FONT; ['000', '090', '180', '270', '360'].forEach((l, i) => { g.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center'; g.fillText(l, x0 + w * i / 4, 700); }); g.textAlign = 'left'; g.fillText('BEARING (DEG)  ·  click a tick to select', 24, 740); scan(g); },
     tid(g, t) { const { S, E } = ctx; const a = selA(); hdr(g, 'TARGET ID  ' + tag(a), C.aff, a ? style(a).lab : 'NO SELECTION'); if (!a) { g.fillStyle = C.dim; g.font = '28px ' + FONT; g.fillText('SELECT A CONTACT', 40, 140); scan(g); return; }
       const cl = E.classify(S, a), adv = E.advice(S, a); g.font = 'bold 26px ' + FONT;
@@ -126,7 +126,7 @@
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx, cy - 12); g.lineTo(cx + 8, cy + 9); g.lineTo(cx - 8, cy + 9); g.closePath(); g.fill();
       rows.forEach(({ a, r }) => { const k = Math.min(1, r.rng / far), ang = r.brg * Math.PI / 180, x = cx + Math.sin(ang) * R * k, y = cy - Math.cos(ang) * R * k, st = style(a), sel = ctx.sel === a.id;
         if (a.state !== 'locked' && a.idStatus !== 'plan') { const u = E.uncertainty(S, a).r; g.strokeStyle = st.col + '66'; g.setLineDash([5, 6]); g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.min(70, Math.max(8, u / far * R)), 0, 7); g.stroke(); g.setLineDash([]); }
-        if (sel) { g.strokeStyle = '#ffffff55'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); } mark(g, x, y, 12, st, sel, t); g.fillStyle = st.col; g.font = 'bold 22px ' + FONT; g.fillText('S' + (a.id + 1), x + 16, y - 14); reg(x - 24, y - 24, 48, 48, 'sel:' + a.id, 'Select ' + tag(a)); });
+        if (sel) { g.strokeStyle = '#ffffff55'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); } mark(g, x, y, 12, st, sel, t); g.fillStyle = st.col; g.font = 'bold 22px ' + FONT; g.fillText((a.tag || 'S' + (a.id + 1)), x + 16, y - 14); reg(x - 24, y - 24, 48, 48, 'sel:' + a.id, 'Select ' + tag(a)); });
       const a = selA(), X = 600; g.strokeStyle = C.line; g.lineWidth = 2; g.strokeRect(X - 12, 80, 424, 590); g.fillStyle = C.txt; g.font = 'bold 34px ' + FONT; g.fillText(a ? 'TRACK ' + tag(a) : 'NO TRACK', X, 112);
       if (a) { const st = style(a), r = rel(a); g.font = 'bold 26px ' + FONT; g.fillStyle = st.col; g.fillText(st.lab, X, 152); g.fillStyle = C.txt; g.font = '24px ' + FONT; g.fillText('BRG ' + String(Math.round(r.brg)).padStart(3, '0') + '°   RNG ' + Math.round(r.rng) + 'k', X, 190);
         if (a.state === 'locked') { const si = st.si || E.solveInfo(S, a), ts = st.ts || E.trackState(S, a); g.fillStyle = C.dim; g.fillText('TRACK', X, 236); g.fillStyle = ts.state === 'lock' ? C.ok : ts.state === 'track' ? C.aff : C.hos; g.font = 'bold 26px ' + FONT; g.fillText(ts.state.toUpperCase(), X + 110, 236);

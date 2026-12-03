@@ -13,7 +13,7 @@ window.CTL_INIT = function () {
   const C = CIC, E = C.E, LX = LS.ctx, TH = C.THREE, UI_ = window.UI, snd = n => { try { window.AUD && AUD.play(n); } catch (e) { } }, say = (w, t, p) => { try { window.AUD && AUD.say(w, t, p); } catch (e) { } };
   const S = () => C.S, A = () => C.A, M = () => C.A.model, OFF = Stations.OFFICER;
   const selA = () => { const s = S(); const a = LX.sel != null ? s.an[LX.sel] : null; return a && a.state !== 'out' ? a : null; };
-  const tag = a => 'S' + (a.id + 1), live = a => a && (a.state === 'open' || a.state === 'locked') && a.idStatus !== 'plan' && (E.isSensed ? E.isSensed(a, S()) : (!E.isShown || E.isShown(a, S())));   // anything the sensors hold can be selected (the flap board, triage)
+  const tag = a => (a.tag || 'S' + (a.id + 1)), live = a => a && (a.state === 'open' || a.state === 'locked') && a.idStatus !== 'plan' && (E.isSensed ? E.isSensed(a, S()) : (!E.isShown || E.isShown(a, S())));   // anything the sensors hold can be selected (the flap board, triage)
   const modeOf = k => M().autonomy[k], now = () => performance.now();
   // ---------- selection ----------
   function select(id) { if (id == null || !S().an[id] || S().an[id].state === 'out') return; if (LX.sel !== id) snd('tick'); LX.sel = id; }
@@ -31,7 +31,7 @@ window.CTL_INIT = function () {
     const needs = (f, nm) => !a ? no('Select a contact first') : !f ? no(nm) : ok;
     switch (id) {
       case 'act:classify': case 'act:rescan': case 'act:mark': return needs(live(a), 'Contact is not live');
-      case 'act:lock': return !a ? no('Select a contact first') : a.state === 'open' ? ok : a.state === 'locked' ? (s.analysts.some(w => w.task === a.id) ? no('An analyst is already tracking it') : ok) : no('Contact is not live');
+      case 'act:lock': return !a ? no('Select a contact first') : a.tri && a.tri.st === -1 ? no('Ruled out (' + (a.tri.why || 'background') + '): nothing to lock') : a.state === 'open' ? ok : a.state === 'locked' ? (s.analysts.some(w => w.task === a.id) ? no('An analyst is already tracking it') : ok) : no('Contact is not live');
       case 'act:ping': { const n = needs(live(a), 'Contact is not live'); if (n.ok === false) return n; return s.t < s.quietUntil ? no('We are running quiet') : s.t < s.pingCd ? no('Ping is recharging') : ok; }
       case 'act:probe': { const n = needs(live(a), 'Contact is not live'); if (n.ok === false) return n; return s.t < s.quietUntil ? no('We are running quiet') : (E.RULES.tubeKinds ? !s.tubes.some((x, i) => s.t >= x && E.tubeKind(s, i) === 'prb') : s.t < s.probeCd) ? no(E.RULES.tubeKinds && !s.tubes.some((x, i) => E.tubeKind(s, i) === 'prb') ? 'No probe tube loaded' : 'Probe tube is recharging') : !s.mag || s.mag.total <= 0 ? no('Magazine empty') : ok; }
       case 'act:hail': { if (!a) return no('Select a contact first'); if (!['open', 'locked'].includes(a.state)) return no('Contact is not live'); return s.t < s.quietUntil ? no('We are running quiet') : s.t < (s.hailCd || 0) ? no('Channel busy') : ok; }
@@ -105,7 +105,7 @@ window.CTL_INIT = function () {
         else if (/^scope:\d+$/.test(id)) { select(+id.slice(6)); if (window.SHIPNAV) window.SHIPNAV.go('scope'); }
         else if (/^tidgo:\d+$/.test(id)) { select(+id.slice(6)); if (window.SHIPNAV) window.SHIPNAV.go('tid'); }
         else if (/^stgo:\d+$/.test(id)) { const a = S().an[+id.slice(5)]; select(+id.slice(5)); if (window.SHIPNAV) window.SHIPNAV.go(a && a.state === 'locked' ? 'fire' : 'tid'); }   // state column and double-click: the next step for what the contact is now
-        else if (id === 'act:totac') { const a = S().an[LS.ctx.sel]; if (a && a.tri && (a.tri.st === 2 || a.tri.st === 3)) { a.toTac = !a.toTac; toast((a.toTac ? 'S' + (a.id + 1) + ' SENT TO TACTICAL' : 'S' + (a.id + 1) + ' RECALLED FROM TACTICAL'), 'g'); snd('toggle'); } }   // sensors put a contact on the tactical plot before it is identified
+        else if (id === 'act:totac') { const a = S().an[LS.ctx.sel]; if (a && a.tri && (a.tri.st === 2 || a.tri.st === 3)) { a.toTac = !a.toTac; toast((a.toTac ? (a.tag || 'S' + (a.id + 1)) + ' SENT TO TACTICAL' : (a.tag || 'S' + (a.id + 1)) + ' RECALLED FROM TACTICAL'), 'g'); snd('toggle'); } }   // sensors put a contact on the tactical plot before it is identified
         else if (id === 'act:showout') { if (window.LS && LS.ctx) LS.ctx.showOut = !LS.ctx.showOut; }   // the folded RULED OUT line on Contacts (triage)
         else if (/^wfgo:\d+$/.test(id)) { select(+id.slice(5)); if (window.SHIPNAV) window.SHIPNAV.go('waterfall'); }   // bearing, range and age are sensor readings: the scanning panel
         else if (id.startsWith('preset:')) { const p = A().setPreset(id.slice(7)); toast('SALVO PRESET: ' + p.name.toUpperCase() + '  (' + p.pattern + ', cone ' + p.cone + ')', 'g'); snd('toggle'); }

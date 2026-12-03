@@ -209,6 +209,37 @@
     const use = tier === 0 ? [0] : tier === 1 ? [0, 1, 3] : [0, 1, 2, 3], text = oneVocative(use.map(i => parts[i]).filter(Boolean).join(' '));
     return { officer, text, parts, tier, level: LADDER[a.lvl].k, conf, verb };
   }
-  const API = { report, snap, LADDER, PATTERNS: P, LV, HEDGE, OFFICER, levelOf, pts };
+  // ---------- the standard order pattern (Dave, 2026-12-03): the officer in charge acknowledges in a flat line, then each officer whose system the order changed
+  //   reports the impact in one factual line. No colour, no opinion. brief(x) takes the same x as report() plus rs (real seconds per game minute) and returns [{officer, text, kind}].
+  const LVW = { dark: 'dark', negligible: 'negligible', elevated: 'elevated', conspicuous: 'conspicuous', lit: 'lit up' };
+  const ACT = { classify: 'Classify {t}', rescan: 'Rescan {t}', lock: 'Lock {t}', refresh: 'Refresh solution on {t}', fire: 'Fire', firequeue: 'Fire', vent: 'Vent', ventstop: 'Fins in', cut: 'Cut thrust', redline: 'Redline',
+    ping: 'Ping {t}', quiet: 'Go quiet', rule: 'Rule out {t}', mark: 'Mark {t} hostile', route: 'New course', speed: 'Speed change', still: 'Hold still', stop: 'All stop', evade: 'Evasive', brace: 'Brace',
+    pdon: 'Point defence active', pdoff: 'Point defence cold', hail: 'Hail {t}', challenge: 'Challenge {t}', probe: 'Probe', decoy: 'Launch decoy', destruct: 'Destruct', arm: 'Arm tube', armall: 'Arm all tubes', bleed: 'Bleed tube', bleedall: 'Bleed all tubes', retool: 'Retool tube', launch: 'Launch type', kind: 'Launch type' };
+  const ACKF = ['{A}, aye.', 'Aye, {a}.'];
+  function brief(x) {
+    const r = report(x); if (!r) return null; const b = x.b, a = x.a, d = x.d || {}, rs = x.rs || 16, out = [], verb = x.verb;
+    const act = (ACT[verb] || 'Order').replace('{t}', d.t || 'the contact').replace(/\s+/g, ' ').trim(), k = (x.rnd ? Math.floor(x.rnd() * 2) : (brief.n = ((brief.n || 0) + 1) % 2));
+    out.push({ officer: r.officer, text: ACKF[k].replace('{A}', act).replace('{a}', act.charAt(0).toLowerCase() + act.slice(1)), kind: 'ack' });
+    // helm: what the ship will do
+    if (verb === 'route' && d.legs) out.push({ officer: 'Abara', text: `Helm: ${d.legs} leg${d.legs === 1 ? '' : 's'}, about ${d.mins} minute${d.mins === 1 ? '' : 's'}, peak ${d.g} g${d.flip !== '' && d.flip != null ? ', first flip in ' + d.flip + (d.flip === 1 ? ' second' : ' seconds') : ''}.`, kind: 'helm' });
+    if (verb === 'brace') out.push({ officer: 'Abara', text: `Crew: secure in about ${Math.round(d.secs || 6)} seconds. Hands-on stations wait until then.`, kind: 'helm' });
+    // weapons
+    if (verb === 'fire' && d.count) out.push({ officer: 'Dace', text: `Weapons: ${d.count} away, impact in ${dur(d.eta || 0).replace('about ', 'about ')}. Magazine ${a.mag}.`, kind: 'weap' });
+    if (verb === 'firequeue') out.push({ officer: 'Dace', text: `Weapons: tubes charging, launch in about ${Math.round(d.secs || 8)} seconds.`, kind: 'weap' });
+    if ((verb === 'lock' || verb === 'refresh') && d.secs) out.push({ officer: 'Dace', text: `Solution: about ${Math.max(5, Math.round(d.secs / 5) * 5)} seconds.`, kind: 'weap' });
+    if (a.hot !== b.hot && verb !== 'fire') out.push({ officer: 'Dace', text: `Tubes: ${a.hot} of ${a.nm} hot.`, kind: 'weap' });
+    // heat
+    const sinkP = Math.round(a.sinkH * 100), toMin = gm => gm * rs / 60;
+    if (a.vent !== b.vent || Math.abs(a.rate - b.rate) >= 0.3) {
+      let t; if (verb === 'ping') t = `Heat: up while the ping echoes. Sink at ${sinkP}%.`;   // a ping's heat is brief: no fill time from it
+      else if (a.vent) t = `Heat: fins out, sink at ${sinkP}%, empty in ${dur(a.rate < 0 ? (a.sinkH * 100 / -a.rate) * rs : 5)}.`;
+      else if (a.rate > 0.05) { const m = toMin((100 - a.sinkH * 100) / a.rate), mb = b.rate > 0.05 ? toMin((100 - b.sinkH * 100) / b.rate) : null; t = `Heat: sink at ${sinkP}%, full in about ${m < 1.5 ? Math.max(1, Math.round(m * 60 / 5) * 5) + ' seconds' : Math.round(m) + ' minutes'}${mb != null && Math.abs(mb - m) >= 1 ? ', was ' + Math.round(mb) : ''}.`; }
+      else t = `Heat: sink holding at ${sinkP}%.`;
+      out.push({ officer: 'Castellan', text: t, kind: 'heat' }); }
+    // signature, as the enemy would see us
+    if (Math.abs(a.tot - b.tot) >= 0.03 || a.lvl !== b.lvl) out.push({ officer: 'Quill', text: `Signature: ${pct(a.tot)}, was ${pct(b.tot)}. ${cap1(LVW[LADDER[a.lvl].k])}.`, kind: 'sig' });
+    return { lines: out, level: r.level, tier: r.tier, officer: r.officer, conf: r.conf, verb };
+  }
+  const API = { brief, report, snap, LADDER, PATTERNS: P, LV, HEDGE, OFFICER, levelOf, pts };
   root.CrewReports = API; if (typeof module !== 'undefined') module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

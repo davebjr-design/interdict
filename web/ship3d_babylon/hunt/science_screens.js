@@ -22,7 +22,7 @@
   function targetLine(g, band, sj) {
     const { S, E } = LS.ctx; g.textAlign = 'left'; g.font = 'bold 26px ' + F;
     if (!sj) { g.fillStyle = C.dim; g.fillText('NO CONTACT IN THIS BAND', 24, 100); return; }
-    const a = sj.a, r = LS.rel(a), st = LS.style(a); g.fillStyle = st.col; g.fillText('S' + (a.id + 1), 24, 100); g.fillStyle = C.txt; g.font = '22px ' + F; g.fillText('BRG ' + String(Math.round(r.brg)).padStart(3, '0') + '°  RNG ' + Math.round(r.rng) + 'k', 92, 100);
+    const a = sj.a, r = LS.rel(a), st = LS.style(a); g.fillStyle = st.col; g.fillText((a.tag || 'S' + (a.id + 1)), 24, 100); g.fillStyle = C.txt; g.font = '22px ' + F; g.fillText('BRG ' + String(Math.round(r.brg)).padStart(3, '0') + '°  RNG ' + Math.round(r.rng) + 'k', 92, 100);
     g.fillStyle = C.dim; g.font = '16px ' + F; g.fillText(sj.why, 430, 100); LS.btn(g, 860, 78, 64, 40, '<', 'sel:prev', { col: C.dim, fs: 20 }); LS.btn(g, 932, 78, 64, 40, '>', 'sel:next', { col: C.dim, fs: 20 });
   }
   function snrBar(g, x, y, w, label, snr, acc) {   // signal-to-noise in dB, with the detect (6 dB) and measure (13 dB) marks

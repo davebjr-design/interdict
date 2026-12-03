@@ -121,7 +121,7 @@
         }
       } catch (e) { ok = false; A.errors.push(String(e && e.stack || e)); }
       if (CR && before && o.verb === 'fire' && ok === false && E.capOf && E.capOf(s).queue.length > q0) ok = true;   // a fire order to cold tubes is queued, not refused: the tubes ready and it goes when they are hot
-      if (CR && before) { try { const r = reportOf(o, s, before, ok !== false, id, q0, vol0); if (r) outQ.push({ type: 'report', order: o, officer: r.officer, text: r.text, parts: r.parts, tier: r.tier, level: r.level, conf: r.conf }); } catch (e) { A.errors.push(String(e && e.stack || e)); } }
+      if (CR && before) { try { const r = reportOf(o, s, before, ok !== false, id, q0, vol0); if (r && r.lines) r.lines.forEach((ln, i) => outQ.push({ type: 'report', order: o, officer: ln.officer, text: ln.text, parts: [ln.text], tier: i ? 1 : 2, level: r.level, conf: r.conf, kind: ln.kind, seq: i })); else if (r) outQ.push({ type: 'report', order: o, officer: r.officer, text: r.text, parts: r.parts, tier: r.tier, level: r.level, conf: r.conf }); } catch (e) { A.errors.push(String(e && e.stack || e)); } }
       if (A.ab && ok !== false && (o.by === 'co' || o.by === 'player') && REPORT_VERB[o.verb]) { try { for (const r of A.ab.check({ E, s, M, doctrine: M.doctrine, verb: REPORT_VERB[o.verb], d, id })) { const c = M.raise(r.row, r.data); if (c) outQ.push({ type: 'answerback', row: r.row, call: c }); } } catch (e) { A.errors.push(String(e && e.stack || e)); } }   // an answerback: the officer asks one follow-up (web/answerbacks.js)
       A.done.push({ t: s.t, verb: o.verb, row, by: o.by, ok: ok !== false });
       outQ.push({ type: 'executed', order: o, ok: ok !== false });
@@ -140,7 +140,8 @@
       if (verb === 'redline') { const rate = E.heatRate(s) / 1; d.secs = rate > 0 ? Math.max(1, (1 - s.sink.h) / rate * rs) : 99; }
       if (verb === 'brace') d.secs = 6;
       if (verb === 'route') { const pts = (o.data || {}).pts || [], pi = E.previewRoute && pts.length ? E.previewRoute(s, pts) : null; if (pi) { d.legs = pts.length; d.mins = Math.max(1, Math.round(pi.timeSec / 60)); d.g = pi.peakG; d.prop = (+pi.propT).toFixed(1); d.flip = pi.firstFlipT != null ? Math.max(1, Math.round(pi.firstFlipT * rs)) : ''; } else return null; }   // the numbers come from a fresh preview of the plotted route: the live plan is only rebuilt on the next tick, so it still shows the old route here
-      return CR.report({ E, s, verb, before, d, mode: M.autonomy[o.station] || 'supervised' });
+      const x = { E, s, verb, before, d, mode: M.autonomy[o.station] || 'supervised', rs };
+      return CR.brief && A.style.brief !== false ? CR.brief(x) : CR.report(x);   // the standard pattern: a flat acknowledgement, then one factual impact line per affected system (Dave, 2026-12-03)
     }
     function syncBody(s) {   // the crew's bodies: braced crew work from the couches, an injured officer is slower still; the doctrine sets how the crew brace on their own
       if (!E.crewEff) return;

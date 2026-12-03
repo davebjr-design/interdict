@@ -36,6 +36,10 @@
   }
   LS.P.nav = function (g, t) {
     const s = S(), e = E(); LS.hdr(g, 'NAV PLANNER', C.pas, 'ROUTE · G · FLIGHT PROFILE');
+    // editing a route in flight (Dave, 2026-12-03): with nothing plotted, the planner shows the legs still to fly as the draft; move or add points and ENGAGE again to replan from where we are now
+    if (!N.draft.length && !N.cleared && s && s.posture === 'route' && s.route && s.routeI < s.route.length) { N.draft = s.route.slice(s.routeI).map(q => Object.assign({}, q)); N.live = true; N.liveI = s.routeI; }
+    if (N.live && s && (s.posture !== 'route' || s.routeI >= s.route.length)) { N.live = false; if (!N.edited) { N.draft = []; N.sel = null; } }
+    if (N.live && s && s.routeI > N.liveI && !N.edited) { N.draft = s.route.slice(s.routeI).map(q => Object.assign({}, q)); N.liveI = s.routeI; }   // a waypoint was reached: drop it from the draft
     const AR = (e.P && e.P.arena) || 240, HA = AR / 2, fit = v => N.view >= HA ? HA : Math.max(N.view, Math.min(AR - N.view, v));   // zoomed out: the arena centred; zoomed in: follow the ship but never pan past the edge
     N.v = { cx: fit(s.player.x), cy: fit(s.player.y), k: MS / (2 * N.view) };
     // ---- map
@@ -46,7 +50,7 @@
     { const a0 = toPx(0, 0), a1 = toPx(AR, AR); g.save(); g.strokeStyle = 'rgba(240,171,58,.55)'; g.lineWidth = 2; g.setLineDash([10, 8]); g.strokeRect(Math.min(a0.x, a1.x), Math.min(a0.y, a1.y), Math.abs(a1.x - a0.x), Math.abs(a1.y - a0.y)); g.setLineDash([]); g.fillStyle = 'rgba(240,171,58,.8)'; g.font = '14px ' + FONT; g.fillText('ARENA EDGE · ' + AR + ' km', Math.min(a0.x, a1.x) + 6, Math.min(a0.y, a1.y) + 18); g.restore(); }   // the arena boundary (240 km square)
     for (const b of s.bodies || []) { if (b.kind !== 'planet') continue; const q = toPx(b.x, b.y), rr = Math.max(4, b.r * N.v.k); g.fillStyle = '#16262a'; g.strokeStyle = '#6f8f96'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, rr, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#9fb8bc'; g.font = '14px ' + FONT; g.textAlign = 'center'; g.fillText(String(b.name || 'planet').toUpperCase(), q.x, q.y + 5); g.textAlign = 'left'; }   // moons and planets: cover that blocks every sensor line
     // contacts (what the crew believe)
-    for (const a of s.an) { if (a.state === 'out') continue; const r = LS.rel(a), p = toPx(r.x, r.y), st = LS.style(a); g.strokeStyle = st.col; g.fillStyle = st.fill === 'solid' || st.fill === 'halo' ? st.col : 'transparent'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); if (st.fill === 'solid' || st.fill === 'halo') g.fill(); g.stroke(); g.fillStyle = st.col; g.font = '14px ' + FONT; g.fillText('S' + (a.id + 1), p.x + 10, p.y - 6); }
+    for (const a of s.an) { if (a.state === 'out') continue; const r = LS.rel(a), p = toPx(r.x, r.y), st = LS.style(a); g.strokeStyle = st.col; g.fillStyle = st.fill === 'solid' || st.fill === 'halo' ? st.col : 'transparent'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); if (st.fill === 'solid' || st.fill === 'halo') g.fill(); g.stroke(); g.fillStyle = st.col; g.font = '14px ' + FONT; g.fillText((a.tag || 'S' + (a.id + 1)), p.x + 10, p.y - 6); }
     { const sa = LS.ctx.sel != null ? s.an[LS.ctx.sel] : null; if (sa && sa.state !== 'out') { const r = LS.rel(sa), p = toPx(r.x, r.y); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(p.x - 12, p.y - 12, 24, 24); } }
     // the plan the ship is flying
     const pi = s.nav && s.nav.mode === 'route' && e.planInfo ? e.planInfo(s) : null;
@@ -94,7 +98,7 @@
       g.fillStyle = C.dim; g.font = '18px ' + FONT; g.fillText('CREW FATIGUE', PX, fy); g.fillStyle = '#ffffff18'; g.fillRect(PX + 150, fy - 12, PW - 150, 16); g.fillStyle = fc >= .75 ? C.hos : fc >= .5 ? C.amber : C.ok; g.fillRect(PX + 150, fy - 12, (PW - 150) * fc, 16); g.fillStyle = '#fff'; g.fillRect(PX + 150 + (PW - 150) * cur - 1, fy - 14, 3, 20);
       pv.warn.slice(0, 1).forEach(w => { g.fillStyle = C.amber; g.font = '14px ' + FONT; g.fillText(w.slice(0, 44), PX, fy + 22); });
     }
-    LS.btn(g, PX, H - 104, 160, 60, 'ENGAGE', 'nav:engage', { col: C.ok, off: !N.draft.length, fs: 24 }); LS.btn(g, PX + 168, H - 104, 80, 60, 'UNDO', 'nav:undo', { col: C.amber, off: !N.draft.length, fs: 18 }); LS.btn(g, PX + 252, H - 104, 80, 60, 'CLEAR', 'nav:clear', { col: C.hos, off: !N.draft.length && !N.sel, fs: 18 });
+    LS.btn(g, PX, H - 104, 160, 60, N.live ? (N.edited ? 'UPDATE' : 'IN FLIGHT') : 'ENGAGE', 'nav:engage', { col: C.ok, off: !N.draft.length, fs: 24 }); LS.btn(g, PX + 168, H - 104, 80, 60, 'UNDO', 'nav:undo', { col: C.amber, off: !N.draft.length, fs: 18 }); LS.btn(g, PX + 252, H - 104, 80, 60, 'CLEAR', 'nav:clear', { col: C.hos, off: !N.draft.length && !N.sel, fs: 18 });
     g.fillStyle = C.dim; g.font = '14px ' + FONT; g.fillText(s.posture === 'route' ? 'FLYING A PLAN' : 'HOLDING', PX, H - 28);
     LS.scan(g);
   };
@@ -103,6 +107,7 @@
   const applyStyle = (q, k) => { const d = styleDef(k); q.g = d.g; q.flip = d.flip; q.speed = d.speed; };
   function act(id, opt) {
     opt = opt || {}; const s = S(), e = E();
+    if (N.live && !/^nav:(engage|clear|zoom|view|pan)/.test(id)) N.edited = true;   // any change to the live draft makes ENGAGE an UPDATE
     if (id === 'nav:map') {
       if (!N.v || opt.x == null) return { ok: true };
       for (const a of s.an) { if (a.state === 'out') continue; const r = LS.rel(a), p = toPx(r.x, r.y); if (Math.hypot(opt.x - p.x, opt.y - p.y) < 14) { if (root.CTL) root.CTL.select(a.id); toast('Selected S' + (a.id + 1) + ' (' + LS.style(a).lab + ')', 'g'); return { ok: true }; } }   // a contact marker selects the contact, here as everywhere
@@ -122,8 +127,8 @@
     if (id === 'nav:zoom+') { N.view = clamp(N.view * 0.7, 8, 120); return { ok: true }; }
     if (id === 'nav:zoom-') { N.view = clamp(N.view / 0.7, 8, ((E().P && E().P.arena) || 240) / 2 * 1.05); return { ok: true }; }
     if (id === 'nav:undo') { N.draft.pop(); if (N.draft.length) N.draft[N.draft.length - 1].kind = 'stop'; N.sel = null; return { ok: true }; }
-    if (id === 'nav:clear') { N.draft = []; N.sel = null; return { ok: true }; }
-    if (id === 'nav:engage') { if (!N.draft.length) { toast('Nothing plotted', 'w'); return { ok: false }; } if (root.CTL_ORDER) root.CTL_ORDER('helm', 'route', 'Flight plan, ' + N.draft.length + ' waypoint' + (N.draft.length > 1 ? 's' : ''), { pts: N.draft.map(q => Object.assign({}, q)) }); N.draft = []; N.sel = null; return { ok: true }; }
+    if (id === 'nav:clear') { N.draft = []; N.sel = null; N.cleared = true; N.live = false; N.edited = false; return { ok: true }; }
+    if (id === 'nav:engage') { if (!N.draft.length) { toast('Nothing plotted', 'w'); return { ok: false }; } if (root.CTL_ORDER) root.CTL_ORDER('helm', 'route', 'Flight plan, ' + N.draft.length + ' waypoint' + (N.draft.length > 1 ? 's' : ''), { pts: N.draft.map(q => Object.assign({}, q)) }); N.draft = []; N.sel = null; N.cleared = false; N.edited = false; N.live = false; return { ok: true }; }   // the draft reloads as the live route on the next paint
     return null;   // not ours (nav:scope, nav:contacts, nav:tid, nav:back belong to the ship layer)
   }
   root.NAVUI = { act, N };

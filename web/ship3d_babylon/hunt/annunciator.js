@@ -32,7 +32,7 @@
     ['crschg', 'CRS CHG', 'helm', 'Course or stance changed in the last few seconds.'],
     ['brace', 'BRACE', 'helm', 'The crew are bracing or secure in their couches (s.brace). Braced crew work at a reduced rate and cannot work Hands-on controls.'],
     ['unsecure', 'UNSECURE', 'helm', 'A hard burn, a hard evasion or the jump spool is under way and the crew are not secure: reads slow, officers may be hurt.'],
-    ['runhot', 'RUN HOT', 'eng', 'Our signature is HOT: anything listening can hear us.'],
+    ['runhot', 'SIG HIGH', 'eng', 'Our signature is high: anything listening can hear us.'],
     ['sinkhi', 'SINK HI', 'eng', 'Heat sink at 80% or more (warning at 95%).'],
     ['venting', 'VENTING', 'eng', 'Cooling fins are out: we are fully visible (caution when the vent was forced).'],
     ['redline', 'REDLINE', 'eng', 'Redline burn running: the sink fills in seconds.'],

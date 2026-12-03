@@ -28,6 +28,12 @@ const run = (s, secs, A, f) => { for (let t = 0; t < secs; t += 0.25) { E.tick(s
   chk('a ruled-out signal is still on the sensor station (isSensed), not on the main viewer', E.isSensed(out, s) && !E.isShown(out, s));
   chk('a classify contact is not on tactical until sent', !E.onTac(lure, s)); lure.toTac = true; chk('sent to tactical from sensors, it is on tactical', E.onTac(lure, s));
   out.toTac = true; chk('a ruled-out contact cannot be on tactical', !E.onTac(out, s)); }
+{ // a finished classification is spoken (Dave, 2026-12-03)
+  const s = E.newSandbox(11); run(s, 40); const a = s.an.find(x => x.kind === 'lure' && x.tri.st === 3); for (const w of s.analysts) E.assign(s, w.id, a.id); run(s, 120);
+  chk('Quill reads out the result when a contact is classified', a.tri.st === 4 && s.log.some(l => l.who === 'Quill' && new RegExp('S' + (a.id + 1) + ' classified: decoy').test(l.text))); }
+{ // auto fins trim gently: no signature alarm at 20 percent
+  const s = E.newSandbox(11); s.finMode = 'auto'; s.sink.h = 0.19; for (const w of s.analysts) E.assign(s, w.id, 5); let hot = false; run(s, 300, s => { if (s.heat === 'hot') hot = true; });
+  chk('an auto trim never trips the signature-high alarm', !hot && !s.log.some(l => /Signature high/.test(l.text))); }
 { // switch off: the old behaviour
   E.RULES.triage = 0; const s = E.newSandbox(11); run(s, 60); chk('RULES.triage 0: no triage state is kept', s.an.every(a => !a.tri)); E.RULES.triage = 1; }
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);

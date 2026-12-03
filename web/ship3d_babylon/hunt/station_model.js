@@ -38,7 +38,7 @@
     H1: { st: 'helm', pri: 3, line: d => 'Burn runs hot. Recommend shorter.', opts: O(['Shorter burn', 'burn_short'], ['Burn as ordered', 'burn'], ['Abort', 'abort']), def: 0, cost: 'less delta-v' },
     H2: { st: 'helm', pri: 3, line: d => 'Turning now cuts the wire.', opts: O(['Hold course', 'hold'], ['Turn anyway', 'turn']), def: 0, cost: 'delay' },
     H3: { st: 'helm', pri: 1, line: d => d.text },
-    E1: { st: 'thermal', pri: 3, line: d => 'Running hot. Anything listening can hear us.', opts: O(['Cut thrust', 'cut_thrust'], ['Vent now', 'vent'], ['Hold', 'hold']), def: 0, cost: 'lost speed' },
+    E1: { st: 'thermal', pri: 3, line: d => 'Signature high. Anything listening can hear us.', opts: O(['Cut thrust', 'cut_thrust'], ['Vent now', 'vent'], ['Hold', 'hold']), def: 0, cost: 'lost speed' },
     E2: { st: 'thermal', pri: 3, line: d => 'Forced vent coming.', opts: O(['Vent now', 'vent'], ['Hold', 'hold']), def: 0, cost: 'none' },
     E3: { st: 'thermal', pri: 1, line: d => d.text },
     E4: { st: 'engineering', pri: 2, line: d => 'Redline available.', opts: O(['No', 'hold'], ['Redline', 'redline']), def: 0, cost: 'none' },
@@ -80,13 +80,13 @@
   // engine report() text -> catalog row. First match wins.
   const MAP = [
     [/Vampire|has launched|has fired on us/i, 'W5'], [/noticed us/i, 'X1'], [/closing in/i, 'X2'], [/firm solution on us/i, 'X3'], [/lost us/i, 'X4'],
-    [/Triage complete|passed triage|New contact, bearing|was ruled out, but/i, 'S3'], [/ ruled out: /i, 'S2'],   // triage (hunt_rt_engine updateTriage): the report and new survivors are spoken; each rule-out is logged on the call deck, not spoken
+    [/Triage complete|passed triage|New contact, bearing|was ruled out, but| classified: /i, 'S3'], [/ ruled out: /i, 'S2'],   // triage (hunt_rt_engine updateTriage): the report and new survivors are spoken; each rule-out is logged on the call deck, not spoken
     [/just pinged us/i, 'S6'], [/Active ping/i, 'S7'], [/changed course/i, 'S4'],
     [/folded its fins|thermal blaze|has vented|just vented/i, 'X5'],
-    [/running hot/i, 'E1'], [/Venting|vent (started|ended)|fins/i, 'E3'],
+    [/running hot|Signature high/i, 'E1'], [/Venting|vent (started|ended)|fins/i, 'E3'],
     [/Hull integrity failed|Emergency breach|Hull is gone/i, 'D3'], [/fouling the sensor/i, 'D1'], [/hull destroyed|derelict/i, 'W6'],
     [/Friendly fire|Hull integrity \d+ percent/i, 'W7'], [/Redline/i, 'E4'],
-    [/Contact \d+: (thermal bloom|faint thermal)/i, 'S1'], [/Contact \d+:/i, 'S2'],
+    [/(?:Contact |\b[SHWFCXDN])\d+: (thermal bloom|faint thermal)/i, 'S1'], [/(?:Contact |\b[SHWFCXDN])\d+:/i, 'S2'],
     [/Maneuver complete|Flight plan|Waypoint|Holding|Resuming|Burn (off|complete|latched)|Extending|Closing on|Evasive/i, 'H3']
   ];
   // engine structured events (evt(s, type, data) in web/hunt_rt_engine.js) -> catalog rows and call data
@@ -140,7 +140,7 @@
     const secPerMin = cfg.secPerMin || 16;
     const emit = ev => { for (const f of st.listeners) try { f(ev); } catch (e) {} };
     const speakSecs = t => 0.35 * String(t).trim().split(/\s+/).length + 0.4;
-    const desig = text => { const m = /Contact (\d+)/i.exec(text || ''); return m ? +m[1] : 0; };
+    const desig = text => { const m = /(?:Contact |\b[SHWFCXDN])(\d+)\b/.exec(text || ''); return m ? +m[1] : 0; };
 
     function raise(rowId, d) {
       const row = ROWS[rowId]; if (!row) return null;

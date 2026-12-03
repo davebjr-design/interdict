@@ -6,7 +6,7 @@ const HuntRT = (() => {
   // RULES: the world, the same for every ship. Never trimmed, never scaled by difficulty.
   const RULES = { dmgExp: 2, sensRef: 40, visDiv: 0.2, visFloor: 0.06, visCap: 0.85, ventSig: 1, floorM: 0.12, blockM: 0.12, edge: 18, N: 8, nreal: 2, nlure: 3, arena: 240, sub: 0.05, secPerMin: 16, halfLife: 3, bait: 0.75, blastSat: 1.6, launchDetect: 1, launchSym: 1, visTier: 0, precharge: 0, tubeKinds: 0, tubeSwap: 0.3, capTime: 0.5, capHold: 0.32, visOn: 0.4, visOff: 0.28, visTrans: 0.14, powerEm: 0.06, coatRefl: 0.04, triage: 0, triWin: 1.6, idP: 0.8 };   // triage 1: the T1-T4 ladder (docs/triage-and-classify-flow.md); triWin: game minutes of passive look per signal (25 s at 16 s a minute); idP: classify confidence for T4   // launchDetect 0: the off switch (docs/mechanics_vampire_detect.md): no launch is ever detected, every volley is first seen when its seeker lights, and our own launches use the old flat roll. launchSym 0: only our launches use the old flat roll
   // PLAYER: our ship and our actions. Copied into s.me for each hunt; trims, Pell assists and decision moments touch only s.me (applyPlayer).
-  const PLAYER = { autoFinHi: 0.2, autoFinLo: 0.12, eclipse: 0.25, solarK: 0.006, scarPerDmg: 0.012, scarFix: 0.04, microScar: 0.002, hailCd: 0.4, hailAlert: 0.04, hailReach: 1.2, meltHull: 3, meltSys: 0.15, forcedRetract: 0.8, readDone: 8, pingSolve: 0.6, pingGain: 0.4, pingWeight: 2, spoolMove: 0.3, spoolDog: 11.25, spool: 3, spoolVis: 0.9, spoolHeat: 0.06, homeWarned: 0.15, missQuiet: 0.08, homePull: 0.5, missiles: 6, dispMin: 0.8, dispK: 0.03, closeDmg: 32, empRecover: 0.02, symP: 0.8, classDen: 12, sinkK: 0.45, ventFull: 4, ventMin: 0.08, forcedStop: 0.25, sensR: 120, pingAlert: 0.3, launchAlert: 0.3, launchSeen: 0.35, pingFix: 0.7, hitFix: 0.75, salvoFix: 0.5, coilAlert: 0.2, solveStale: 3, uncDen: 20, uncMin: 2, uncMax: 16, solveMin: 0.8, solveMax: 3, solveDen: 8, clutterR: 18, base: 0.02, glowFocus: 0.01, glowTrack: 0.03, chase: 5, decoyStall: 0.55, rescan: 5, engage: 1, missileSpeed: 40, alongStretch: 1.5, autoPeriod: 0.8, focusPeriod: 0.45, killR: 7, glowPell: 0.012, integrationPerMin: 0.8, fixLo: 0.35, fixSpan: 0.4, driftK: 0.9, certReady: 0.6, certBleed: 0.5, manPen: 1.5, manWin: 3, manLoss: 0.35, spdK: 0.2, backK: 0.6, quietDur: 2.5, quietCd: 10, quietHaz: 0.2, suggestShort: 0.72, tubes: 3, reload: 4, darkWindow: 6, darkHaz: 0.5, darkWarm: 4, wakeDur: 3, wakeGlow: 0.1, wpReach: 2, moveRate: 1.1, shipSpeed: 1, holdOff: 5, pingCd: 4, pingDur: 1.5, pingGlow: 0.14, selfRadius: 7, closeRange: 18, closeCd: 2, closeKill: 8, closeAcc: 0.85, closeGlow: 0.12, closeDur: 2, blastGlow: 0.08, blastDur: 1.5, nearGlow: 0.025, nearRange: 24, closeBump: 0.5, beamGlow: 0.08, beamDur: 1, beamCd: 2, beamBump: 0.35, shareReads: 2, pellFriction: 0.08, classNoise: 1, pingRounds: 3, noRedline: 0, ventAfterglow: 0, leadSpread: 1, pingReach: 2, magTotal: 60, magSalvos: 10, magLow: 12, magHe: 54, magEmp: 3, magFlare: 3, pdGrid: 'light', pdArm: 0.125, pdDur: 0.6, pdGlow: 0.08, pdAlert: 0.08, pdCold: 0.3, probeR: 22, probeCd: 0.5,
+  const PLAYER = { autoFinHi: 0.2, autoFinLo: 0.12, autoFinVis: 0.5, autoFinRate: 0.35, eclipse: 0.25, solarK: 0.006, scarPerDmg: 0.012, scarFix: 0.04, microScar: 0.002, hailCd: 0.4, hailAlert: 0.04, hailReach: 1.2, meltHull: 3, meltSys: 0.15, forcedRetract: 0.8, readDone: 8, pingSolve: 0.6, pingGain: 0.4, pingWeight: 2, spoolMove: 0.3, spoolDog: 11.25, spool: 3, spoolVis: 0.9, spoolHeat: 0.06, homeWarned: 0.15, missQuiet: 0.08, homePull: 0.5, missiles: 6, dispMin: 0.8, dispK: 0.03, closeDmg: 32, empRecover: 0.02, symP: 0.8, classDen: 12, sinkK: 0.45, ventFull: 4, ventMin: 0.08, forcedStop: 0.25, sensR: 120, pingAlert: 0.3, launchAlert: 0.3, launchSeen: 0.35, pingFix: 0.7, hitFix: 0.75, salvoFix: 0.5, coilAlert: 0.2, solveStale: 3, uncDen: 20, uncMin: 2, uncMax: 16, solveMin: 0.8, solveMax: 3, solveDen: 8, clutterR: 18, base: 0.02, glowFocus: 0.01, glowTrack: 0.03, chase: 5, decoyStall: 0.55, rescan: 5, engage: 1, missileSpeed: 40, alongStretch: 1.5, autoPeriod: 0.8, focusPeriod: 0.45, killR: 7, glowPell: 0.012, integrationPerMin: 0.8, fixLo: 0.35, fixSpan: 0.4, driftK: 0.9, certReady: 0.6, certBleed: 0.5, manPen: 1.5, manWin: 3, manLoss: 0.35, spdK: 0.2, backK: 0.6, quietDur: 2.5, quietCd: 10, quietHaz: 0.2, suggestShort: 0.72, tubes: 3, reload: 4, darkWindow: 6, darkHaz: 0.5, darkWarm: 4, wakeDur: 3, wakeGlow: 0.1, wpReach: 2, moveRate: 1.1, shipSpeed: 1, holdOff: 5, pingCd: 4, pingDur: 1.5, pingGlow: 0.14, selfRadius: 7, closeRange: 18, closeCd: 2, closeKill: 8, closeAcc: 0.85, closeGlow: 0.12, closeDur: 2, blastGlow: 0.08, blastDur: 1.5, nearGlow: 0.025, nearRange: 24, closeBump: 0.5, beamGlow: 0.08, beamDur: 1, beamCd: 2, beamBump: 0.35, shareReads: 2, pellFriction: 0.08, classNoise: 1, pingRounds: 3, noRedline: 0, ventAfterglow: 0, leadSpread: 1, pingReach: 2, magTotal: 60, magSalvos: 10, magLow: 12, magHe: 54, magEmp: 3, magFlare: 3, pdGrid: 'light', pdArm: 0.125, pdDur: 0.6, pdGlow: 0.08, pdAlert: 0.08, pdCold: 0.3, probeR: 22, probeCd: 0.5,
     forceAt: 1, redHeat: 1, braceTime: 0.4, braceTimePlan: 0.2, flipWarnSec: 5, braceHold: 1, gThresh: 2, runSilent: 0.75, launch: 'rail', hunchP: 0.1, hunchRight: 0.7, decoyCount: 4, decoyLife: 3, decoyBelieve: 0.7, evadeOffKm: 3, evadeAheadKm: 6, evadeCruise: 60, gStrain: 2, gFatK: 0.0167, gFatJolt: 0.12, gFatEff: 0.5, gRecover: 0.0017, gBraceTol: 1.3, gBraceFat: 0.6, gSudden: 0.85, gTol: { Quill: 4.5, Abara: 6.5, Castellan: 5, Dace: 4.5, Fenwick: 4 }, injGate: 2, injK: 0.25, impactInj: 0.3, treatTime: 1, braceReact: 1.3, braceReactMoving: 1.6, rateSecure: 0.95, rateBracing: 0.9, rateLoaded: 0.75, stunP: 0.4, stunRef: 30, koDmg: 30, koP: 0.35, koRef: 50, koMin: 1.0, koSpan: 2.0, koMove: 0.25, koEff: 0.25, stunMin: 0.4, stunSpan: 0.35, injDmg: 20, hurtQuill: 0.8, hurtDace: 0.9, hurtAbara: 1.4, hurtVent: 0.8, hurtSpool: 1.3 };   // brace (docs/mechanics_brace.md); times in game minutes (0.4 = about 6 s)
   // AI: enemy warship defaults. Copied into a.ai per contact at spawn, scaled by its loadout and the difficulty. Nothing on the player side reads or writes it.
   const AI = { heatK: 1.4, sinkDiv: 3, ventFull: 4, empRecover: 0.15, litDecay: 0.15, sensR: 120, knowK: 0.4, knowDecay: 0.05, knowLose: 0.15, aimSigMax: 36, aimSigMin: 3.5, standoff: 60, fireCd0: 1.2, fireCd: 4.5, cone: 9, coneStill: 0.7, coneMove: 0.3, missileSpeed: 40, seekerActive: 12, manPatrol: [6,  9], manAware: [3,  5], missRate: 0.5, evadeV: 10, evadeMax: 36, dmgW: 38, missiles: 6, killR: 7, alongStretch: 1.5, dispMin: 0.8, dispK: 0.03, fireRange: 110, aimRange: 120, quietBlur: 4, searchStart: 7, searchRamp: 12, searchK: 0.05, searchDecay: 0.85, closeIn: 0.6, probeCd: 7, probeKnow: 0.12, probeGain: 0.22, blind: 0 };   // blind: chance that a volley fired at a stale fix (we are quiet) is a dark depth charge whose seekers never light (0 = never; mission data)
@@ -146,17 +146,17 @@ const HuntRT = (() => {
   function manFx(s, a) {   // the velocity of a contact begins to change: our track on it is off
     const m = a.manFx; if (!m || s.t < m.at) return; a.manFx = null;
     if (a.state === 'locked' && m.sp > 0.5 && (a.solve || 0) > 0 && !(s.tut && s.tut.keep)) a.solve *= 1 - s.me.manLoss;
-    if (a.state === 'locked' && m.sp > 0.5) report(s, 'Dace', `Contact ${a.id + 1} has changed course. Our track is off until we rescan it.`, 'bad');
+    if (a.state === 'locked' && m.sp > 0.5) report(s, 'Dace', `${cname(a)} has changed course. Our track is off until we rescan it.`, 'bad');
   }
   function makeAware(s, a, text, know = 0.4) {   // know: how good a fix the event gave it (a hit or a ping points straight back at us)
     if (a.kind !== 'real' || a.state === 'disabled') return; a.know = Math.max(a.know || 0, know); if (a.aware) return; a.aware = true; a.nextFire = s.t + (a.ai.fireCd0 + a.r() * 1.5) / (a.load ? a.load.crew : 1); a.nextMan = Math.min(a.nextMan ?? 1e9, s.t + 1 + a.r() * 2);
-    report(s, 'Dace', text || `Contact ${a.id + 1} has noticed us. Expect it to maneuver and shoot.`, 'danger', true);
+    report(s, 'Dace', text || `${cname(a)} has noticed us. Expect it to maneuver and shoot.`, 'danger', true);
   }
   const aimSigma = a => { const kq = clamp(((a.know || 0) - 0.33) / 0.67, 0, 1); return (a.ai.aimSigMax + (a.ai.aimSigMin - a.ai.aimSigMax) * kq) / Math.sqrt(a.load ? a.load.crew : 1); };
   function warnVampire(s, v, via) {   // the crew learn of a volley: at launch if the launcher is on our plot, otherwise when the seeker goes active
     v.seen = true; v.via = via; v.seenT = s.t; if (via === 'seeker' && s.an[v.id]) markHostile(s, s.an[v.id]); const eta = Math.max(0, v.at - s.t), f = v.from;
     (s.warn || (s.warn = [])).push({ id: v.id, t: s.t, lead: eta });
-    if (via === 'launch') report(s, 'Dace', `Contact ${v.id + 1} has launched, impact in ${mins(eta)}. Move, or go quiet.`, 'danger', true);
+    if (via === 'launch') report(s, 'Dace', `${cname(v)} has launched, impact in ${mins(eta)}. Move, or go quiet.`, 'danger', true);
     else report(s, 'Dace', `Vampire, seeker active, bearing ${String(Math.round(brgOf(s.player, f))).padStart(3, '0')}, impact in ${Math.max(1, Math.round(eta * P.secPerMin))} seconds.`, 'danger', true);
     evt(s, 'vampire', { n: via === 'launch' ? v.id + 1 : undefined, id: via === 'launch' ? v.id : null, bearing: brgOf(s.player, f), eta, etaSec: eta * P.secPerMin, at: v.at, count: v.count, via });
   }
@@ -213,7 +213,7 @@ const HuntRT = (() => {
       if (tutFoe && !n) { const i = L.reduce((b, x, j) => x.d < L[b].d ? j : b, 0), k = 0.5 * R / Math.max(1e-6, L[i].d); L[i] = { dx: L[i].dx * k, dy: L[i].dy * k, d: 0.5 * R }; f += blastDmg(1, R, 0.5 * R); n = 1; }
       let dmg = v.dmgW * (v.dmg || 1) * stack(f); const before = s.hull;
       if (tutFoe) { dmg = clamp(dmg, s.tut.foeDmg[0], s.tut.foeDmg[1]); s.tut.foeSure--; }
-      if (n) hurtPlayer(s, dmg, `Contact ${v.id + 1} volley: ${n} of ${ls.length} detonated in range. ${dmg < 12 ? 'Light hull damage, plating only, no systems affected.' : dmg < 30 ? 'Moderate hull damage, possible systems damage.' : 'Heavy hull damage. That one hurt.'}`); else report(s, 'Dace', `Contact ${v.id + 1} volley: no damage. All warheads detonated clear of the hull.`, 'good');
+      if (n) hurtPlayer(s, dmg, `${cname(v)} volley: ${n} of ${ls.length} detonated in range. ${dmg < 12 ? 'Light hull damage, plating only, no systems affected.' : dmg < 30 ? 'Moderate hull damage, possible systems damage.' : 'Heavy hull damage. That one hurt.'}`); else report(s, 'Dace', `${cname(v)} volley: no damage. All warheads detonated clear of the hull.`, 'good');
       if (n && !s.over) impactInjury(s, dmg, v.id);
       emit(s, { kind: 'theirs', shooter: v.id, ammo: 'he', L, R, n, cut: cutN, dmg, before, after: s.hull, max: 100, result: s.hull <= 0 ? 'cripple' : n ? 'damaged' : 'miss', who: 'Us' });
       if (s.over) return;
@@ -225,7 +225,7 @@ const HuntRT = (() => {
   function searchLvl(s, a) { return a.kind !== 'real' ? 0 : clamp((s.t - a.ai.searchStart) / a.ai.searchRamp, 0, 1) * a.ai.cunning / DIFFICULTY.normal.cunning; }   // 0..1 (more on hard): how widely an unaware hunter has spread its search
   function probe(s, a, p, d) {   // an enemy active ping: it learns where we are if nothing is in the way, and it gives itself away
     const bl = blocked(s, p, s.player), gain = bl ? 0 : a.ai.probeGain * rangeF(d, a.ai.sensR) * 1.5; a.know = Math.min(1.2, a.know + gain); a.lit = Math.min(1, (a.lit || 0) + 0.35); markHostile(s, a);
-    report(s, 'Dace', bl ? `Contact ${a.id + 1} just pinged. The planet took it; it learned nothing. It is a warship, and it is hunting.` : `Contact ${a.id + 1} just pinged us. It is a warship, and now it has a rough idea where we are.`, 'danger', true);
+    report(s, 'Dace', bl ? `${cname(a)} just pinged. The planet took it; it learned nothing. It is a warship, and it is hunting.` : `${cname(a)} just pinged us. It is a warship, and now it has a rough idea where we are.`, 'danger', true);
     evt(s, 'ping_alert', { n: a.id + 1, id: a.id, bearing: brgOf(s.player, p), blocked: bl });
   }
   function reopen(s, a) { if (a.state === 'out') { a.state = 'open'; } }
@@ -236,10 +236,10 @@ const HuntRT = (() => {
       if (a.kind !== 'real' || a.state === 'disabled') continue;
       const L = a.load, p = truePos(a, s.t), d = Math.hypot(p.x - pl.x, p.y - pl.y), v = legVel(a, s.t), sp = Math.hypot(v.vx, v.vy);
       a.sink.h = clamp(a.sink.h + (a.ai.heatK * enemyAct(s, a, sp) / (L.sink * a.ai.sinkDiv) - (a.vent ? 1 / a.ai.ventFull : 0)) * h, 0, 1);
-      if (a.vent) { if (a.sink.h <= 0.03) { a.vent = null; a.ventOk = s.t + 6; if (a.ventSeen) report(s, 'Quill', `Contact ${a.id + 1} folded its fins. The thermal blaze is fading.`, 'info'); } }
+      if (a.vent) { if (a.sink.h <= 0.03) { a.vent = null; a.ventOk = s.t + 6; if (a.ventSeen) report(s, 'Quill', `${cname(a)} folded its fins. The thermal blaze is fading.`, 'info'); } }
       else if (s.t >= a.ventOk) {
         const smart = L.crew >= 1.1, want = a.sink.h >= 0.999 || (a.sink.h >= (smart ? 0.6 : 0.82) && (!smart || (a.know || 0) < 0.3));
-        if (want) { a.vent = { t0: s.t }; a.ventSeen = false; const m = infoMult(s, a, 'thermal'); if (m >= 0.3) { a.ventSeen = true; reopen(s, a); markHostile(s, a); report(s, 'Quill', `Contact ${a.id + 1} has extended heat fins. Thermal blaze: it is fully visible while it dumps heat.`, 'good', true); } }
+        if (want) { a.vent = { t0: s.t }; a.ventSeen = false; const m = infoMult(s, a, 'thermal'); if (m >= 0.3) { a.ventSeen = true; reopen(s, a); markHostile(s, a); report(s, 'Quill', `${cname(a)} has extended heat fins. Thermal blaze: it is fully visible while it dumps heat.`, 'good', true); } }
       }
       a.eff = Math.min(1, (a.eff ?? 1) + a.ai.empRecover * h); a.lit = Math.max(0, (a.lit || 0) - a.ai.litDecay * h);
       const los = (blocked(s, p, pl) ? P.blockM : 1) * rangeF(d, a.ai.sensR) * L.sensor * perf(a), sl = searchLvl(s, a);
@@ -249,12 +249,12 @@ const HuntRT = (() => {
       if (!a.aware && sl > 0.4 && a.know >= a.ai.probeKnow && s.t >= (a.probeAt ?? 0) && s.t >= s.quietUntil) { a.probeAt = s.t + a.ai.probeCd * (0.8 + 0.4 * a.r()); if (a.r() < a.ai.cunning) probe(s, a, p, d); }
       const st = a.know >= 1 ? 3 : a.know >= 0.66 ? 2 : a.know >= 0.33 ? 1 : 0;
       if (st > a.stage) {
-        if (st >= 1 && !a.aware) makeAware(s, a, `Contact ${a.id + 1} has a bearing on us. Expect it to hunt and shoot.`);
-        if (st === 2) report(s, 'Dace', `Contact ${a.id + 1} is closing in. Its fix on us is getting tight.`, 'danger', true);
-        if (st === 3) report(s, 'Dace', `Contact ${a.id + 1} has a firm solution on us. Expect accurate fire.`, 'danger', true);
+        if (st >= 1 && !a.aware) makeAware(s, a, `${cname(a)} has a bearing on us. Expect it to hunt and shoot.`);
+        if (st === 2) report(s, 'Dace', `${cname(a)} is closing in. Its fix on us is getting tight.`, 'danger', true);
+        if (st === 3) report(s, 'Dace', `${cname(a)} has a firm solution on us. Expect accurate fire.`, 'danger', true);
       }
       a.stage = st; mx = Math.max(mx, st);
-      if (a.aware && a.know < a.ai.knowLose && s.t > (a.nextFire ?? 0) - 1) { a.aware = false; report(s, 'Dace', `Contact ${a.id + 1} seems to have lost us. It is back on patrol.`, 'good'); }
+      if (a.aware && a.know < a.ai.knowLose && s.t > (a.nextFire ?? 0) - 1) { a.aware = false; report(s, 'Dace', `${cname(a)} seems to have lost us. It is back on patrol.`, 'good'); }
     }
     s.stage = mx;
     ourTierCalls(s);
@@ -271,7 +271,7 @@ const HuntRT = (() => {
     Math.min(1.2, (1 + (P.sensRef / R) ** 2) / (1 + (d / R) ** 2));
   const visOf = total => clamp(total / P.visDiv, P.visFloor, P.visCap);
   function ourVis(s) { if (s.me.ventAfterglow && !s.vent.on && s.ventOffT != null && s.t < s.ventOffT + s.me.ventAfterglow) return Math.max(P.ventSig * 0.6, ourVis0(s)); return ourVis0(s); }
-  function ourVis0(s) { if (s.spool) return Math.max(s.me.spoolVis, s.vent.on ? P.ventSig : 0); return s.vent.on ? P.ventSig : Math.min(1, visOf(exposure(s).total) * s.me.sig ); }   // how visible we are, 0..1
+  function ourVis0(s) { if (s.spool) return Math.max(s.me.spoolVis, s.vent.on ? P.ventSig : 0); return s.vent.on ? (s.vent.auto ? P.ventSig * s.me.autoFinVis : P.ventSig) : Math.min(1, visOf(exposure(s).total) * s.me.sig ); }   // an auto trim is fins part-out: dimmer than a full vent, under the 'hot' line   // how visible we are, 0..1
   function enemyAct(s, a, sp) { return (0.016 + 0.03 * Math.min(2, enemyThrust(a, s.t)) + (a.aware ? 0.02 : 0) + (s.t < (a.lastFire ?? -9) + 1.5 ? 0.1 : 0)) * (a.state === 'disabled' ? 0 : 1); }
   function enemyVis(s, a) { return Math.min(1, enemyVis0(s, a) + (a.lit || 0) * 0.6); }
   function enemyVis0(s, a) {   // how visible that ship is to us, 0..1
@@ -387,8 +387,16 @@ const HuntRT = (() => {
     if (T.st === 2) return Math.round(60 * clamp((s.t - T.t0) / RULES.triWin, 0, 1)); return 0; }
   function triageLabel(s, a) { const T = triOf(a); if (T.st === 4) return 'IDENTIFIED'; if (T.st === -1) return 'RULED OUT'; if (T.st === 2) return 'TRIAGE';
     if (T.st === 3) { const working = a.state === 'locked' || s.analysts.some(w => w.task === a.id && !w.hold); return (working ? 'CLASSIFYING ' : 'NEEDS CLASSIFY ') + triageProgress(s, a) + '%'; } return 'SIGNAL'; }
+  // designations (Dave, 2026-12-03): S while a contact is a signal (triage, classify); on classification it takes a type prefix and keeps its number. H hostile warship, W warship (intent unknown),
+  //   F friendly, C civilian, X derelict, D decoy, N natural object. V is for inbound missiles (vampires).
+  function cname(a, id) { const n = (a ? a.id : id) + 1; return RULES.triage && RULES.visTier ? ((a && a.tag) || 'S' + n) : 'Contact ' + n; }   // how the crew name a contact: its designation with triage on, 'Contact N' in the older builds
+  function desigOf(s, a) { const T = a.tri, n = a.id + 1; if (!RULES.triage || !T) return 'S' + n;
+    if (T.st === 4) { if (a.idStatus === 'hostile') return 'H' + n; if (a.state === 'disabled') return 'X' + n; if (a.kind === 'friend') return (a.civil ? 'C' : 'F') + n; let c = null; try { c = classify(s, a); } catch (e) {} return (c && c.best === 'real' ? 'W' : 'S') + n; }
+    if (T.st === -1) return (/decoy|lure/.test(T.why) ? 'D' : /natural|intermittent|heat with no/.test(T.why) ? 'N' : 'S') + n;
+    return 'S' + n; }
   function updateTriage(s) {
     if (!RULES.triage || !RULES.visTier) return;
+    for (const a of s.an) a.tag = desigOf(s, a);
     const sw = s.sweep || (s.sweep = { t0: s.t, done: false, ids: [] });
     for (const a of s.an) { if (a.state === 'out' && !a.tri) continue; const T = triOf(a), bd = a.vb; if (!bd) continue;
       const sig = bd.total >= RULES.visTrans;
@@ -400,7 +408,11 @@ const HuntRT = (() => {
           if (j === 'out') { a.ruledOut = true; s.log.push({ t: s.t, who: 'Quill', text: `S${n} ruled out: ${T.why}.`, kind: 'ruleout', urgent: false }); }
           else if (!inSweep) report(s, 'Quill', j === 'obvious' ? `New contact, bearing ${br}, S${n}: ${a.idStatus === 'hostile' ? 'hostile' : 'transponder answers, friendly'}.` : `New contact, bearing ${br}. It passed triage: S${n} needs a closer look.`, j === 'obvious' && a.idStatus === 'hostile' ? 'danger' : 'caution', j === 'obvious' && a.idStatus === 'hostile');
           evt(s, 'triage', { id: a.id, result: j, why: T.why }); } }
-      else if (T.st === 3 && triageIdentified(s, a)) { T.st = 4; evt(s, 'triage', { id: a.id, result: 'identified' }); }
+      else if ((T.st === 3 || T.st === 4) && a.state === 'out' && !a.ruledOut) { T.st = -1; a.ruledOut = true; T.why = a.kind === 'lure' ? 'decoy confirmed' : 'dismissed'; evt(s, 'triage', { id: a.id, result: 'out', why: T.why }); }   // a lock that exposes a lure, or a manual rule-out: it moves to RULED OUT, it does not vanish
+      else if (T.st === 3 && triageIdentified(s, a)) { T.st = 4; evt(s, 'triage', { id: a.id, result: 'identified' }); let c = null; try { c = classify(s, a); } catch (e) {}
+        const what = a.idStatus === 'hostile' ? 'hostile warship' : a.state === 'disabled' ? 'derelict' : c && c.n ? { real: 'warship', lure: 'decoy', ghost: 'natural object' }[c.best] : 'identified';
+        if (what === 'decoy' || what === 'natural object') { T.st = -1; a.ruledOut = true; T.why = what === 'decoy' ? 'classified decoy' : 'classified natural'; }   // identified junk joins the rule-outs: not a target, off the main viewer and tactical
+        a.tag = desigOf(s, a); report(s, 'Quill', `S${a.id + 1} classified: ${what}${c && c.n && a.idStatus !== 'hostile' ? ', ' + Math.round(c.p * 100) + ' percent' : ''}. Now ${a.tag}.${what.includes('warship') ? ' It is on tactical.' : what === 'decoy' || what === 'natural object' ? ' Moving it to ruled out.' : ''}`, what.includes('warship') ? 'danger' : 'info', what.includes('warship')); }   // Dave, 2026-12-03: a finished classification is spoken
       else if (T.st === -1 && (a.idStatus === 'hostile' || a.vent)) { T.st = 4; a.ruledOut = false; report(s, 'Quill', `S${a.id + 1} was ruled out, but it just showed itself. Back on the board.`, 'danger', true); }
     }
     if (!sw.done && s.t - sw.t0 >= RULES.triWin && sw.ids.every(id => triOf(s.an[id]).st !== 2)) { sw.done = true; const L = sw.ids.map(id => s.an[id]), out = L.filter(a => a.tri.st === -1).length, hos = L.filter(a => a.tri.st === 4 && a.idStatus === 'hostile').length, fr = L.filter(a => a.tri.st === 4 && a.kind === 'friend').length, oth = L.filter(a => a.tri.st === 4 && a.idStatus !== 'hostile' && a.kind !== 'friend').length, open = L.filter(a => a.tri.st === 3).length;
@@ -481,10 +493,10 @@ const HuntRT = (() => {
   function doRead(s, who, a, focus) {
     if (RULES.visTier && a.seen !== 'contact' && !(RULES.triage && a.seen === 'transient')) return;   // below the threshold there is nothing to read; with triage a faint (transient) signal can be read, slowly (infoMult scales with the signal)
     const ch = who.ch, n = a.id + 1, o = obsRead(s, a, ch, focus ? 3 : 1, focus ? 0.22 : 0.45);
-    if (o === null) { const q = a.read[ch]; q.t = s.t; if (!q.said) { q.said = true; report(s, who.name, `Contact ${n}: no bright screen behind that bearing. I cannot judge it by occlusion.`, 'info'); } return; }
+    if (o === null) { const q = a.read[ch]; q.t = s.t; if (!q.said) { q.said = true; report(s, who.name, `${cname(a)}: no bright screen behind that bearing. I cannot judge it by occlusion.`, 'info'); } return; }
     const q = a.read[ch], c = cat(o.v);
     if (ch === 'occlusion' && c === 'faint') return;
-    if (q.cat !== c) { q.cat = c; const t = TEXT[ch][c === 'faint' && ch === 'occlusion' ? 'none' : c]; report(s, who.name, `Contact ${n}: ${t}.`, c === 'strong' ? 'good' : 'info'); }
+    if (q.cat !== c) { q.cat = c; const t = TEXT[ch][c === 'faint' && ch === 'occlusion' ? 'none' : c]; report(s, who.name, `${cname(a)}: ${t}.`, c === 'strong' ? 'good' : 'info'); }
     if (a.state === 'locked' && s.rP() < clamp((o.m - s.me.fixLo) / s.me.fixSpan, 0, 1)) { a.track += s.me.focusPeriod * Math.min(1, o.m); scan(s, a, o.m); }   // a read only yields a fix when the trace is strong enough
   }
   function scan(s, a, m = 1) {
@@ -540,8 +552,8 @@ const HuntRT = (() => {
       if (s.rPD() >= pReact) continue;
       const how = b.grid !== 'none' ? 'pd' : 'burn'; any = true;
       if (how === 'pd') enemyPD(s, b); else { b.lit = Math.min(1, (b.lit || 0) + 0.25); maneuver(s, b, (s.rPD() < 0.5 ? 1 : -1) * 0.8); }
-      if (!aware) makeAware(s, b, `Contact ${b.id + 1} felt the probe land close. It knows something is out here.`, 0.3);
-      report(s, 'Quill', how === 'pd' ? `Contact ${b.id + 1} lit its point defence at the probe. It is real.` : `Contact ${b.id + 1} burned hard when the probe landed. It is real.`, 'good', true);
+      if (!aware) makeAware(s, b, `${cname(b)} felt the probe land close. It knows something is out here.`, 0.3);
+      report(s, 'Quill', how === 'pd' ? `${cname(b)} lit its point defence at the probe. It is real.` : `${cname(b)} burned hard when the probe landed. It is real.`, 'good', true);
       evt(s, 'probe_reaction', { n: b.id + 1, id: b.id, how, aware, aim: pr.aim });
     }
     if (!any) { report(s, 'Quill', 'Probe landed. No reaction: nothing there, or someone very steady.', 'info'); evt(s, 'probe_quiet', { id: pr.id, aim: pr.aim }); }
@@ -639,7 +651,7 @@ const HuntRT = (() => {
     a.state = 'disabled'; a.vent = null; a.aware = false; if (a.kind === 'real') a.derelict = { salvage: { destroyer: 2, cruiser: 4, battleship: 7 }[shipClass(a)], looted: false }; for (const w of s.analysts) if (w.task === a.id) w.task = null;
     if (a.kind === 'friend') { s.fratricide++; report(s, 'Dace', `Friendly fire: allied contact ${a.id + 1} destroyed. Command will be informed.`, 'danger', true); return false; }
     if (a.kind !== 'real') return false;
-    s.disabled++; report(s, 'Dace', `Contact ${a.id + 1} hull destroyed. Drive, power and thermal signature lost. It is adrift with no power and no maneuvering. Classified derelict.`, 'good', true);
+    s.disabled++; report(s, 'Dace', `${cname(a)} hull destroyed. Drive, power and thermal signature lost. It is adrift with no power and no maneuvering. Classified derelict.`, 'good', true);
     if (s.nreal > 0 && s.disabled >= s.nreal) { s.over = 'win'; return true; } return false;
   }
   function hullHit(s, n, dmg) {
@@ -784,7 +796,7 @@ const HuntRT = (() => {
   function moveShip(s, h) {
     const m = s.posture;
     if (s.orderUntil != null && s.t >= s.orderUntil && m !== 'route' && m !== 'still') { s.posture = 'still'; s.orderId = null; s.orderUntil = null; report(s, 'Abara', 'Maneuver complete. Holding position.', 'info'); }
-    else if (m !== 'route' && m !== 'still' && m !== 'evade') { const a = s.orderId != null ? s.an[s.orderId] : null; if (a && ['out', 'disabled'].includes(a.state)) { s.posture = 'still'; s.orderId = null; report(s, 'Abara', `Contact ${a.id + 1} is out of play. Holding position.`, 'info'); } }
+    else if (m !== 'route' && m !== 'still' && m !== 'evade') { const a = s.orderId != null ? s.an[s.orderId] : null; if (a && ['out', 'disabled'].includes(a.state)) { s.posture = 'still'; s.orderId = null; report(s, 'Abara', `${cname(a)} is out of play. Holding position.`, 'info'); } }
     navStep(s);
     for (const b of s.bodies) if (b.kind === 'planet' || b.kind === 'star') { const dx = s.player.x - b.x, dy = s.player.y - b.y, d = Math.hypot(dx, dy) || 1, k = b.kind === 'star' ? 10 : 3; if (d < b.r + k) { s.player.x = b.x + dx / d * (b.r + k); s.player.y = b.y + dy / d * (b.r + k); } }
     if (s.hdg == null) s.hdg = 0;
@@ -796,7 +808,7 @@ const HuntRT = (() => {
     if (bl) report(s, 'Quill', `Active ping on contact ${id + 1} went into the planet. Nothing useful came back, but everyone heard it.`, 'bad', true);
     else if (a.state === 'locked') { a.track = Math.max(a.track, 2); scan(s, a, mod && mod.scan != null ? mod.scan : 1.2); a.pingSolve = s.t + s.me.pingSolve; a.stale = false; report(s, 'Quill', `Active ping on contact ${id + 1}. Fresh fix; it will firm up the solution in about ${mins(s.me.pingSolve)}.`, 'good', true); }
     else { for (let k = 0; k < (mod && mod.rounds != null ? mod.rounds : s.me.pingRounds); k++) for (const c of ['thermal', 'reactor', 'occlusion']) obsRead(s, a, c, s.me.pingWeight, 0.2, 1); report(s, 'Quill', `Active ping on contact ${id + 1}. Every channel just sharpened.`, 'good', true); }
-    if (a.kind === 'real') makeAware(s, a, `Contact ${id + 1} felt our ping. It has turned toward us.`, s.me.pingFix);
+    if (a.kind === 'real') makeAware(s, a, `${cname(s.an[id], id)} felt our ping. It has turned toward us.`, s.me.pingFix);
     alert(s, s.me.pingAlert * (mod && mod.alert != null ? mod.alert : 1), s.me.pingReach);   // a ping carries twice the detection radius (contract s6)
     return true;
   }
@@ -819,7 +831,7 @@ const HuntRT = (() => {
     if (s.burn && s.posture === 'still') { const pv = s.burn.prev; setSpeed(s, pv); report(s, 'Castellan', 'Drive is off, so the burn is off.', 'info'); }
     if (s.burn && s.burn.until != null && s.t >= s.burn.until) { const pv = s.burn.prev; setSpeed(s, pv); report(s, 'Castellan', `Burn complete. Back to ${SPEED[pv].label} drive.`, 'info'); }
     s.t += h; moveShip(s, h); foes(s); if (s.over) return;
-    { const hs = stealthState(s); if (hs !== (s.heat || 'cold')) { const was = s.heat || 'cold'; s.heat = hs; if (hs === 'hot') report(s, 'Castellan', 'We are running hot. Anything listening can hear us. Ease off the sensors or go quiet.', 'danger'); else if (was === 'hot') report(s, 'Castellan', 'Heat is coming down. We are not shouting any more.', 'good'); } }
+    { const hs = stealthState(s); if (hs !== (s.heat || 'cold')) { const was = s.heat || 'cold'; s.heat = hs; if (hs === 'hot') report(s, 'Quill', 'Signature high. Anything listening can hear us. Ease off the sensors or go quiet.', 'danger'); else if (was === 'hot') report(s, 'Quill', 'Signature coming down.', 'good'); /* renamed 2026-12-03: this is our signature, not the sink */ } }
     enemyAI(s, h); sinkStep(s, h); if (s.over) return;
     scarStep(s, h); updateVisibility(s); updateTriage(s); updateChain(s, h); capStep(s, h);
     braceStep(s, h);
@@ -832,14 +844,14 @@ const HuntRT = (() => {
     const tutKeep = !!(s.tut && s.tut.keep);   // tutorial only (web/tutorial.js): the solution never goes stale or bleeds
     if (!tutKeep) for (const a of s.an) if (a.state === 'locked' && (a.solve || 0) >= 1 && a.anchor && s.t - a.anchor.t > staleT(s, a)) { a.solve = 0; a.stale = true; report(s, 'Dace', `The solution on contact ${a.id + 1} has gone stale. Refresh it when you want a new one; an analyst on the contact keeps the track fresh.`, 'bad'); }
     if (!tutKeep) for (const a of s.an) if (a.state === 'locked' && !a.stale && (a.solve || 0) > 0 && a.anchor && uncertainty(s, a).conf < s.me.certReady) a.solve = Math.max(0, a.solve - s.me.certBleed * h);
-    if (!quiet && !stunned(s, 'Dace')) for (const a of s.an) if (a.state === 'locked' && !a.stale && (a.solve || 0) < 1) { { const si = solveInfo(s, a); if (!si.paused) a.solve = Math.min(decoy(a) ? s.me.decoyStall : 1, (a.solve || 0) + h / si.T); if (decoy(a) && a.solve >= s.me.decoyStall && !a.stallSaid) { a.stallSaid = true; report(s, 'Dace', `Contact ${a.id + 1}: the trace will not resolve. The solution has stalled.`, 'bad'); } } if (a.solve >= 1) { a.track = Math.max(a.track, 3); scan(s, a, 1); report(s, 'Dace', `Firing solution on contact ${a.id + 1}. The track is tight. Ready when you are.`, 'good'); } }
+    if (!quiet && !stunned(s, 'Dace')) for (const a of s.an) if (a.state === 'locked' && !a.stale && (a.solve || 0) < 1) { { const si = solveInfo(s, a); if (!si.paused) a.solve = Math.min(decoy(a) ? s.me.decoyStall : 1, (a.solve || 0) + h / si.T); if (decoy(a) && a.solve >= s.me.decoyStall && !a.stallSaid) { a.stallSaid = true; report(s, 'Dace', `${cname(a)}: the trace will not resolve. The solution has stalled.`, 'bad'); } } if (a.solve >= 1) { a.track = Math.max(a.track, 3); scan(s, a, 1); report(s, 'Dace', `Firing solution on contact ${a.id + 1}. The track is tight. Ready when you are.`, 'good'); } }
     for (const w of s.analysts) {
       if (s.t < w.next) continue;
       if (quiet) { w.next = s.quietUntil; continue; }
       if (stunned(s, w.name)) { w.next = s.crew[w.name].stunUntil; continue; }   // a stunned analyst reads nothing
       if (s.t < (s.cutUntil || 0)) { w.task = null; w.next = s.cutUntil; continue; }   // Dace has cut the stations (M09 loose)
       if (w.task != null && !['open', 'locked'].includes(s.an[w.task].state)) w.task = null;
-      if (w.task != null && s.an[w.task].state === 'open' && readIsDone(s, s.an[w.task], w.ch)) { const a0 = s.an[w.task]; w.task = null; report(s, w.name, `Contact ${a0.id + 1}: ${w.role.toLowerCase()} read complete. Standing down on it.`, 'info'); }
+      if (w.task != null && s.an[w.task].state === 'open' && readIsDone(s, s.an[w.task], w.ch)) { const a0 = s.an[w.task]; w.task = null; report(s, w.name, `${cname(a0)}: ${w.role.toLowerCase()} read complete. Standing down on it.`, 'info'); }
       { const ta = w.task != null ? s.an[w.task] : null; if (ta && ta.state === 'locked' && (ta.solve || 0) >= 1 && ta.anchor && s.t - ta.anchor.t < staleT(s, ta) - 1.2) { if (!w.hold) { w.hold = true; } w.next = s.t + 0.4; continue; } w.hold = false; }
       let tgt = w.task != null ? s.an[w.task] : s.an.filter(a => a.state === 'open' && a.idStatus !== 'plan' && !readIsDone(s, a, w.ch)).sort((a, b) => ((a.read[w.ch]?.t ?? -9) - (b.read[w.ch]?.t ?? -9)))[0];
       if (tgt) doRead(s, w, tgt, w.task != null);
@@ -852,23 +864,23 @@ const HuntRT = (() => {
         const open = s.an.filter(a => a.state === 'open' && a.idStatus !== 'plan'); if (open.length) { const a = open.sort((x, y) => (x.lastRead - y.lastRead))[0], ch = ['thermal', 'reactor', 'occlusion'][Math.floor(s.rP() * 3)]; obsRead(s, a, ch, 1, 0.4); }
         s.pellNext = s.t + 0.3 / rate;
       }
-      if (s.pellAct && s.integration >= 75 && s.t >= (s.pellActNext || 0)) { s.pellActNext = s.t + 0.5; for (const a of s.an.filter(a => a.state === 'open' && a.idStatus !== 'plan' && a.idStatus !== 'confirmed')) { const ad = advice(s, a); if (ad.call === 'ship') { lockContact(s, a.id); report(s, 'Pell', `I took the liberty on contact ${a.id + 1}.`, 'integration'); break; } if (ad.call === 'junk') { dismissContact(s, a.id); report(s, 'Pell', `Contact ${a.id + 1} is junk. I took the liberty.`, 'integration'); break; } } }
+      if (s.pellAct && s.integration >= 75 && s.t >= (s.pellActNext || 0)) { s.pellActNext = s.t + 0.5; for (const a of s.an.filter(a => a.state === 'open' && a.idStatus !== 'plan' && a.idStatus !== 'confirmed')) { const ad = advice(s, a); if (ad.call === 'ship') { lockContact(s, a.id); report(s, 'Pell', `I took the liberty on contact ${a.id + 1}.`, 'integration'); break; } if (ad.call === 'junk') { dismissContact(s, a.id); report(s, 'Pell', `${cname(a)} is junk. I took the liberty.`, 'integration'); break; } } }
     }
-    for (const a of s.an) if (a.chase && s.t >= a.chase.until) { a.chase = null; if (a.state !== 'locked') continue; a.state = 'out'; a.solve = 0; for (const w of s.analysts) if (w.task === a.id) w.task = null; report(s, 'Dace', `Contact ${a.id + 1} was ${a.kind === 'lure' ? 'a lure' : 'static'}. ${mins(s.me.chase)} of fuel and nerve, gone.`, 'bad'); if (a.kind === 'lure' && s.rFx() < P.bait) { alert(s, 0.1); report(s, 'Pell', 'It was bait. Something out there noticed us chasing it.', 'danger', true); } }
+    for (const a of s.an) if (a.chase && s.t >= a.chase.until) { a.chase = null; if (a.state !== 'locked') continue; a.state = 'out'; a.solve = 0; for (const w of s.analysts) if (w.task === a.id) w.task = null; report(s, 'Dace', `${cname(a)} was ${a.kind === 'lure' ? 'a lure' : 'static'}. ${mins(s.me.chase)} of fuel and nerve, gone.`, 'bad'); if (a.kind === 'lure' && s.rFx() < P.bait) { alert(s, 0.1); report(s, 'Pell', 'It was bait. Something out there noticed us chasing it.', 'danger', true); } }
     for (const v of s.volleys.filter(v => s.t >= v.at)) {
       s.volleys.splice(s.volleys.indexOf(v), 1); const a = s.an[v.id], W = WARHEAD[v.kind || 'he'], R = v.killR, ls = landings(v), pl = s.player;
       if (Math.hypot(v.aim.x - pl.x, v.aim.y - pl.y) < s.me.nearRange) { s.blastUntil = Math.max(s.blastUntil, s.t + s.me.blastDur); s.blastV = s.me.blastGlow; }
       let selfN = 0, selfD = 0; for (const q of ls) { const d = Math.hypot(q.x - pl.x, q.y - pl.y); if (d < R) { selfN++; selfD += blastDmg(W.w, R, d); } }
       if (selfN) { hullHit(s, selfN, selfD); if (s.over) return; }
-      for (const b of s.an) if (b.kind === 'real' && b.state !== 'disabled' && !b.aware && Math.hypot(truePos(b, v.at).x - v.aim.x, truePos(b, v.at).y - v.aim.y) < s.me.nearRange) makeAware(s, b, `Contact ${b.id + 1} felt that volley land close. It knows we are here.`, s.me.salvoFix);
+      for (const b of s.an) if (b.kind === 'real' && b.state !== 'disabled' && !b.aware && Math.hypot(truePos(b, v.at).x - v.aim.x, truePos(b, v.at).y - v.aim.y) < s.me.nearRange) makeAware(s, b, `${cname(b)} felt that volley land close. It knows we are here.`, s.me.salvoFix);
       const res = []; let mainHit = false;
       for (const b of s.an) {
         if (b.state === 'disabled' || !['real', 'friend', 'lure'].includes(b.kind)) continue;
         const tp0 = truePos(b, v.at), pi = intercept(b, v.cone, v.rs != null ? rsFx(s, v.rs).act : 1), rf = s.rFx, sure = !!(s.tut && s.tut.sure === b.id && b.id === v.id && b.kind === 'real'); let tp = tp0, warned = false, sum = 0, n = 0;   // sure: tutorial only (web/tutorial.js), the volley always lands on her
-        if (b.kind === 'real') { const rd = reactOf(s, b, v.homing, v.at - v.t0); if (rf() < rd.pw) { warned = true; const sg = rf() < 0.5 ? 1 : -1, dv = rd.dev * (0.6 + 0.4 * rf()); const hv = legVel(b, v.at), hd = Math.atan2(hv.vy, hv.vx); tp = { x: tp0.x - Math.sin(hd) * dv * sg, y: tp0.y + Math.cos(hd) * dv * sg }; makeAware(s, b, `Contact ${b.id + 1} detected the salvo and is now aware of us.`, s.me.salvoFix); if (b.grid !== 'none') enemyPD(s, b, 0); } }
+        if (b.kind === 'real') { const rd = reactOf(s, b, v.homing, v.at - v.t0); if (rf() < rd.pw) { warned = true; const sg = rf() < 0.5 ? 1 : -1, dv = rd.dev * (0.6 + 0.4 * rf()); const hv = legVel(b, v.at), hd = Math.atan2(hv.vy, hv.vx); tp = { x: tp0.x - Math.sin(hd) * dv * sg, y: tp0.y + Math.cos(hd) * dv * sg }; makeAware(s, b, `${cname(b)} detected the salvo and is now aware of us.`, s.me.salvoFix); if (b.grid !== 'none') enemyPD(s, b, 0); } }
         const pts = ls.map(q0 => { let q = q0; if (v.homing) { const hp = s.me.homePull * (warned ? s.me.homeWarned : 1), dd = Math.hypot(q0.x - tp.x, q0.y - tp.y); if (dd < R * 3) q = { x: tp.x + (q0.x - tp.x) * (1 - hp), y: tp.y + (q0.y - tp.y) * (1 - hp) }; } const d = Math.hypot(q.x - tp.x, q.y - tp.y), cut = d < R && !sure && rf() < pi; if (d < R && !cut) { sum += blastDmg(1, R, d); n++; } return { dx: q.x - tp.x, dy: q.y - tp.y, d, cut, hit: d < R && !cut }; });
         if (sure && !n) { const i = pts.reduce((m, x, j) => x.d < pts[m].d ? j : m, 0), k = 0.5 * R / Math.max(1e-6, pts[i].d); pts[i] = { dx: pts[i].dx * k, dy: pts[i].dy * k, d: 0.5 * R, cut: false, hit: true }; sum += blastDmg(1, R, 0.5 * R); n = 1; }
-        if (warned && b.id === v.id) report(s, 'Dace', `Contact ${b.id + 1} detected the salvo and maneuvered off its line.`, 'bad');
+        if (warned && b.id === v.id) report(s, 'Dace', `${cname(b)} detected the salvo and maneuvered off its line.`, 'bad');
         if (b.id !== v.id && !n) continue;
         sum = stack(sum); let dmg = W.w * sum, result = 'miss';
         if (n) {
@@ -885,10 +897,10 @@ const HuntRT = (() => {
         const b = s.an[r.id];
         if (r.result === 'cripple') { if (cripple(s, b)) return; }
         else if (r.result === 'damaged' && b.kind === 'real') {
-          makeAware(s, b, `Contact ${b.id + 1} was hit and knows we are here.`, s.me.hitFix);
-          if (W.emp) report(s, 'Dace', `Contact ${b.id + 1}: light hull damage. System efficiency down to ${Math.round(b.eff * 100)} percent.`, 'good', true);
-          else if (W.lit) report(s, 'Dace', `Contact ${b.id + 1}: light hull damage. Signature sharply elevated for several minutes.`, 'good', true);
-          else report(s, 'Dace', `Contact ${b.id + 1}: ${r.dmg / b.hpMax < 0.18 ? 'light hull damage, plating only, no systems affected' : 'moderate hull damage, possible systems damage'}. Hull integrity ${Math.round(100 * b.hp / b.hpMax)} percent. Still maneuvering.`, 'good', true);
+          makeAware(s, b, `${cname(b)} was hit and knows we are here.`, s.me.hitFix);
+          if (W.emp) report(s, 'Dace', `${cname(b)}: light hull damage. System efficiency down to ${Math.round(b.eff * 100)} percent.`, 'good', true);
+          else if (W.lit) report(s, 'Dace', `${cname(b)}: light hull damage. Signature sharply elevated for several minutes.`, 'good', true);
+          else report(s, 'Dace', `${cname(b)}: ${r.dmg / b.hpMax < 0.18 ? 'light hull damage, plating only, no systems affected' : 'moderate hull damage, possible systems damage'}. Hull integrity ${Math.round(100 * b.hp / b.hpMax)} percent. Still maneuvering.`, 'good', true);
         } else if (r.result === 'damaged' && b.kind === 'friend') report(s, 'Dace', `Friendly fire: splash damage to allied contact ${b.id + 1}. Command will be informed.`, 'danger', true);
       }
       if (!mainHit && a.state !== 'disabled') report(s, 'Dace', 'Volley: no damage to the target.', 'bad');
@@ -960,12 +972,12 @@ const HuntRT = (() => {
   const decoy = a => a.kind === 'lure' || a.kind === 'ghost';
   function lockContact(s, id) {
     const a = s.an[id]; if (s.over || a.state !== 'open') return;
-    if (a.kind === 'friend' && (a.idStatus === 'plan' || a.idStatus === 'confirmed')) { report(s, 'Dace', `Contact ${id + 1} is our ally. Weapons safe.`, 'info'); return; }
-    a.state = 'locked'; a.track = 0; a.solve = 0; scan(s, a); report(s, 'Dace', `Contact ${id + 1} locked. Working a firing solution.`, 'good');   // the same words for every kind: the truth comes out through the solve
+    if (a.kind === 'friend' && (a.idStatus === 'plan' || a.idStatus === 'confirmed')) { report(s, 'Dace', `${cname(s.an[id], id)} is our ally. Weapons safe.`, 'info'); return; }
+    a.state = 'locked'; a.track = 0; a.solve = 0; scan(s, a); report(s, 'Dace', `${cname(s.an[id], id)} locked. Working a firing solution.`, 'good');   // the same words for every kind: the truth comes out through the solve
     if (a.kind === 'lure' || a.kind === 'ghost') { s.wrong++; a.chase = { until: s.t + s.me.chase }; }
   }
-  function dismissContact(s, id) { const a = s.an[id]; if (s.over || a.state !== 'open' || a.idStatus === 'hostile' || a.idStatus === 'plan') return; a.state = 'out'; a.wrongCounted = a.kind === 'real'; if (a.kind === 'real') s.wrong++; for (const w of s.analysts) if (w.task === id) w.task = null; report(s, 'Quill', `Contact ${id + 1} ruled out.`, 'info'); }
-  function reanalyze(s, id) { const a = s.an[id]; if (s.over || !a || a.state !== 'out') return false; a.state = 'open'; if (a.wrongCounted) { s.wrong--; a.wrongCounted = false; } report(s, 'Quill', `Contact ${id + 1} back under analysis.`, 'info'); return true; }
+  function dismissContact(s, id) { const a = s.an[id]; if (s.over || a.state !== 'open' || a.idStatus === 'hostile' || a.idStatus === 'plan') return; a.state = 'out'; a.wrongCounted = a.kind === 'real'; if (a.kind === 'real') s.wrong++; for (const w of s.analysts) if (w.task === id) w.task = null; report(s, 'Quill', `${cname(s.an[id], id)} ruled out.`, 'info'); }
+  function reanalyze(s, id) { const a = s.an[id]; if (s.over || !a || a.state !== 'out') return false; a.state = 'open'; if (a.wrongCounted) { s.wrong--; a.wrongCounted = false; } report(s, 'Quill', `${cname(s.an[id], id)} back under analysis.`, 'info'); return true; }
   function investigate(s, id) {   // put every analyst on one contact, or take them off again
     const a = s.an[id]; if (s.over || !a || !['open', 'locked'].includes(a.state) || a.idStatus === 'plan') return false;
     const all = s.analysts.every(w => w.task === id); for (const w of s.analysts) w.task = all ? null : id;
@@ -1040,7 +1052,7 @@ const HuntRT = (() => {
   function ourTierCalls(s) {   // crew call as each of our tiers is first reached on a contact (the enemy's tiers already have calls)
     if (s.t - (s._kcT === undefined ? -1 : s._kcT) < 0.1) return; s._kcT = s.t;
     for (const a of s.an) { if (a.state !== 'open' && a.state !== 'locked') continue; const k = knowledge(s, a); if (!k) continue; const prev = a.oTier || 0, t = k.ours.tier;
-      if (t > prev) { if (t === 2) report(s, 'Quill', `Contact ${a.id + 1}: we are fairly sure what it is. ${Math.round(k.ours.idP * 100)} percent ${k.ours.idP >= 0.5 ? 'warship' : 'not a warship'}.`, 'info'); }
+      if (t > prev && !RULES.triage) { if (t === 2) { const cb = classify(s, a).best; report(s, 'Quill', `${cname(a)}: we are fairly sure what it is. ${Math.round(k.ours.idP * 100)} percent ${{ real: 'a warship', lure: 'a decoy', ghost: 'natural' }[cb]}.`, 'info'); } }   // the old line said 'warship' for any confident call; with triage the classified call replaces it
       a.oTier = Math.max(prev, t); }
   }
   function closeInfo(s, a) { const tau = (s.t - a.anchor.t) + 0.1, est = estAt(a, tau); return { est, d: Math.hypot(est.x - s.player.x, est.y - s.player.y) }; }
@@ -1051,7 +1063,7 @@ const HuntRT = (() => {
     const tp = truePos(a, s.t + 0.1), err = Math.hypot(ci.est.x - tp.x, ci.est.y - tp.y), hit = err < s.me.closeKill && s.rFx() < s.me.closeAcc;
     if (hit) { const dmg = s.me.closeDmg * (1 - 0.6 * err / s.me.closeKill); if (a.hpMax) a.hp = Math.max(a.hpFloor || 0, a.hp - dmg);
       if (!a.hpMax || a.hp <= 0) { report(s, 'Dace', `Coilgun: slug impact on contact ${id + 1}.`, 'info'); if (cripple(s, a)) return true; }
-      else { report(s, 'Dace', `Coilgun: slug impact on contact ${id + 1}. Hull integrity ${Math.round(100 * a.hp / a.hpMax)} percent.`, 'good'); makeAware(s, a, `Contact ${id + 1} took a slug and knows where we are.`, s.me.hitFix); } }
+      else { report(s, 'Dace', `Coilgun: slug impact on contact ${id + 1}. Hull integrity ${Math.round(100 * a.hp / a.hpMax)} percent.`, 'good'); makeAware(s, a, `${cname(s.an[id], id)} took a slug and knows where we are.`, s.me.hitFix); } }
     else report(s, 'Dace', `Coilgun: slug missed contact ${id + 1}. No damage.`, 'bad');
     if (!s.over && s.rFx() < s.me.closeBump) { alert(s, s.me.coilAlert); report(s, 'Dace', 'The coilgun flash lit us up.', 'bad'); }
     return true;
@@ -1062,10 +1074,10 @@ const HuntRT = (() => {
     if (a.kind === 'friend') {
       a.idStatus = 'confirmed'; report(s, 'Abara', `Countersign received from contact ${id + 1}. It is ours.`, 'good', true);
       const tg = s.an.filter(x => x.kind === 'real' && ['open', 'locked'].includes(x.state)).sort((x, y) => ['thermal', 'reactor', 'occlusion'].reduce((m, c) => m + (x.read[c]?.den || 0), 0) - ['thermal', 'reactor', 'occlusion'].reduce((m, c) => m + (y.read[c]?.den || 0), 0))[0];
-      if (tg) { for (let k = 0; k < s.me.shareReads; k++) for (const c of ['thermal', 'reactor', 'occlusion']) { const sg = signal(s, tg, c); if (sg !== null) addRead(s, tg, c, sg + gauss(s.rP) * 0.22, 3); } report(s, 'Abara', `Our ally sends its picture over the beam. Contact ${tg.id + 1} just got a lot clearer.`, 'good'); }
+      if (tg) { for (let k = 0; k < s.me.shareReads; k++) for (const c of ['thermal', 'reactor', 'occlusion']) { const sg = signal(s, tg, c); if (sg !== null) addRead(s, tg, c, sg + gauss(s.rP) * 0.22, 3); } report(s, 'Abara', `Our ally sends its picture over the beam. ${cname(tg)} just got a lot clearer.`, 'good'); }
     } else {
       a.idStatus = 'nofriend'; report(s, 'Abara', `No countersign from contact ${id + 1}. It is not ours.`, 'info');
-      if (a.kind === 'real' && s.rFx() < s.me.beamBump) { report(s, 'Abara', `Contact ${id + 1} read the beam. It knows where we are.`, 'danger', true); a.know = Math.max(a.know || 0, 0.5); alert(s, 0.1); }
+      if (a.kind === 'real' && s.rFx() < s.me.beamBump) { report(s, 'Abara', `${cname(s.an[id], id)} read the beam. It knows where we are.`, 'danger', true); a.know = Math.max(a.know || 0, 0.5); alert(s, 0.1); }
     }
     return true;
   }
@@ -1108,7 +1120,7 @@ const HuntRT = (() => {
     a.hail = { t: s.t, mood, line, role: mood === 'neutral' && role === 'warship' ? 'trader' : role };
     report(s, 'Pell', line ? `Hailed contact ${id + 1}. Reply: "${line}"` : `Hailed contact ${id + 1}. No reply.`, mood === 'hostile' ? 'bad' : 'info', mood === 'hostile');
     evt(s, 'hail', { id, role: a.hail.role, mood, line });
-    if (a.kind === 'real') makeAware(s, a, `Contact ${id + 1} heard our hail.`, 0.3);
+    if (a.kind === 'real') makeAware(s, a, `${cname(s.an[id], id)} heard our hail.`, 0.3);
     alert(s, s.me.hailAlert, s.me.hailReach); return true;
   }
   function startVent(s, forced) {
@@ -1125,7 +1137,7 @@ const HuntRT = (() => {
     report(s, 'Castellan', `Fins retracted. ${Math.round(s.sink.h * 100)} percent heat still stored, and we are back to normal stealth.${s.sink.h >= 0.95 ? ' The sinks are still full: the fins will open again on their own.' : ''}`, 'info'); return true;
   }
   function sinkStep(s, h) {
-    const ex = exposure(s).parts.reduce((q, x) => q + (x.k === 'vent' ? 0 : x.v), 0), k = s.sink; k.h = clamp(k.h + (s.me.sinkK * ex / s.me.sink - (s.vent.on ? (injOf(s, 'Castellan') ? s.me.hurtVent : 1) * koRate(s, 'Castellan') / s.me.ventFull : 0)) * h, 0, 1);
+    const ex = exposure(s).parts.reduce((q, x) => q + (x.k === 'vent' ? 0 : x.v), 0), k = s.sink; k.h = clamp(k.h + (s.me.sinkK * ex / s.me.sink - (s.vent.on ? (injOf(s, 'Castellan') ? s.me.hurtVent : 1) * koRate(s, 'Castellan') / s.me.ventFull * (s.vent.auto ? s.me.autoFinRate : 1) : 0)) * h, 0, 1);
     // fin modes (Dave, 2026-12-03). AUTO: Castellan trickles heat out to hold the sink near 15-20% (short fin dumps: we flash on thermal each time). COMBAT: the fins stay in
     //   unless the captain orders a vent or the sink forces one. finMode undefined behaves as COMBAT (the old rule), so older hunts and tests are unchanged.
     if (s.finMode === 'auto' && !s.over) { if (!s.vent.on && k.h >= s.me.autoFinHi) { s.vent.on = true; s.vent.forced = false; s.vent.auto = true; s.vent.t0 = s.t; s.vent.n++; s.log.push({ t: s.t, who: 'Castellan', text: `Auto fins: trimming heat from ${Math.round(k.h * 100)} percent.`, kind: 'finauto', urgent: false }); }
@@ -1406,7 +1418,7 @@ const HuntRT = (() => {
     if (s.over || !p || p.state !== 'rack' || !a || !['open', 'locked'].includes(a.state) || a.idStatus === 'plan') return false;
     const steady = s.posture !== 'evade' && !s.burn; link = link || (p.links.includes('laser') && steady ? 'laser' : 'radio'); if (!p.links.includes(link)) return false;
     const dp = displayPos(s, a), d = Math.hypot(dp.x - s.player.x, dp.y - s.player.y);
-    if (d > p.range) { report(s, 'Quill', `Contact ${a.id + 1} is ${Math.round(d)} km out. The ${p.lineage} set reaches ${p.range}.`, 'bad'); return false; }
+    if (d > p.range) { report(s, 'Quill', `${cname(a)} is ${Math.round(d)} km out. The ${p.lineage} set reaches ${p.range}.`, 'bad'); return false; }
     Object.assign(p, { state: 'out', link, target: a.id, t0: s.t, lastPulse: s.t, steady: 0, pulses: 0, v0: Object.assign({}, vnow(s)), vref: null, linkOk: true, alertAt: s.t + PRB.radioEvery });
     alert(s, PRB.launchAlert); evt(s, 'probe_out', { set: p.id, n: a.id + 1, link, lineage: p.lineage, size: p.size });
     report(s, 'Quill', `${p.lineage} set ${p.id} away on contact ${a.id + 1}, ${link} link.`, 'info'); return true;
@@ -1444,6 +1456,6 @@ const HuntRT = (() => {
     }
   }
   function setPellAct(s, on) { s.pellAct = !!on && s.integration >= 75; }
-  return { setFinMode, isSensed, onTac, THEIR_W, illum, reflOf, ourRefl, scarUs, triageView, triageLabel, triageProgress, updateTriage, chainFile, chainThem, chainSummary, chainSignal, updateChain, newSandbox, CHAIN: CH, flipAhead, setLaunch, setCharge, setTubeKind, tubeKind, TUBE_KINDS, capOf, capEm, capSum, shownAn, phenOf, PHEN, LAUNCH, theirVis, CATS, CAT_NAME, visBreakdown, ourSigCat, updateVisibility, isShown, knowledge, rsFx, firingSolution, hunchFor, hunchAnswer, launchDecoy, decoyPos, decoyLit, commandDestruct, NAV_STYLES, G_DETENTS, snapG, gBand, autoRoute, previewRoute, gPhys: gPhysNow, gState, upcomingLoad, forceLoad, knockOut, moveKo, captainTakes, captainLeaves, koOf, evt, brgOf, setPD, probe: probeSalvo, markHostile, pdIntercept, emit, setDifficulty, getDifficulty, DIFFICULTY, applyPlayer, RULES, PLAYER, AI, maneuver, trackState, redlineBurn, navBlocked, reanalyze, investigate, heatRate, visIf, arenaPlan, PARTS, MODULES, salvage, reactOf, WARHEAD, HPMAX, dmgEst, landings, perf, symbolFor, shipClass, LOADOUTS, startVent, stopVent, ourVis, enemyVis, infoMult, backdrop, blocked, rangeF, refreshSolution, uncertainty, missilePos, setRoute, relBearing, planInfo, navState, navStart, enemyThrust, enemyState, solveInfo, resolution, P, POSTURE, ANALYSTS, THRESH, goQuiet, advice, setPellAct, newHunt, tick, assign, lockContact, dismissContact, fire, retreat, fanInfo, estAt, spreadAt, START, setOrder, setSpeed, pingContact, displayPos, SPEED, truePos, selfRisk, fireClose, closeInfo, volleyFx, cat, exposure, classify, stealthState, challenge, hailContact, hailLine, HAIL, roleOf, PSET, deployProbes, setProbeLink, recoverProbes, linkNeeded, MOMENTS, MOMENT_RULES, PREP, momentCheck, momentPing, moment, prep, brace, stunned, seenInc, detectLevel, SEEKER_LINEAGE, setBrace: (s, on) => brace(s, on, 'co'), braceNeeded, crewEff, treat, GLOAD, CREW };
+  return { desigOf, setFinMode, isSensed, onTac, THEIR_W, illum, reflOf, ourRefl, scarUs, triageView, triageLabel, triageProgress, updateTriage, chainFile, chainThem, chainSummary, chainSignal, updateChain, newSandbox, CHAIN: CH, flipAhead, setLaunch, setCharge, setTubeKind, tubeKind, TUBE_KINDS, capOf, capEm, capSum, shownAn, phenOf, PHEN, LAUNCH, theirVis, CATS, CAT_NAME, visBreakdown, ourSigCat, updateVisibility, isShown, knowledge, rsFx, firingSolution, hunchFor, hunchAnswer, launchDecoy, decoyPos, decoyLit, commandDestruct, NAV_STYLES, G_DETENTS, snapG, gBand, autoRoute, previewRoute, gPhys: gPhysNow, gState, upcomingLoad, forceLoad, knockOut, moveKo, captainTakes, captainLeaves, koOf, evt, brgOf, setPD, probe: probeSalvo, markHostile, pdIntercept, emit, setDifficulty, getDifficulty, DIFFICULTY, applyPlayer, RULES, PLAYER, AI, maneuver, trackState, redlineBurn, navBlocked, reanalyze, investigate, heatRate, visIf, arenaPlan, PARTS, MODULES, salvage, reactOf, WARHEAD, HPMAX, dmgEst, landings, perf, symbolFor, shipClass, LOADOUTS, startVent, stopVent, ourVis, enemyVis, infoMult, backdrop, blocked, rangeF, refreshSolution, uncertainty, missilePos, setRoute, relBearing, planInfo, navState, navStart, enemyThrust, enemyState, solveInfo, resolution, P, POSTURE, ANALYSTS, THRESH, goQuiet, advice, setPellAct, newHunt, tick, assign, lockContact, dismissContact, fire, retreat, fanInfo, estAt, spreadAt, START, setOrder, setSpeed, pingContact, displayPos, SPEED, truePos, selfRisk, fireClose, closeInfo, volleyFx, cat, exposure, classify, stealthState, challenge, hailContact, hailLine, HAIL, roleOf, PSET, deployProbes, setProbeLink, recoverProbes, linkNeeded, MOMENTS, MOMENT_RULES, PREP, momentCheck, momentPing, moment, prep, brace, stunned, seenInc, detectLevel, SEEKER_LINEAGE, setBrace: (s, on) => brace(s, on, 'co'), braceNeeded, crewEff, treat, GLOAD, CREW };
 })();
 if (typeof module !== 'undefined') module.exports = HuntRT;
