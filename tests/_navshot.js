@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), out = process.argv[2], types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary' };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0, async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:' + srv.address().port + '/web/ship3d_babylon/cic.html?mute=1'); await p.waitForFunction(() => window.CIC_SHELL && window.LS && LS.ctx && LS.ctx.nav, { timeout: 120000 }); await p.waitForTimeout(4000);
+  await p.evaluate(() => { const N = LS.ctx.nav; N.draft = [{ x: 90, y: 150, g: 1, flip: .25, speed: 'v3', kind: 'turn' }, { x: 200, y: 155, g: 2, flip: .25, speed: 'v5', kind: 'turn' }, { x: 210, y: 95, g: 1, flip: .25, kind: 'stop' }]; N.sel = { t: 'leg', i: 1 }; });
+  await p.waitForTimeout(2500); console.log(await p.evaluate(() => { try { const c = document.createElement('canvas'); c.width = 1024; c.height = 768; LS.P.nav(c.getContext('2d'), 0); return 'drew ok'; } catch (e) { return 'ERR ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | '); } }));
+  const url = await p.evaluate(() => { const m = SHIP_BJS.sc.getMeshByName('scr:nav'); const t = m.material.emissiveTexture || m.material.diffuseTexture; const c = t.getContext ? t.getContext().canvas : t._canvas; return c.toDataURL('image/png'); });
+  fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); console.log('errors', errs.slice(0, 3)); await b.close(); srv.close(); });

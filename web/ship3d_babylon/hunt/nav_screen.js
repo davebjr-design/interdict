@@ -10,7 +10,7 @@
   LS.ctx.nav = N;
   const BAND = { quiet: '#3fd38a', firm: '#3ddbd0', combat: '#f0ab3a', emergency: '#ff4a3d' };
   const STYLES = ['stealth', 'standard', 'combat', 'emergency'];
-  const SPD = [['v1', '20'], ['v2', '40'], ['v3', '60'], ['v4', '80'], ['v5', '100'], ['ab', 'RED']], spdLab = k => (SPD.find(x => x[0] === k) || [0, '--'])[1];
+  const SPD = [['v1', '20'], ['v2', '40'], ['v3', '60'], ['v4', '80'], ['v5', '100'], ['ab', '150']] /* top speed of a leg, m/s (the engine's SPEED rungs: v km/gmin x 1000/60); 150 is the redline rung */, spdLab = k => (SPD.find(x => x[0] === k) || [0, '--'])[1];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const toPx = (wx, wy) => ({ x: MX + MS / 2 + (wx - N.v.cx) * N.v.k, y: MY + MS / 2 + (wy - N.v.cy) * N.v.k });
   const toWorld = (x, y) => ({ x: N.v.cx + (x - MX - MS / 2) / N.v.k, y: N.v.cy + (y - MY - MS / 2) / N.v.k });
@@ -27,8 +27,8 @@
     for (let i = 0; i < n; i++) for (const k of ['leg', 'wp']) { const q = N.draft[i], on = N.sel && N.sel.t === k && N.sel.i === i, x = MX + 74 + (i * 2 + (k === 'wp' ? 1 : 0)) * cw, v = k === 'wp' ? (q.flip != null ? q.flip : 1) : (q.g != null ? q.g : 1), col = BAND[e.gBand(v)];
       g.fillStyle = on ? col : col + '30'; g.fillRect(x, y0, cw - 2, 26); g.strokeStyle = on ? '#fff' : col; g.lineWidth = on ? 3 : 1.5; g.strokeRect(x, y0, cw - 2, 26); g.fillStyle = on ? '#04100d' : C.txt; g.font = 'bold 13px ' + FONT; g.textAlign = 'center'; g.fillText((k === 'wp' ? 'E' : 'L') + (i + 1), x + (cw - 2) / 2, y0 + 17); g.textAlign = 'left'; LS.reg(x, y0, cw - 2, 26, 'nav:sel:' + k + ':' + i, (k === 'wp' ? 'Elbow ' : 'Leg ') + (i + 1)); }
     const y1 = y0 + 36, q = N.sel && N.draft[N.sel.i];
-    if (!q) { g.fillStyle = C.dim; g.font = '15px ' + FONT; g.fillText(n ? 'Pick a leg (L) or an elbow (E) to set it on its own. Legs: burn g and speed. Elbows: flip g and turn.' : '', MX, y1 + 24); return; }
-    if (N.sel.t === 'leg') { g.fillStyle = C.txt; g.font = 'bold 16px ' + FONT; g.fillText('LEG ' + (N.sel.i + 1) + ' SPEED', MX, y1 + 28); const cur = q.speed || styleDef(N.style).speed; SPD.forEach(([k, l], i) => LS.btn(g, MX + 150 + i * 74, y1, 70, 44, l, 'nav:spd:' + k, { col: k === 'ab' ? C.hos : C.amber, on: cur === k, fs: 20 })); }
+    if (!q) { g.fillStyle = C.dim; g.font = '15px ' + FONT; g.fillText(n ? 'Pick a leg (L) or an elbow (E) to set it on its own. Legs: burn g and top speed. Elbows: flip g and turn.' : '', MX, y1 + 24); return; }
+    if (N.sel.t === 'leg') { g.fillStyle = C.dim; g.font = '15px ' + FONT; g.fillText('LEG ' + (N.sel.i + 1) + ': set its burn g and top speed on the right.', MX, y1 + 28); }   // the speed control moved beside the g bar (Dave 2026-12-02: they belong together)
     else { const last = N.sel.i === N.draft.length - 1; g.fillStyle = C.txt; g.font = 'bold 16px ' + FONT; g.fillText('ELBOW ' + (N.sel.i + 1) + ' TURN', MX, y1 + 28);
       if (last) { g.fillStyle = C.dim; g.font = '16px ' + FONT; g.fillText('Final point: the ship always stops here.', MX + 150, y1 + 28); }
       else { LS.btn(g, MX + 150, y1, 220, 44, 'CARRY THROUGH', 'nav:kind:turn', { col: C.pas, on: q.kind !== 'stop', fs: 18 }); LS.btn(g, MX + 380, y1, 220, 44, 'STOP HERE', 'nav:kind:stop', { col: C.amber, on: q.kind === 'stop', fs: 18 }); } }
@@ -74,18 +74,23 @@
     const sy = MY + 176, gv = gOf(), what = !N.sel ? 'SELECT A MARKER OR LEG' : N.sel.t === 'wp' ? 'ELBOW ' + (N.sel.i + 1) + ': FLIP G' : 'LEG ' + (N.sel.i + 1) + ': BURN G';
     g.fillStyle = C.txt; g.font = 'bold 20px ' + FONT; g.fillText(what, PX, sy); g.textAlign = 'right'; g.fillStyle = gv != null ? BAND[e.gBand(gv)] : C.dim; g.font = 'bold 28px ' + FONT; g.fillText(gv != null ? gv.toFixed(gv % 1 ? 2 : 1) + ' g' : '', PX + PW, sy + 2); g.textAlign = 'left';
     const D = e.G_DETENTS, cw = PW / D.length;
-    D.forEach((v, i) => { const x = PX + i * cw, on = gv != null && Math.abs(gv - v) < 1e-6, col = BAND[e.gBand(v)]; g.fillStyle = on ? col : col + '30'; g.fillRect(x + 1, sy + 20, cw - 2, 52); if (LS.hov('nav:g:' + v)) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x + 1, sy + 20, cw - 2, 52); } LS.reg(x, sy + 20, cw, 52, 'nav:g:' + v, v + ' g'); });
-    const xAt = v => PX + (D.indexOf(v) + 0.5) * cw; g.fillStyle = C.amber; g.fillRect(xAt(2) - 1, sy + 14, 3, 66); g.font = '13px ' + FONT; g.fillText('2g strain', xAt(2) - 28, sy + 94);
-    const tol = weakest(); if (tol) { const x = PX + clamp(D.findIndex(v => v >= tol) < 0 ? D.length : D.findIndex(v => v >= tol), 0, D.length) * cw; g.fillStyle = C.hos; g.fillRect(x - 1, sy + 14, 3, 66); g.fillText('blackout ' + tol.toFixed(1), Math.min(x - 30, PX + PW - 90), sy + 110); }
-    g.font = '13px ' + FONT; g.fillStyle = BAND.quiet; g.fillText('QUIET', PX, sy + 130); g.fillStyle = BAND.firm; g.fillText('FIRM', PX + cw * 3.6, sy + 130); g.fillStyle = BAND.combat; g.fillText('COMBAT', PX + cw * 6.6, sy + 130); g.fillStyle = BAND.emergency; g.fillText('EMERGENCY', PX + cw * 9.6, sy + 130);
+    D.forEach((v, i) => { const x = PX + i * cw, on = gv != null && Math.abs(gv - v) < 1e-6, col = BAND[e.gBand(v)]; g.fillStyle = on ? col : col + '30'; g.fillRect(x + 1, sy + 20, cw - 2, 44); if (LS.hov('nav:g:' + v)) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x + 1, sy + 20, cw - 2, 44); } LS.reg(x, sy + 20, cw, 44, 'nav:g:' + v, v + ' g'); });
+    const xAt = v => PX + (D.indexOf(v) + 0.5) * cw; g.fillStyle = C.amber; g.fillRect(xAt(2) - 1, sy + 14, 3, 56); g.font = '13px ' + FONT; g.fillText('2g strain', xAt(2) - 28, sy + 84);
+    const tol = weakest(); if (tol) { const x = PX + clamp(D.findIndex(v => v >= tol) < 0 ? D.length : D.findIndex(v => v >= tol), 0, D.length) * cw; g.fillStyle = C.hos; g.fillRect(x - 1, sy + 14, 3, 56); g.fillText('blackout ' + tol.toFixed(1), Math.min(x - 30, PX + PW - 90), sy + 84); }
+    // ---- top speed: the same kind of bar, right under burn g, because the two work together (burn at that g until the leg reaches its top speed, coast, flip, brake)
+    const sb = sy + 112, ql = N.sel && N.sel.t === 'leg' && N.draft[N.sel.i], spd = ql ? (ql.speed || styleDef(N.style).speed) : null, SPC = { v1: '#2f8f7d', v2: '#36a891', v3: '#3ddbd0', v4: '#7fe0c8', v5: '#f0ab3a', ab: '#ff4a3d' };
+    g.fillStyle = ql ? C.txt : C.dim; g.font = 'bold 20px ' + FONT; g.fillText(ql ? 'LEG ' + (N.sel.i + 1) + ': TOP SPEED' : 'TOP SPEED: PICK A LEG', PX, sb); g.textAlign = 'right'; g.fillStyle = spd ? SPC[spd] : C.dim; g.font = 'bold 28px ' + FONT; g.fillText(spd ? spdLab(spd) + ' m/s' : '', PX + PW, sb + 2); g.textAlign = 'left';
+    const sw2 = PW / SPD.length; SPD.forEach(([k, l], i) => { const x = PX + i * sw2, on = spd === k, col = SPC[k]; g.fillStyle = on ? col : col + (ql ? '30' : '18'); g.fillRect(x + 1, sb + 20, sw2 - 2, 44); if (ql && LS.hov('nav:spd:' + k)) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x + 1, sb + 20, sw2 - 2, 44); }
+      g.fillStyle = on ? '#04100d' : ql ? C.txt : C.dim; g.font = 'bold 17px ' + FONT; g.textAlign = 'center'; g.fillText(l, x + sw2 / 2, sb + 48); g.textAlign = 'left'; if (ql) LS.reg(x, sb + 20, sw2, 44, 'nav:spd:' + k, k === 'ab' ? 'Top speed 150 m/s (redline: the heat sink fills fast)' : 'Top speed ' + l + ' m/s'); });
+    g.font = '13px ' + FONT; g.fillStyle = C.dim; g.fillText('coasts once it gets there', PX, sb + 82); g.fillStyle = C.hos; g.textAlign = 'right'; g.fillText('150 = redline', PX + PW, sb + 82); g.textAlign = 'left';
     // ---- readout
-    const ry = sy + 160; g.fillStyle = C.dim; g.font = 'bold 20px ' + FONT; g.fillText(pv ? 'THIS ROUTE' : 'NO ROUTE DRAFTED', PX, ry);
+    const ry = sy + 222; g.fillStyle = C.dim; g.font = 'bold 20px ' + FONT; g.fillText(pv ? 'THIS ROUTE' : 'NO ROUTE DRAFTED', PX, ry);
     if (pv) {
       const rows = [['TIME', LS.fmtS(pv.timeSec)], ['PROPELLANT', pv.propT.toFixed(1) + ' t'], ['PEAK G', pv.peakG.toFixed(1)], ['FLIPS', pv.flips.length + (pv.flips.length ? ' · longest ' + Math.round(Math.max(...pv.flips.map(f => f.dur))) + ' s' : '')], ['STRAIN LINE', pv.strainCrossings ? pv.strainCrossings + ' crossing' + (pv.strainCrossings > 1 ? 's' : '') : 'none']];
-      rows.forEach(([k, v], i) => { g.fillStyle = C.dim; g.font = '18px ' + FONT; g.fillText(k, PX, ry + 30 + i * 26); g.fillStyle = C.txt; g.textAlign = 'right'; g.fillText(v, PX + PW, ry + 30 + i * 26); g.textAlign = 'left'; });
-      const fy = ry + 30 + rows.length * 26 + 6, cur = (e.gState ? e.gState(s) : []).reduce((a, c) => a + c.fat, 0) / 5, fc = clamp(cur + pv.fatigue, 0, 1);
+      rows.forEach(([k, v], i) => { g.fillStyle = C.dim; g.font = '18px ' + FONT; g.fillText(k, PX, ry + 28 + i * 24); g.fillStyle = C.txt; g.textAlign = 'right'; g.fillText(v, PX + PW, ry + 28 + i * 24); g.textAlign = 'left'; });
+      const fy = ry + 28 + rows.length * 24 + 4, cur = (e.gState ? e.gState(s) : []).reduce((a, c) => a + c.fat, 0) / 5, fc = clamp(cur + pv.fatigue, 0, 1);
       g.fillStyle = C.dim; g.font = '18px ' + FONT; g.fillText('CREW FATIGUE', PX, fy); g.fillStyle = '#ffffff18'; g.fillRect(PX + 150, fy - 12, PW - 150, 16); g.fillStyle = fc >= .75 ? C.hos : fc >= .5 ? C.amber : C.ok; g.fillRect(PX + 150, fy - 12, (PW - 150) * fc, 16); g.fillStyle = '#fff'; g.fillRect(PX + 150 + (PW - 150) * cur - 1, fy - 14, 3, 20);
-      pv.warn.slice(0, 2).forEach((w, i) => { g.fillStyle = C.amber; g.font = '14px ' + FONT; g.fillText(w.slice(0, 44), PX, fy + 28 + i * 18); });
+      pv.warn.slice(0, 1).forEach(w => { g.fillStyle = C.amber; g.font = '14px ' + FONT; g.fillText(w.slice(0, 44), PX, fy + 22); });
     }
     LS.btn(g, PX, H - 104, 160, 60, 'ENGAGE', 'nav:engage', { col: C.ok, off: !N.draft.length, fs: 24 }); LS.btn(g, PX + 168, H - 104, 80, 60, 'UNDO', 'nav:undo', { col: C.amber, off: !N.draft.length, fs: 18 }); LS.btn(g, PX + 252, H - 104, 80, 60, 'CLEAR', 'nav:clear', { col: C.hos, off: !N.draft.length && !N.sel, fs: 18 });
     g.fillStyle = C.dim; g.font = '14px ' + FONT; g.fillText(s.posture === 'route' ? 'FLYING A PLAN' : 'HOLDING', PX, H - 28);
