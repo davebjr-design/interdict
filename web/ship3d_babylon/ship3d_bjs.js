@@ -823,7 +823,7 @@
     if (FX.sh > .01) { FX.sh *= Math.pow(.02, dt); cv2.style.transform = 'translate(' + ((Math.random() - .5) * 18 * FX.sh).toFixed(1) + 'px,' + ((Math.random() - .5) * 18 * FX.sh).toFixed(1) + 'px)'; } else if (FX.sh) { FX.sh = 0; cv2.style.transform = ''; }
     stT += dt; if (stT < .25) return; stT = 0; if (typeof CTL === 'undefined') return;
     const c = CTL.topCall && CTL.topCall(), key = c ? c.id + ':' + c.state : ''; if (key !== callKey) { callKey = key; if (!c) callBox.style.display = 'none'; else { callBox.style.display = 'block'; callBox.innerHTML = '<b style="color:#f0ab3a">' + String(c.officer).toUpperCase() + ' · ' + String(c.station || '').toUpperCase() + '</b><div style="margin:4px 0">' + c.line + '</div>' + (c.opts || []).map((o, i) => '<button type="button" data-i="' + i + '" style="margin:2px 4px 0 0">' + (i + 1) + '  ' + o.label + '</button>').join('') + (c.state === 'raised' ? '<button type="button" data-wait="1" style="margin:2px 4px 0 0;opacity:.85">0  Wait</button>' : '') + '<div style="opacity:.6;font-size:11px;margin-top:3px">1-5 answer · 0 wait (they will ask again) · no answer: the crew takes its default</div>'; } }
-    stBox.textContent = 'BRACE ' + CIC.braceState().toUpperCase() + ' · TIME x' + CIC.tscale + ' · SOUND ' + (window.AUD && AUD.muted ? 'OFF' : 'ON') + '  |  B brace · T time · Space ack · K mute' + (st.zoom ? ' · C L P O X R M U Y H Z F G [ ] Tab' : '');
+    stBox.textContent = 'BRACE ' + CIC.braceState().toUpperCase() + ' · TIME x' + CIC.tscale + ' · SOUND ' + (window.AUD && AUD.muted ? 'OFF' : 'ON') + '  |  B ' + (CIC.braceState() === 'free' ? 'brace' : 'release brace') + ' · T time · Space ack · K mute' + (st.zoom ? ' · C L P O X R M U Y H Z F G [ ] Tab' : '');
   }
   // radial menu on a right-click of a contact on a zoomed screen
   const radEl = document.createElement('div'); radEl.style.cssText = 'position:fixed;display:none;z-index:25;width:0;height:0'; document.body.appendChild(radEl);
@@ -831,7 +831,8 @@
   const RADIAL = window.RADIAL = { open: false, items: null, cx: 0, cy: 0, sticky: false, sel: -1, by: null }, ptr = { x: 0, y: 0 };
   addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; if (RADIAL.open && !RADIAL.sticky) radHover(); }, true);
   const radClose = () => { radEl.style.display = 'none'; RADIAL.open = false; RADIAL.items = null; RADIAL.by = null; };
-  const idItem = (id, lab) => ({ lab, id, off: typeof CTL !== 'undefined' && CTL.can(id).ok === false });
+  const braceLab = () => typeof CTL !== 'undefined' && CTL.braceState && CTL.braceState() !== 'free' ? 'RELEASE BRACE' : 'BRACE';   // the brace item names what it will do
+  const idItem = (id, lab) => ({ lab: id === 'brace' ? braceLab() : lab, id, off: typeof CTL !== 'undefined' && CTL.can(id).ok === false });
   function radIndex() { const n = RADIAL.items.length, dx = ptr.x - RADIAL.cx, dy = ptr.y - RADIAL.cy; if (Math.hypot(dx, dy) < 34) return -1; const a = Math.atan2(dy, dx) + Math.PI / 2, st2 = 2 * Math.PI / n; return Math.round(((a % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI)) / st2) % n; }
   function radHover() { const k = radIndex(); if (k !== RADIAL.sel) { RADIAL.sel = k; [...radEl.querySelectorAll('button')].forEach((b, i) => { b.style.background = i === k ? '#3a2d0c' : '#08201c'; b.style.borderColor = i === k ? '#f0ab3a' : '#7a5a1d'; }); if (k >= 0) snd2('tick'); } }
   function radialOpen(items, x, y, title, opts) {
