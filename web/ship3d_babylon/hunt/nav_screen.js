@@ -1,5 +1,5 @@
 /* NAV PLANNER, a live CRT screen (F7): plot a route on the map, set the burn g of each leg and the flip g of each elbow in half-g detents,
- * or press an Auto navigate style (stealth, standard, combat, emergency) and let the navigator fill the numbers in. The screen shows what the
+ * or press a Flight profile (stealth, standard, combat, emergency) to fill the numbers in for the whole route; edit any leg or elbow and the profile reads CUSTOM (Dave 2026-12-02: it was called Auto navigate, which overpromised). The screen shows what the
  * route would cost before it is engaged (time, propellant, peak g, strain-line crossings, forecast fatigue). Dave, 2026-11-21. Design: docs/nav_planner.md.
  * Clicks: the map region reports canvas coordinates through CTL.activate(id, {x, y}); every other control is an ordinary region id (nav:style:k, nav:g:v, nav:engage ...). */
 (function (root) {
@@ -18,6 +18,7 @@
   const weakest = () => { const e = E(), s = S(); if (!e.gState) return 0; const t = e.gState(s).filter(c => !c.ko).map(c => c.tol); return t.length ? Math.min(...t) : 0; };
   const styleDef = k => E().NAV_STYLES[k] || E().NAV_STYLES.standard;
   const gOf = () => { const q = N.sel && N.draft[N.sel.i]; return !q ? null : N.sel.t === 'wp' ? (q.flip != null ? q.flip : styleDef(N.style).flip) : (q.g != null ? q.g : styleDef(N.style).g); };
+  const isCustom = () => { const d = styleDef(N.style); return N.draft.some(q => (q.g != null ? q.g : d.g) !== d.g || (q.flip != null ? q.flip : d.flip) !== d.flip || (q.speed || d.speed) !== d.speed); };   // the drafted route no longer matches the lit profile
   const segDist = (px, py, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = clamp(((px - a.x) * dx + (py - a.y) * dy) / l2, 0, 1); return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy)); };
 
   // the leg / elbow strip under the map: pick any leg or elbow and set it on its own (Dave, 2026-11-23)
@@ -34,7 +35,7 @@
       else { LS.btn(g, MX + 150, y1, 220, 44, 'CARRY THROUGH', 'nav:kind:turn', { col: C.pas, on: q.kind !== 'stop', fs: 18 }); LS.btn(g, MX + 380, y1, 220, 44, 'STOP HERE', 'nav:kind:stop', { col: C.amber, on: q.kind === 'stop', fs: 18 }); } }
   }
   LS.P.nav = function (g, t) {
-    const s = S(), e = E(); LS.hdr(g, 'NAV PLANNER', C.pas, 'ROUTE · G · AUTO NAVIGATE');
+    const s = S(), e = E(); LS.hdr(g, 'NAV PLANNER', C.pas, 'ROUTE · G · FLIGHT PROFILE');
     const AR = (e.P && e.P.arena) || 240, HA = AR / 2, fit = v => N.view >= HA ? HA : Math.max(N.view, Math.min(AR - N.view, v));   // zoomed out: the arena centred; zoomed in: follow the ship but never pan past the edge
     N.v = { cx: fit(s.player.x), cy: fit(s.player.y), k: MS / (2 * N.view) };
     // ---- map
@@ -67,9 +68,10 @@
     g.fillStyle = C.dim; g.font = '15px ' + FONT; g.fillStyle = 'rgba(2,12,10,.75)'; g.fillRect(MX + 1, MY + MS - 24, 500, 22); g.fillStyle = C.dim; g.font = '14px ' + FONT; g.fillText('SPAN ' + (2 * N.view).toFixed(0) + ' KM · MAP: ADD · MARKER: ELBOW · LEG: BURN', MX + 6, MY + MS - 9);
     stripUI(g, e);
     LS.btn(g, MX + MS - 100, MY + 8, 44, 40, '+', 'nav:zoom+', { fs: 26, col: C.pas }); LS.btn(g, MX + MS - 50, MY + 8, 44, 40, '-', 'nav:zoom-', { fs: 26, col: C.pas });
-    // ---- right panel: auto navigate
-    g.fillStyle = C.dim; g.font = 'bold 20px ' + FONT; g.fillText('AUTO NAVIGATE', PX, MY + 14);
-    STYLES.forEach((k, i) => { const d = styleDef(k); LS.btn(g, PX + (i % 2) * 168, MY + 28 + Math.floor(i / 2) * 62, 160, 54, d.label.toUpperCase(), 'nav:style:' + k, { col: k === 'emergency' ? C.hos : k === 'combat' ? C.amber : k === 'stealth' ? C.sus : C.ok, on: N.style === k, fs: 20 }); });
+    // ---- right panel: flight profile (presets for the whole route); CUSTOM once any leg or elbow differs from the preset
+    const custom = isCustom(); g.fillStyle = C.dim; g.font = 'bold 20px ' + FONT; g.fillText('FLIGHT PROFILE', PX, MY + 14);
+    if (custom) { g.textAlign = 'right'; g.fillStyle = C.amber; g.font = 'bold 18px ' + FONT; g.fillText('CUSTOM', PX + PW, MY + 14); g.textAlign = 'left'; }
+    STYLES.forEach((k, i) => { const d = styleDef(k); LS.btn(g, PX + (i % 2) * 168, MY + 28 + Math.floor(i / 2) * 62, 160, 54, d.label.toUpperCase(), 'nav:style:' + k, { col: k === 'emergency' ? C.hos : k === 'combat' ? C.amber : k === 'stealth' ? C.sus : C.ok, on: N.style === k && !custom, fs: 20 }); });
     // ---- the g slider
     const sy = MY + 176, gv = gOf(), what = !N.sel ? 'SELECT A MARKER OR LEG' : N.sel.t === 'wp' ? 'ELBOW ' + (N.sel.i + 1) + ': FLIP G' : 'LEG ' + (N.sel.i + 1) + ': BURN G';
     g.fillStyle = C.txt; g.font = 'bold 20px ' + FONT; g.fillText(what, PX, sy); g.textAlign = 'right'; g.fillStyle = gv != null ? BAND[e.gBand(gv)] : C.dim; g.font = 'bold 28px ' + FONT; g.fillText(gv != null ? gv.toFixed(gv % 1 ? 2 : 1) + ' g' : '', PX + PW, sy + 2); g.textAlign = 'left';
@@ -112,7 +114,7 @@
       const w = toWorld(opt.x, opt.y), q = { x: clamp(w.x, 8, (e.P && e.P.arena || 240) - 8), y: clamp(w.y, 8, (e.P && e.P.arena || 240) - 8), kind: 'stop' }; applyStyle(q, N.style);
       if (N.draft.length) N.draft[N.draft.length - 1].kind = 'turn'; N.draft.push(q); N.sel = { t: 'wp', i: N.draft.length - 1 }; return { ok: true };
     }
-    if (id.startsWith('nav:style:')) { N.style = id.slice(10); N.draft.forEach(q => applyStyle(q, N.style)); toast('AUTO NAVIGATE: ' + styleDef(N.style).label.toUpperCase() + (N.draft.length ? ' (route re-plotted)' : ' (applies to the next waypoint)'), 'g'); return { ok: true }; }
+    if (id.startsWith('nav:style:')) { N.style = id.slice(10); N.draft.forEach(q => applyStyle(q, N.style)); toast('FLIGHT PROFILE: ' + styleDef(N.style).label.toUpperCase() + (N.draft.length ? ' (route re-plotted)' : ' (applies to the next waypoint)'), 'g'); return { ok: true }; }
     if (id.startsWith('nav:g:')) { const v = +id.slice(6), q = N.sel && N.draft[N.sel.i]; if (!q) { toast('Click a marker or a leg first', 'w'); return { ok: true }; } if (N.sel.t === 'wp') q.flip = v; else q.g = v; if (v > s.me.gStrain) toast(v + ' g is over the 2 g strain line: every use tires the crew', 'w'); return { ok: true }; }
     if (id.startsWith('nav:sel:')) { const [, , k, i] = id.split(':'); if (N.draft[+i]) N.sel = { t: k, i: +i }; return { ok: true }; }
     if (id.startsWith('nav:spd:')) { const q = N.sel && N.sel.t === 'leg' && N.draft[N.sel.i]; if (!q) { toast('Pick a leg first', 'w'); return { ok: true }; } q.speed = id.slice(8); return { ok: true }; }
