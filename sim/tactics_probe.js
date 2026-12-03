@@ -1,7 +1,7 @@
 /* Tactics probe (2026-11-20): plays the scripted captains against the real engine and reports what the g mechanics cost and what the fights look like.
  *   node sim/tactics_probe.js [--n 90] [--bots steady,dodger,quiet,camper] [--seed 9000]
  * Per bot: win%, hull lost, game minutes, propellant used (t), peak g-fatigue, blackouts, volleys fired at us, volleys that hurt, dry tank %. */
-const E = require(process.env.HUNT_ENGINE || '../web/hunt_rt_engine.js'), B = require('./hunt_bots.js');
+const E = require(process.env.HUNT_ENGINE || '../web/ship3d_babylon/hunt/hunt_rt_engine.js'), B = require('./hunt_bots.js');
 const ROOTS = { player: E.PLAYER, ai: E.AI, rules: E.RULES };
 const argv = process.argv.slice(2);
 argv.forEach((x, i) => { if (x === '--set' && argv[i + 1]) { const [p, v] = argv[i + 1].split('='), q = p.split('.'); ROOTS[q[0]][q[1]] = +v; } });

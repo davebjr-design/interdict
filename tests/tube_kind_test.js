@@ -1,5 +1,5 @@
 // Tube loads: missile tubes and probe tubes (Dave, 2026-11-23)
-const E = require('../web/hunt_rt_engine.js'); E.P.secPerMin = 16;
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'); E.P.secPerMin = 16;
 let fails = 0; const chk = (n, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + n); if (!ok) fails++; };
 const mk = () => E.newHunt(5, { nreal: 1, nlure: 0, entry: 'standard' });
 let s = mk(); chk('flag off: every tube is a missile tube and decoys still launch', E.tubeKind(s, 2) === 'msl' && E.launchDecoy(s, 30));

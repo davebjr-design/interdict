@@ -1,5 +1,5 @@
 // Station adapter + salvo presets (web/station_adapter.js, web/salvo_presets.js). node tests/adapter_test.js
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js'), SP = require('../web/salvo_presets.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js'), SP = require('../web/ship3d_babylon/hunt/salvo_presets.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin;
 const step = (A, s, secs, dt = 0.25) => { for (let t = 0; t < secs && !s.over; t += dt) { E.tick(s, dt / SPM); A.update(s, dt); } };

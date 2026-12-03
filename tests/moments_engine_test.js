@@ -1,6 +1,6 @@
 // Decision moments in the engine and the adapter (docs/mechanics_decisions.md): triggers, effects, frequency rules, M02 ping hold, underway prep. node tests/moments_engine_test.js
 // (tests/moments_test.js covers the hunt page's own M01 popup.)
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, R = E.MOMENT_RULES;
 const hunt = (seed = 1, o = {}) => { const s = E.newHunt(seed, Object.assign({ nreal: 1 }, o)); E.tick(s, 2); return s; };

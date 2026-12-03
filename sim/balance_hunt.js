@@ -10,7 +10,7 @@
  *   player.* / ai.* / rules.* (E.PLAYER, E.AI, E.RULES), warhead.he.w, hp.destroyer, diff.normal.punch.
  * Runs on child processes (default 2) and is deterministic for a given seed block. Used by docs/mechanics_balance.md. */
 const path = require('path'), cp = require('child_process');
-const E = require(process.env.HUNT_ENGINE || '../web/hunt_rt_engine.js'), B = require('./hunt_bots.js');   // HUNT_ENGINE=/path/to/frozen_engine.js runs a what-if against a snapshot
+const E = require(process.env.HUNT_ENGINE || '../web/ship3d_babylon/hunt/hunt_rt_engine.js'), B = require('./hunt_bots.js');   // HUNT_ENGINE=/path/to/frozen_engine.js runs a what-if against a snapshot
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = k => argv.includes('--' + k);

@@ -1,5 +1,5 @@
 // Station model tests (docs/systems_contract.md s8). node tests/station_model_test.js
-const S = require('../web/station_model.js'), E = require('../web/hunt_rt_engine.js');
+const S = require('../web/ship3d_babylon/hunt/station_model.js'), E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const run = (M, secs, step = 0.25) => { for (let t = 0; t < secs; t += step) M.tick(step); };
 

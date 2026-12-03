@@ -1,5 +1,5 @@
 // Per-leg burn g, per-elbow flip g, Auto navigate styles and route preview (Dave, 2026-11-21)
-const E = require('../web/hunt_rt_engine.js'), FL = require('../web/flight_model.js'); E.P.secPerMin = 16;
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), FL = require('../web/ship3d_babylon/hunt/flight_model.js'); E.P.secPerMin = 16;
 let fails = 0; const chk = (n, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + n); if (!ok) fails++; };
 const s = E.newHunt(5, { nreal: 0, nlure: 0, entry: 'standard' }); s.player.x = 100; s.player.y = 100;
 const A = { x: 100, y: 130 }, B = { x: 130, y: 130 };

@@ -1,6 +1,6 @@
 // Crew reports: four-part answers built from engine readings (Dave, 2026-11-24)
-const E = require('../web/hunt_rt_engine.js'); E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1;
-const CR = require('../web/crew_reports.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'); E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1;
+const CR = require('../web/ship3d_babylon/hunt/crew_reports.js');
 let fails = 0; const chk = (n, ok, x) => { console.log((ok ? 'ok    ' : 'FAIL  ') + n + (ok ? '' : '  ' + (x || ''))); if (!ok) fails++; };
 const mk = () => { const s = E.newHunt(5, { nreal: 1, nlure: 0, entry: 'standard' }); return s; };
 chk('every interaction has five patterns of four parts', Object.keys(CR.PATTERNS).every(o => Object.entries(CR.PATTERNS[o]).every(([v, a]) => a.length === 5 && a.every(p => p.split('|').length === 4))), 'pattern shape');

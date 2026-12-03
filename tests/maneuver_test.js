@@ -1,7 +1,7 @@
 // flip aggressiveness: node tests/maneuver_test.js
 // ---- maneuver aggressiveness (flip g) ----
 {
-  const FL = require('../web/flight_model.js'); let bad = 0; const eq = (n, a, b, tol) => { if (Math.abs(a - b) > tol) { bad++; console.log('FAIL ' + n + ': ' + a + ' vs ' + b); } else console.log('ok    ' + n); };
+  const FL = require('../web/ship3d_babylon/hunt/flight_model.js'); let bad = 0; const eq = (n, a, b, tol) => { if (Math.abs(a - b) > tol) { bad++; console.log('FAIL ' + n + ': ' + a + ' vs ' + b); } else console.log('ok    ' + n); };
   for (const [m, r, T] of [['normal', 50, 29.1], ['normal', 70, 34.4], ['firm', 50, 14.5], ['combat', 50, 8.4], ['combat', 70, 9.9], ['emergency', 50, 5.9]]) eq('180 deg flip ' + m + ' r=' + r, FL.rotTime(Math.PI, FL.maneuverShip(m, r)), T, 0.15);
   const S = FL.maneuverShip('combat', 57), T = FL.rotTime(Math.PI, S), w = Math.sqrt(Math.PI * S.alpha);
   eq('peak felt g at mid flip = target', FL.rotG(S.alpha, w, 57), 3, 0.01);
@@ -14,7 +14,7 @@
 
 // ---- auto-brace ahead of a planned turn (docs/firing_solution_and_g_load.md s1a) ----
 {
-  const E = require('../web/hunt_rt_engine.js'), SPM = E.RULES.secPerMin; let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
+  const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), SPM = E.RULES.secPerMin; let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
   const mk = mode => { const s = E.newHunt(31, { nreal: 1, entry: 'standard' }); s.maneuver = mode; s.player.x = 60; s.player.y = 60; E.setSpeed(s, 'v3'); E.setRoute(s, [{ x: 75, y: 60 }, { x: 75, y: 75 }]); return s; };   // short legs so the corner comes within the run, before the hunt's first volley
   for (const [mode, expectBrace] of [['normal', false], ['combat', true]]) {
     const s = mk(mode); let braced = false, planned = null; for (let t = 0; t < 250 && !s.over; t += 0.25) { E.tick(s, 0.25 / SPM); if (s.brace !== 'free') braced = true; const ev = (s.evts || []).find(e => e.type === 'brace_plan'); if (ev && !planned) planned = ev; }

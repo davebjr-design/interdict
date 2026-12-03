@@ -1,5 +1,5 @@
 // Engine contract tests (docs/systems_contract.md s7 items 1-5). node tests/engine_contract_test.js
-const E = require('../web/hunt_rt_engine.js'), S = require('../web/station_model.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), S = require('../web/ship3d_babylon/hunt/station_model.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const reals = s => s.an.filter(a => a.kind === 'real');
 const dist = (s, a) => { const p = E.truePos(a, s.t); return Math.hypot(p.x - s.player.x, p.y - s.player.y); };

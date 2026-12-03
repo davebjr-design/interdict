@@ -1,5 +1,7 @@
 # Control room rebuild: plan for approval (2026-12-02, revision 2)
 
+> **Superseded in part (2026-12-02/03).** The layout, the unit/bay system, the trim, the hatch lamps and the collision rules below stand. The **art method does not**: Dave rejected the generated pieces (Gemini images, Meshy models, painted flats, upscaling) and the inked style. Current method: every unit and station is **built in code** to its bay (`ship3d_bjs.js`, `KIT` and `buildConsole`), detailed with the **Quaternius Modular Sci-Fi kit** (CC0; `glb/kit_qms.glb`, `design/kits/README.md`) and **textured metal** (`hunt/metal_tex.js`: worn paint, perforated back sheets, black ribbed bay walls, tread-plate deck, scuffed overlay on the stations). Cartoon banding and outlines are off in the CIC. Stations: one perforated backboard per unit, desk, sloped deck, plain bezels like the main viewer; engineering is one vertical column (alerts, readout, gauges). The credit budget and the per-piece Gemini/Meshy steps below are history.
+
 **History.**
 - Dave, 2026-12-02: the procedural fit-out "went badly" (objects overlapping, ladders to nowhere, cables in front of screens). He approved rebuilding the room from generated pieces: stations without physical controls, everything the room has now kept, done step by step and consistent with the docs.
 - Revision 1 (floor plan, two concept images): the layout is fine.

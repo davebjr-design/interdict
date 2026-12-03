@@ -1,4 +1,4 @@
-const E=require('/home/claude/interdict/web/hunt_rt_engine.js');const P=E.P;
+const E=require('../web/ship3d_babylon/hunt/hunt_rt_engine.js');const P=E.P;
 const s=E.newHunt(5);const log=[];
 const chk=(m,c)=>{console.log(c?'ok  ':'FAIL',m)};
 E.setSpeed(s,'v2');E.setRoute(s,[{x:s.player.x+200,y:s.player.y}]);

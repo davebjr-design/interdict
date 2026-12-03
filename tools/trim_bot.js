@@ -1,7 +1,7 @@
 /* Trim balance check: a simple bot plays the same seeds with no trim and with each trim.
  * Run: node tools/trim_bot.js [hunts]   Policy: analysts on the least-known open contacts, lock likely ships,
  * dismiss likely junk, fire when the solution is ready, vent when the sink passes 85%, retreat under 35 hull. */
-const E = require('../web/hunt_rt_engine.js'), T = require('../web/trims.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), T = require('../web/trims.js');
 const N = +process.argv[2] || 60;
 function play(seed, trims, opts) {
   T.applyP(E.P, trims); const s = E.newHunt(seed, opts); T.applyShip(s, trims); let spooled = false;

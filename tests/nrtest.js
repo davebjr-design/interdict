@@ -1,4 +1,4 @@
-const E=require('/home/claude/interdict/web/hunt_rt_engine.js');
+const E=require('../web/ship3d_babylon/hunt/hunt_rt_engine.js');
 const cnt={1:0,2:0,3:0};let bad=0;
 for(let i=0;i<300;i++){const n=1+Math.floor(Math.random()*3);const s=E.newHunt(1000+i,{nreal:n});cnt[n]++;
  const real=s.an.filter(a=>a.kind==='real').length; if(real!==n||s.an.length!==E.P.N)bad++;

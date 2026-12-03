@@ -6,7 +6,7 @@
  * The bot plays through sim/hunt_bots.js. Moments are answered the instant they are raised (the adapter would take a few seconds; the engine effect is the same).
  * M02 only fires on a ping, so its bot is pingfire (the passive-patient pinger) and E.pingContact is wrapped to ask E.momentPing first.
  * Deterministic: seeds 9000+i, 1 + i % 3 warships, entries cycling standard / dark / fast. */
-const E = require(process.env.HUNT_ENGINE || '../web/hunt_rt_engine.js'), B = require('./hunt_bots.js');
+const E = require(process.env.HUNT_ENGINE || '../web/ship3d_babylon/hunt/hunt_rt_engine.js'), B = require('./hunt_bots.js');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const N = +opt('n', 240), DIFF = opt('diff', 'normal'), ONLY = opt('only', 'M01,M02,M03,M04,M07,M09').split(','), BOT = opt('bot', null), ENTRIES = ['standard', 'dark', 'fast'];
 const ping0 = E.pingContact; let ENABLED = [];

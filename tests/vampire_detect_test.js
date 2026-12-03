@@ -1,7 +1,7 @@
 // Vampire detection rule (docs/mechanics_vampire_detect.md): a launch is seen with the probability of the observer's detection level of the launcher,
 // a seeker that goes hot is always seen, a blind volley (seeker never hot) whose launch roll failed is never called, and point defence engages only seen volleys.
 // node tests/vampire_detect_test.js
-const E = require('../web/hunt_rt_engine.js'), fs = require('fs'), path = require('path');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), fs = require('fs'), path = require('path');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin;
 const calm = (seed, o) => E.newHunt(seed, Object.assign({ nreal: 1, entry: 'standard' }, o));

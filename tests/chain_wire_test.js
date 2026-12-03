@@ -1,5 +1,5 @@
 // The sensor chain wired into the hunt engine behind RULES.chain (Dave, 2026-12-02)
-const E = require('../web/hunt_rt_engine.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js');
 let fails = 0; const chk = (n, ok, x) => { console.log((ok ? 'ok    ' : 'FAIL  ') + n + (x != null ? '  [' + x + ']' : '')); if (!ok) fails++; };
 const mins = (s, m) => { for (let i = 0; i < m * 20; i++) E.tick(s, 0.05); };
 { E.P.chain = 0; const s = E.newHunt(11, {}); mins(s, 2); chk('switch off: no contact files, the old game is untouched', s.an.every(a => !a.cf) && E.chainFile(s, 0) === null); }

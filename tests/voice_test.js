@@ -7,7 +7,7 @@ globalThis.speechSynthesis = {
   speak(u) { spoken.push({ text: u.text, voice: u.voice && u.voice.name, pitch: u.pitch }); pending = u; setTimeout(() => { if (pending === u) { pending = null; u.onend && u.onend(); } }, 20); },
   cancel() { pending = null; }
 };
-const V = require('../web/voice.js');
+const V = require('../web/ship3d_babylon/hunt/voice.js');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   // order: higher priority first, FIFO within a priority; the first line is already speaking

@@ -1,5 +1,5 @@
 // Visibility tiers: per-category signature and sensors, unseen / transient / contact (Dave, 2026-11-22)
-const E = require('../web/hunt_rt_engine.js'); E.P.secPerMin = 16;
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'); E.P.secPerMin = 16;
 let fails = 0; const chk = (n, ok) => { console.log((ok ? 'ok    ' : 'FAIL  ') + n); if (!ok) fails++; };
 chk('four shared categories', JSON.stringify(E.CATS) === JSON.stringify(['thermal', 'em', 'reactor', 'optical']));
 const s0 = E.newHunt(5, { nreal: 2, nlure: 2, entry: 'standard' }); for (let i = 0; i < 50; i++) E.tick(s0, 0.1 / 16);

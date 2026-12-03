@@ -1,5 +1,5 @@
 // Player/enemy separation: trims and player-only effects touch s.me only; difficulty touches a.ai only; RNG streams are paired.
-const E = require('../web/hunt_rt_engine.js'), T = require('../web/trims.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), T = require('../web/trims.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) bad++; };
 const snap = o => JSON.stringify(o);
 const allTrims = Object.keys(T.T).filter(id => T.T[id].hunt !== false && !T.T[id].salvo);

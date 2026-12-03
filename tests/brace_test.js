@@ -1,5 +1,5 @@
 // The brace mechanic (docs/mechanics_brace.md): engine state machine, load, penalties, injuries, auto-brace, adapter, annunciator. node tests/brace_test.js
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js'), AN = require('../web/annunciator.js'), St = require('../web/station_model.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js'), AN = require('../web/ship3d_babylon/hunt/annunciator.js'), St = require('../web/ship3d_babylon/hunt/station_model.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, me = E.PLAYER;
 const run = (s, secs, dt = 0.25, A) => { for (let t = 0; t < secs && !s.over; t += dt) { E.tick(s, dt / SPM); if (A) A.update(s, dt); } };

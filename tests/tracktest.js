@@ -1,5 +1,5 @@
 // Tracking and solution model: solve-time ordering, cold targets losing the track, honest certainty, maneuver penalty.
-const E = require('../web/hunt_rt_engine.js'); const P = E.P;
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'); const P = E.P;
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) bad++; };
 function setup(o) {
   const s = E.newHunt(o.seed || 7, { layout: 'center' });

@@ -1,6 +1,6 @@
 // Answerbacks: an officer's follow-up question after an order (web/answerbacks.js, docs/answerbacks.md). node tests/answerbacks_test.js
-const E = require('../web/hunt_rt_engine.js'); E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1;
-const CR = require('../web/crew_reports.js'); const AD = require('../web/station_adapter.js'), AB = require('../web/answerbacks.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'); E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1;
+const CR = require('../web/ship3d_babylon/hunt/crew_reports.js'); const AD = require('../web/ship3d_babylon/hunt/station_adapter.js'), AB = require('../web/ship3d_babylon/hunt/answerbacks.js');
 let bad = 0; const chk = (m, c, x) => { console.log(c ? 'ok   ' : 'FAIL ', m + (c ? '' : '  ' + (x || ''))); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, run = (s, secs, A, out) => { for (let t = 0; t < secs && !s.over; t += 0.25) { E.tick(s, 0.25 / SPM); if (A) { const o = A.update(s, 0.25); if (out) out.push(...o); } } };
 const start = (seed, opt) => { const s = E.newHunt(seed, Object.assign({ nreal: 1, entry: 'standard' }, opt)); const A = AD.create({ engine: E, seed, moments: false }); A.update(s, 0); run(s, 30, A); return { s, A }; };
@@ -10,7 +10,7 @@ const answer = (A, call, verb) => { const i = call.opts.findIndex(o => o.verb ==
 // the table itself
 chk('five answerbacks, each with a question, two options, a default and a cost', AB.DEFS.length === 5 && AB.DEFS.every(D => D.opts.length >= 2 && (typeof D.def === 'function' || (D.def >= 0 && D.def < D.opts.length)) && D.cost && D.line));
 chk('every option verb is handled, either here or by the adapter', AB.DEFS.every(D => D.opts.every(o => AB.VERB[o.verb] || ['rescan'].includes(o.verb))));
-chk('every row is registered with the station model', AB.DEFS.every(D => require('../web/station_model.js').ROWS[D.id]));
+chk('every row is registered with the station model', AB.DEFS.every(D => require('../web/ship3d_babylon/hunt/station_model.js').ROWS[D.id]));
 chk('the default is always the drilled, no-surprise answer (the second option; AB4 keeps the current setting)', AB.DEFS.every(D => D.def === 1 || typeof D.def === 'function'));
 
 // AB1 Dace: fins out

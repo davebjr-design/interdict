@@ -8,7 +8,7 @@
  *   random   a baseline that presses buttons with no plan.
  * --trims adds the old trim_bot table (cautious reader, each trim against no trim, same seeds).
  * Seeds are paired: hunt i uses seed 9000+i and 1 + i%3 warships for every strategy, so differences are the strategy's. */
-const E = require('../web/hunt_rt_engine.js'), T = require('../web/trims.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), T = require('../web/trims.js');
 const args = process.argv.slice(2), N = +(process.env.BB_N || args.find(a => /^\d+$/.test(a))) || 240, DIFF = args.find(a => /^(easy|normal|hard|all)$/.test(a)) || 'normal';
 const MAXT = 90, STEP = 0.1;   // game minutes: a hunt that runs past 90 minutes counts as a loss (timeout)
 const CONES = [0, 2, 4, 6, 9, 12];

@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
   const req = n => (typeof require !== 'undefined' ? require(n) : null);
-  const E = root.HuntRT || (typeof process !== 'undefined' && process.env.HUNT_ENGINE ? require(process.env.HUNT_ENGINE) : req('../web/hunt_rt_engine.js'));
+  const E = root.HuntRT || (typeof process !== 'undefined' && process.env.HUNT_ENGINE ? require(process.env.HUNT_ENGINE) : req('../web/ship3d_babylon/hunt/hunt_rt_engine.js'));
   const CONES = [0, 2, 4, 6, 9, 12];
   const EXP = (typeof process !== 'undefined' && process.env.BOT_OPT) ? JSON.parse(process.env.BOT_OPT) : {};   // exploration only: BOT_OPT='{"homing":true,"stand":40}'
   const live = s => E.shownAn(s).filter(a => a.kind === 'real' && a.state !== 'disabled');

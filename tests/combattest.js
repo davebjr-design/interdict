@@ -1,6 +1,6 @@
 // Combat rules from the 2026-10-31 audit: no instant ping solutions, quiet keeps drive heat, coilgun respects hit points,
 // a zero cone is not always best, idle players get found, lock never reveals the contact's kind.
-const E = require('../web/hunt_rt_engine.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) bad++; };
 function lone(seed, o = {}) {
   const s = E.newHunt(seed, { layout: 'center' }); s.bodies = []; s.player = { x: 120, y: 120 };

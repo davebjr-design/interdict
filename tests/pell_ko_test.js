@@ -1,5 +1,5 @@
 // Pell (the ship's AI) reports blackouts, grey-outs and recoveries, and never blacks out itself. node tests/pell_ko_test.js
-const E = require('../web/hunt_rt_engine.js'); let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'); let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, run = (s, secs, dt = 0.25) => { for (let t = 0; t < secs && !s.over; t += dt) E.tick(s, dt / SPM); };
 const calm = seed => E.newHunt(seed, { nreal: 1, entry: 'standard', braceAuto: 'off' });
 const pell = s => s.log.filter(l => l.who === 'Pell').map(l => l.text);

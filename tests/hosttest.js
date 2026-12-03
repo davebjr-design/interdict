@@ -1,4 +1,4 @@
-const E=require('/home/claude/interdict/web/hunt_rt_engine.js'),P=E.P;
+const E=require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'),P=E.P;
 const chk=(m,c)=>console.log(c?'ok  ':'FAIL',m);
 // firing marks hostile
 let found=0,vented=0,tot=0;

@@ -1,5 +1,5 @@
 // flipAhead: the live flip countdown the CIC shows (any rotation, gentle or hard). node tests/flip_ahead_test.js
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js'), St = require('../web/station_model.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js'), St = require('../web/ship3d_babylon/hunt/station_model.js');
 let bad = 0; const chk = (m, c, x) => { console.log(c ? 'ok   ' : 'FAIL ', m, c ? '' : (x || '')); if (!c) bad++; };
 const SPM = E.RULES.secPerMin;
 const start = seed => { const s = E.newHunt(seed, { nreal: 1, entry: 'standard' }), A = AD.create ? AD.create(s, E) : AD.make(s, E); return { s, A }; };

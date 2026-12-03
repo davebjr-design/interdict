@@ -1,5 +1,5 @@
 // Hail and transponder challenge (docs/hail_and_identification.md). node tests/hail_test.js
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, run = (s, secs, A) => { for (let t = 0; t < secs && !s.over; t += 0.25) { E.tick(s, 0.25 / SPM); if (A) A.update(s, 0.25); } };
 const rr = seed => { let x = seed >>> 0; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };

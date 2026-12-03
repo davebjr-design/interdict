@@ -1,5 +1,5 @@
 // The flight model inside the engine (docs/mechanics_flight.md, stage B2): the player ship flies the plan, velocity and heading are real, g and heat follow the thrust.
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, run = (s, secs, dt = 0.25) => { for (let t = 0; t < secs && !s.over; t += dt) E.tick(s, dt / SPM); };
 const fresh = (seed = 3, o = {}) => { const s = E.newHunt(seed, Object.assign({ nreal: 1, braceAuto: 'off' }, o)); s.bodies = []; return s; };

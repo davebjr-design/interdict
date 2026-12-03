@@ -1,5 +1,5 @@
 // Knocked-out crew (docs/mechanics_brace.md, docs/ship_animation_and_sandbox.md section 5). node tests/ko_test.js
-const E = require('../web/hunt_rt_engine.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, me = E.PLAYER;
 const run = (s, secs, dt = 0.25) => { for (let t = 0; t < secs && !s.over; t += dt) E.tick(s, dt / SPM); };

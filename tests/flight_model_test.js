@@ -1,5 +1,5 @@
 // Flight model (web/flight_model.js): closed-form checks. node tests/flight_model_test.js
-const F = require('../web/flight_model.js');
+const F = require('../web/ship3d_babylon/hunt/flight_model.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const S = F.SHIP, A = S.a100, d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const rng = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

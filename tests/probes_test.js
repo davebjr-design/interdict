@@ -1,5 +1,5 @@
 // Probe sets (docs/mechanics_probes.md): a matched rack of two, radio versus laser link. node tests/probes_test.js
-const E = require('../web/hunt_rt_engine.js'), AD = require('../web/station_adapter.js'), AN = require('../web/annunciator.js');
+const E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), AD = require('../web/ship3d_babylon/hunt/station_adapter.js'), AN = require('../web/ship3d_babylon/hunt/annunciator.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const SPM = E.RULES.secPerMin, evs = (s, t) => (s.evts || []).filter(e => e.type === t);
 const run = (s, secs, dt = 0.25, A) => { for (let t = 0; t < secs && !s.over; t += dt) { E.tick(s, dt / SPM); if (A) A.update(s, dt); } };

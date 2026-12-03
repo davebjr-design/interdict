@@ -1,5 +1,5 @@
 // Annunciator derivation and acknowledgement (docs/station_screens.md s1). node tests/annunciator_test.js
-const A = require('../web/annunciator.js'), E = require('../web/hunt_rt_engine.js'), St = require('../web/station_model.js');
+const A = require('../web/ship3d_babylon/hunt/annunciator.js'), E = require('../web/ship3d_babylon/hunt/hunt_rt_engine.js'), St = require('../web/ship3d_babylon/hunt/station_model.js');
 let bad = 0; const chk = (m, c) => { console.log(c ? 'ok   ' : 'FAIL ', m); if (!c) bad++; };
 const hunt = () => { const s = E.newHunt(3, { nreal: 2 }); E.tick(s, 0.05); return s; };
 

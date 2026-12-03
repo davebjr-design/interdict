@@ -1,5 +1,5 @@
 // Sensor chain: physical objects -> signal -> measurement -> identification and track -> contact file (Dave, 2026-12-02)
-const SC = require('../web/sensor_chain.js');
+const SC = require('../web/ship3d_babylon/hunt/sensor_chain.js');
 let fails = 0; const chk = (n, ok, x) => { console.log((ok ? 'ok    ' : 'FAIL  ') + n + (x != null ? '  [' + x + ']' : '')); if (!ok) fails++; };
 function run(kind, d, o) { o = o || {}; const obs = SC.makeObserver(o.obs), obj = SC.makeObject(kind, Object.assign({ p: { x: d, y: 0 } }, o.obj)), f = SC.newFile(1, o.seed), T = {};
   for (let t = 0; t < (o.T || 1800); t++) { if (o.script) o.script(t, obj, obs); obs.p.x += obs.v.x; obs.p.y += obs.v.y; SC.update(f, obj, obs, 1, { skill: o.skill, focus: o.focus !== false, ping: o.pingAt === t }); for (const st of [2, 3, 4]) if (f.stage >= st && T[st] == null) T[st] = t; if (o.at && o.at[t]) o.at[t](f); }

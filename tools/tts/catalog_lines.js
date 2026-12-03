@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* Expand the call catalog (web/station_model.js ROWS) into lines for tools/tts/render.py.
+/* Expand the call catalog (web/ship3d_babylon/hunt/station_model.js ROWS) into lines for tools/tts/render.py.
  *   node tools/tts/catalog_lines.js > /tmp/catalog_lines.json && python3 tools/tts/render.py /tmp/catalog_lines.json web/voice_clips
  * For each row: the officer's call (designations Sierra one to Sierra four spelled out), the captain's reply for every chip
  * (who CaptainM and CaptainF; ids end _m / _f), and the officer's repeat-back. Also the radial menu orders (Classify, Track, Probe, Fire).
  * Rows whose words come from the engine log (d.text) or carry numbers (bearings, ETAs) are skipped: the deck speaks those with browser
  * speech or timed text. Ids come from Stations.clipId(who, words), so the deck finds a clip by its exact words.
  */
-const S = require('../../web/station_model.js');
+const S = require('../../web/ship3d_babylon/hunt/station_model.js');
 const out = [], seen = new Set();
 const add = (who, text, castWho) => {
   const words = S.spoken(text); if (!words || /\d/.test(words)) return;   // numbers: not pre-rendered (yet)
