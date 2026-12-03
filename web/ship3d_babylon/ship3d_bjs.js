@@ -1092,8 +1092,16 @@
     const GLW = new B.GlowLayer('battleGlow', sc, { mainTextureRatio: .35, blurKernelSize: 48 }); GLW.intensity = 0; GLW.isEnabled = false; window.SHIP_GLOW = GLW; const glwAdd = () => { if (GLW._added) return; GLW._added = true; sc.meshes.filter(m => m.name === 'globe').forEach(m => GLW.addIncludedOnlyMesh(m)); };
     sc.onBeforeRenderObservable.add(() => {   // brace discs: flash while the crew is strapping in (or a brace is called and they are free), steady while secure, dark at stand-down; the ring turns red with the globes
       const S2 = HS.S, b = S2 && S2.brace, tm = performance.now() / 1000, call = b === 'bracing' || !!(S2 && S2.braceCall && S2.t < S2.braceCall);
-      const bi = b === 'secure' ? .9 : call ? (Math.sin(tm * 9) > 0 ? 1.25 : .04) : 0; const blueM = window.SHIP_BRACE_LAMPS, ringM = window.SHIP_GLOBE_RING; if (!blueM) return; blueM.emissiveIntensity = bi; ringM.emissiveColor = B.Color3.Lerp(B.Color3.FromHexString('#ffd9b0'), B.Color3.FromHexString('#ff3a20'), L.k); ringM.emissiveIntensity = .25 + .55 * L.k;
-      if (bi > 0 || L.k > .01) { glwAdd(); GLW.isEnabled = true; if (L.k <= .01) GLW.intensity = .6; } else if (L.k <= .01) GLW.isEnabled = false; });
+      const ph = (tm * 1.4) % 1, strobe = ph < .22 ? 1 - ph / .22 : 0;   // a fire-alarm strobe: a sharp flash about 1.4 times a second that decays fast
+      const bi = b === 'secure' ? .9 : call ? .04 + 1.5 * strobe : 0; const blueM = window.SHIP_BRACE_LAMPS, ringM = window.SHIP_GLOBE_RING; if (!blueM) return; blueM.emissiveIntensity = bi; ringM.emissiveColor = B.Color3.Lerp(B.Color3.FromHexString('#ffd9b0'), B.Color3.FromHexString('#ff3a20'), L.k); ringM.emissiveIntensity = .25 + .55 * L.k;
+      if (bi > 0 || L.k > .01) { glwAdd(); GLW.isEnabled = true; if (L.k <= .01) GLW.intensity = .6; } else if (L.k <= .01) GLW.isEnabled = false;
+      // the room flashes blue with the discs (Dave, 2026-12-03: like a commercial fire-alarm strobe, seen without looking at the lamps). The room lights are re-derived from the
+      // action-stations blend every frame while it runs, then restored exactly. Screens are unlit, so they stay readable.
+      const fl = call ? strobe : 0;
+      if (fl > 0 || L.blueOn) { const C3 = B.Color3.Lerp, k = L.k, bl = new B.Color3(.3, .5, 1), bg = new B.Color3(.04, .08, .2), f = .85 * fl;
+        hl.diffuse = C3(C3(base.hd, red.hd, k), bl, f); hl.groundColor = C3(C3(base.hg, red.hg, k), bg, f); hl.intensity = base.hi + (red.hi - base.hi) * k + .8 * fl; dl.diffuse = C3(C3(base.dd, red.dd, k), bl, f); dl.intensity = base.di + (red.di - base.di) * k;
+        if (fill) { fill.diffuse = C3(C3(base.fd, red.fd, k), bl, f); } L.blueOn = fl > 0; } });
+
     sc.onBeforeRenderObservable.add(() => { if (L.k > .01 && window.SHIP_GLOBES) { glwAdd(); const pz = .82 + .18 * Math.sin(performance.now() / 1000 * 2.4); SHIP_GLOBES.emissiveIntensity = 1.3 * L.k * pz; GLW.intensity = .95 * L.k * pz; } });   // a slow pulse while the globes are lit
     sc.onBeforeRenderObservable.add(() => { if (Math.abs(L.k - L.to) < .001) return; L.k += (L.to - L.k) * Math.min(1, eng.getDeltaTime() / 1000 * 3); if (Math.abs(L.k - L.to) < .002) L.k = L.to; const k = L.k, C3 = B.Color3.Lerp;
       hl.diffuse = C3(base.hd, red.hd, k); hl.groundColor = C3(base.hg, red.hg, k); hl.intensity = base.hi + (red.hi - base.hi) * k; dl.diffuse = C3(base.dd, red.dd, k); dl.intensity = base.di + (red.di - base.di) * k; lampM.emissiveColor = C3(base.lamp, red.lamp, k); if (window.SHIP_GLOBES) SHIP_GLOBES.emissiveIntensity = 1.3 * k;  if (fill) { fill.diffuse = C3(base.fd, red.fd, k); fill.intensity = base.fi + (red.fi - base.fi) * k; } }); }
