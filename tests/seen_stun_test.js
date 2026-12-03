@@ -83,11 +83,11 @@ const hitCrew = (seed, mode, dmgW) => { const s = calm(seed, { braceAuto: 'off' 
   chk(`injuries are for big hits only (small hit ${injFree}, big hit ${injBig} per 100)`, injFree === 0 && injBig > 0); }
 // effects of a stun
 { const s = calm(70); s.pd = 'off'; const a = s.an.find(x => x.kind === 'real'); E.lockContact(s, a.id); run(s, 2); a.solve = 1; a.stale = false; a.anchor = { t: s.t };
-  s.crew.Abara.stunUntil = s.t + 0.6; chk('Abara stunned: a fire order is refused', E.fire(s, a.id, null, 4, 'he', false) === false);
-  s.crew.Abara.stunUntil = null; const f = E.fire(s, a.id, null, 4, 'he', false); chk('...and works once he is back', f !== false);
+  s.crew.Dace.stunUntil = s.t + 0.6; chk('Dace (tactical) stunned: a fire order is refused', E.fire(s, a.id, null, 4, 'he', false) === false);
+  s.crew.Dace.stunUntil = null; const f = E.fire(s, a.id, null, 4, 'he', false); chk('...and works once he is back', f !== false);
   const t = calm(71); t.crew.Quill.inj = true; t.crew.Fenwick.stunUntil = t.t + 0.6; chk('Fenwick stunned: treatment is refused', E.treat(t, 'Quill') === false); t.crew.Fenwick.stunUntil = null; chk('...and starts when he is back', E.treat(t, 'Quill') === true);
-  const u = calm(72); const w = u.analysts.find(x => x.name === 'Dace'); const ac = u.an.find(x => x.kind === 'real'); E.investigate(u, ac.id); u.crew.Dace.stunUntil = u.t + 0.6; const rd0 = (ac.read.thermal || {}).den || 0; run(u, 6);
-  chk('Dace stunned: his thermal read does not advance', ((ac.read.thermal || {}).den || 0) <= rd0 + 1e-9); run(u, 10); chk('...and does once he recovers', ((ac.read.thermal || {}).den || 0) > rd0); }
+  const u = calm(72); const w = u.analysts.find(x => x.id === 'thermal'); const ac = u.an.find(x => x.kind === 'real'); E.investigate(u, ac.id); u.crew.Quill.stunUntil = u.t + 0.6; const rd0 = (ac.read.thermal || {}).den || 0; run(u, 6);
+  chk('Quill stunned (posts of 2026-12-02: the science bank reads every band): the thermal read does not advance', ((ac.read.thermal || {}).den || 0) <= rd0 + 1e-9); run(u, 10); chk('...and does once he recovers', ((ac.read.thermal || {}).den || 0) > rd0); }
 { const s = calm(73); s.crew.Quill.stunUntil = s.t + 1; const L = AN.derive({ s, E }); chk('annunciator: CREW DWN lamp lit while someone is stunned', L.stun && L.stun.state === 'caution' && /Quill/.test(L.stun.why));
   s.crew.Quill.stunUntil = null; chk('...and clear after', AN.derive({ s, E }).stun.state === 'normal');
   chk('the stun tile is in the DAMAGE group', AN.TILES.find(t => t.id === 'stun').st === 'dmg' && AN.TILES.every(t => t.label.length <= 8)); }

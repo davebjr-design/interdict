@@ -91,8 +91,8 @@
   const READ_VERBS = new Set(['lock']);   // a hedge on these is about the contact, not about our own signature
 
   // ---------- who answers, and the patterns. A pattern is "action | change | current | consequence" with {slots}; empty parts drop out.
-  const OFFICER = { arm: 'Abara', armall: 'Abara', bleed: 'Abara', bleedall: 'Abara', kind: 'Abara', fire: 'Abara', firequeue: 'Abara', probe: 'Abara', decoy: 'Abara', destruct: 'Abara', lock: 'Abara', refresh: 'Abara', mark: 'Abara', pdon: 'Abara', pdoff: 'Abara', launch: 'Abara', speed: 'Abara', still: 'Abara', evade: 'Abara', route: 'Abara', brace: 'Abara',
-    classify: 'Quill', rescan: 'Quill', ping: 'Quill', quiet: 'Quill', rule: 'Quill', vent: 'Dace', ventstop: 'Dace', cut: 'Dace', redline: 'Castellan', hail: 'Pell', challenge: 'Pell' };
+  const OFFICER = { arm: 'Dace', armall: 'Dace', bleed: 'Dace', bleedall: 'Dace', kind: 'Dace', fire: 'Dace', firequeue: 'Dace', probe: 'Dace', decoy: 'Dace', destruct: 'Dace', lock: 'Dace', refresh: 'Dace', mark: 'Dace', pdon: 'Dace', pdoff: 'Dace', launch: 'Dace', speed: 'Abara', still: 'Abara', evade: 'Abara', route: 'Abara', brace: 'Abara',
+    classify: 'Quill', rescan: 'Quill', ping: 'Quill', quiet: 'Quill', rule: 'Quill', vent: 'Castellan', ventstop: 'Castellan', cut: 'Castellan', redline: 'Castellan', hail: 'Pell', challenge: 'Pell' };
   const P = {
     Abara: {
       arm: ['Arm tube {n}, aye.|Capacitors charging, EM signature up {d}.|EM at {em}, {hot} of {nt} tubes hot.|{cons}', 'Tube {n} coming up.|That is {d} more on our EM signature.|EM reads {em}, with {hot} of {nt} hot.|{cons}', 'Aye, readying tube {n}.|The capacitor whine adds {d} to our EM signature.|EM at {em} now, {hot} of {nt} tubes hot.|{cons}', 'Tube {n}, aye, whine starts in a second.|EM signature up {d}.|We read {em} on EM, {hot} of {nt} hot.|{cons}', 'Charging tube {n}, Captain.|Hot in {secs} seconds, EM signature up {d}.|EM at {em} once it is hot.|{cons}'],
@@ -132,6 +132,9 @@
       hail: ['Hailing {t}, Captain.|Open channel, a small emission.||{cons}', 'Aye, hailing {t}.|Any reply is soft evidence at best.||{cons}', 'Voice on the open channel to {t}.|Anyone can lie on a radio, I should point out.||{cons}', 'Hailing {t}; I will be charming.|Small emission on our side.||{cons}', 'Opening a channel to {t}.|We are announcing ourselves, which I note for the record.||{cons}'],
       challenge: ['Challenging {t}, Captain.|Directional beam, so quiet but not silent.||{cons}', 'Transponder challenge to {t}, aye.|A friend answers with the countersign.||{cons}', 'Beam on {t}.|If it is hostile, it may notice the beam.||{cons}', 'Challenge sent to {t}.|A tight beam, a small leak.||{cons}', 'Asking {t} who it is.|Politely, on a directional beam.||{cons}'] } };
 
+  // officer posts of 2026-12-02: the weapons verbs moved from Abara to Dace (tactical), the heat verbs from Dace to Castellan (engineering incl. thermal). The lines are kept as written and moved here.
+  { const mv = (from, to, verbs) => { P[to] = P[to] || {}; for (const v of verbs) if (P[from] && P[from][v]) { P[to][v] = P[from][v]; delete P[from][v]; } };
+    mv('Dace', 'Castellan', ['vent', 'ventstop', 'cut']); mv('Abara', 'Dace', ['arm', 'armall', 'bleed', 'bleedall', 'kind', 'fire', 'firequeue', 'probe', 'decoy', 'destruct', 'lock', 'refresh', 'mark', 'pdon', 'pdoff', 'launch']); }
   function fmt(tpl, v) { return tpl.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? String(v[k]) : ''); }
   const last = {};
   function pick(arr, key, rnd) { let i = Math.floor((rnd || Math.random)() * arr.length); if (arr.length > 1 && last[key] === i) i = (i + 1) % arr.length; last[key] = i; return arr[i]; }

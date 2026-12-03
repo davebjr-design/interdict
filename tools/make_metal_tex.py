@@ -6,7 +6,7 @@ Writes web/ship3d_babylon/hunt/metal_tex.js (data URLs in window.METAL_TEX). Usa
  - perf: "Vintage comic style dots texture" by anastock, Magnific/Freepik free licence (attribution required) for the bay back sheets: greyscale albedo + normal (the dots read as holes)."""
 import sys, io, base64, numpy as np
 from PIL import Image
-rng = np.random.default_rng(7); N = 512
+rng = np.random.default_rng(7); N = 1024   # 2026-12-03: was 512 (the floor and the paint were at half the source resolution)
 def tile_noise(n, beta):   # tileable 1/f^beta noise via FFT
     k = np.fft.fftfreq(n)[:, None] ** 2 + np.fft.fftfreq(n)[None, :] ** 2; k[0, 0] = 1
     f = (rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))) / k ** (beta / 2); f[0, 0] = 0
@@ -23,8 +23,8 @@ grain = grain + .4 * np.repeat(rng.normal(size=(N, 1)), N, 1) * 0
 alb = .86 + .03 * mott + .025 * fine + .02 * grain
 height = .4 * mott * .02 + .15 * fine * .02
 yy, xx = np.mgrid[0:N, 0:N]
-for _ in range(70):   # scratches: thin bright lines, slightly lower in height
-    x0, y0 = rng.uniform(0, N, 2); a = rng.uniform(0, np.pi); L = rng.uniform(15, 90)
+for _ in range(140):   # scratches: thin bright lines, slightly lower in height
+    x0, y0 = rng.uniform(0, N, 2); a = rng.uniform(0, np.pi); L = rng.uniform(30, 180)
     t = np.linspace(0, L, int(L * 2)); px = ((x0 + np.cos(a) * t) % N).astype(int); py = ((y0 + np.sin(a) * t) % N).astype(int)
     alb[py, px] += rng.uniform(.04, .1); height[py, px] -= .02
 chips = tile_noise(N, 1.6); edge = chips > 2.3   # paint chips: dark bare metal, recessed

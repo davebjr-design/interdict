@@ -116,7 +116,7 @@
 
   const life = { crew: [], blink: [], pulse: [], glow: [] };   // things animated in the render loop
   const ledM = ['#3fd38a', '#3fd38a', '#f0ab3a', '#f0ab3a', '#ff4a3d', '#ff4a3d', '#3ddbd0', '#3ddbd0'].map((c, k) => { const m = pbr('#101010', { emit: c, ei: 1 }); life.blink.push({ m, c: k >> 1, ph: (k & 1) * 1.9 + k * .37 }); return m; });
-  // ---- live hunt behind the station screens: the web/cic3d painters and the hunt engine, with THREE stubbed (see hunt/ctl_bjs.js for the controls)
+  // ---- live hunt behind the station screens: the painters (first written for the retired web/cic3d) and the hunt engine, with THREE stubbed (see hunt/ctl_bjs.js for the controls)
   const HS = { ok: false, tex: {}, last: {} };
   if (typeof HuntRT !== 'undefined' && window.LS && window.StationAdapter && window.Annunciator) try {
     window.THREE = window.THREE || { CanvasTexture: function (c) { this.image = c; } };
@@ -278,22 +278,9 @@
     // one soft cyan fill from the scope so the front of the room reads
     const L = new B.PointLight('scopeFill', new B.Vector3(0, 2.0, 3.5), sc); L.parent = g; L.diffuse = B.Color3.FromHexString('#7fe8ff'); L.intensity = .5; L.range = 7;
   }
-  // ---- the inked CIC (cic.html sets window.CIC_INKED). Stations were drawn as illustrations by Gemini's image model, turned into models by Meshy,
-  //   and their blank screen recesses measured (tools/find_screens.py -> hunt/ink_screens.js); the live engine screens are mounted in those recesses.
-  function inkMount(holder, file, specs, byX) {
-    const S = window.INK_SCREENS && window.INK_SCREENS[file]; if (!S || !HS.ok) return; const top = holder.getChildren()[0] || holder, V = a => new B.Vector3(a[0], a[1], a[2]);
-    let list = S.screens.slice(); if (byX) list.sort((a, b) => a.center[0] - b.center[0]); else { const m0 = list.shift(); list.sort((a, b) => a.center[0] - b.center[0]); list.unshift(m0); }   // main first, then the operator's left and right
-    specs.forEach((sp, i) => { const q = list[i]; if (!q || !sp) return; const t = sp.passive ? pTex(sp.n) : scrTex(sp.n), ca = t.o.c.width / t.o.c.height, ra = q.w / q.h;
-      const w = (ra > ca ? q.h * ca : q.w) * .96, hh = (ra > ca ? q.h : q.w / ca) * .96;   // keep the canvas's own shape inside the recess; the rest stays the painted black
-      const p = B.MeshBuilder.CreatePlane((sp.passive ? 'pscr:' : 'scr:') + sp.n, { width: w, height: hh, sideOrientation: B.Mesh.DOUBLESIDE }, sc); p.material = t.m; p.parent = top;
-      const n = V(q.normal), r = V(q.right), u = V(q.up), ks = Math.abs(holder.scaling.x) || 1; p.position = V(q.center).add(n.scale(.03 / ks));   // 3 cm proud of the glass: clears the ink outline pass, which inflates the model along its normals
-      p.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.FromValues(r.x, r.y, r.z, 0, u.x, u.y, u.z, 0, n.x, n.y, n.z, 0, 0, 0, 0, 1));   // local x = the recess's right, y = up, z = out of the screen
-      if (window.INK_FLIPX) p.scaling.x = -1; if (window.INK_FLIPY !== false) p.scaling.y = -1;   // the screen canvases are uploaded with invertY off, as on the old planes
-      p.metadata = { deco: sp.n === 'thrace', screen: sp.n, passive: !!sp.passive, station: sp.st == null ? -1 : sp.st, sh: hh, console: file + '#' + holder.uniqueId, pages: sp.pages || null, page: 0, ca, sx: p.scaling.x, sy: p.scaling.y }; p.isPickable = sp.n !== 'thrace'; });
-  }
   // ---- the inked control room, rev 2 (Dave, 2026-12-02): built from hunt/cic_layout.js. The wall is 24 bays grouped into UNITS; every unit shares
   // one trim (pilasters at unit boundaries, mullions inside wide units, a cable-tray cornice and a plinth, both continuous rings) and whatever a unit
-  // holds is built into it. Pieces still waiting for their generated models are placeholders in code. The ceiling is the hull spec's dome (3.0 m at
+  // holds is built into it, in code (the generated models were dropped on 2026-12-02). The ceiling is the hull spec's dome (3.0 m at
   // the rim, 5.0 m at the centre). Every hatch carries a live PRESS / VACUUM lamp. Layout is checked by tools/cic_layout_check.js.
 
   // ---- metal textures (Dave 2026-12-02): worn painted steel on the walls, trim and kit, tread plate on the CIC deck. Textures come from hunt/metal_tex.js
@@ -325,7 +312,6 @@
   function inkCIC(g, r, h) {
     const L = window.CIC_LAYOUT, RM = L.room, Dg = Math.PI / 180, bayW = 360 / RM.bays, P = (a, R) => [Math.cos(a * Dg) * R, Math.sin(a * Dg) * R];
     cicDress(g, r, h);
-    if (/[?&]art=glb/.test(location.search)) window.CIC_ART = 'glb';   // compare against the generated wall units
     const BP = g.metadata.brace, room = g.metadata.room, obs = room.obs = room.obs || [], shadows = { blobs: [], walls: [] };
     const M = { panel: pbr('#1f433c'), panelD: pbr('#16312c'), frame: pbr('#12282a'), brass: pbr('#c9a24a'), dark: pbr('#081210'), pipe: pbr('#3f5b66'), hot: pbr('#8c3a26'), gas: pbr('#9c7c2c'), red: pbr('#a8321f'), paper: pbr('#c9d6cf'), kit: pbr('#1e2f38'), hood: pbr('#24493f') };
     const parts = new Map(); const keep = (m) => { if (!m) return m; m.isPickable = false; const a = parts.get(m.material) || []; a.push(m); parts.set(m.material, a); return m; };
@@ -377,34 +363,6 @@
       HATCH.lamps[id] = { draw }; draw(); setInterval(() => { if (HATCH.get(id) === 'vacuum') { blink++; draw(); } }, 450); };
     const pushToWall = (hd, rt, a, gap) => { const gp = g.getAbsolutePosition(); let mx = 0; hd.getChildMeshes().forEach(m => { m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { mx = Math.max(mx, Math.hypot(v.x - gp.x, v.z - gp.z)); }); });
       const dR = (RM.R - (gap == null ? .06 : gap)) - mx, [dx, dz] = P(a, 1); rt.position.x += dx * dR; rt.position.z += dz * dR; };
-    // generated wall units (step 3): each model is fitted to its bay exactly (width between the posts, plinth to cornice), set back against the wall,
-    // and its live parts (hatch lamp, brand plate) are mounted on the surfaces measured by a ray cast into the model
-    const UNITGLB = { shaft: 'unit_shaft_door', doorside: 'unit_doorside', services: 'unit_services', locker: 'unit_locker', breaker: 'unit_breaker', coffee: 'unit_coffee' };
-    const surfZ = (f, hd, x, y, hw, hh) => { hw = hw || .08; hh = hh || .12; const inv = f.getWorldMatrix().clone().invert(); let mz = -1;   // the model's front surface around (x, y), from its own vertices
-      hd.getChildMeshes().forEach(m => { const src = m.sourceMesh || m, P = src.getVerticesData && src.getVerticesData(B.VertexBuffer.PositionKind); if (!P) return; const T = m.computeWorldMatrix(true).multiply(inv), v = new B.Vector3();
-        for (let i = 0; i < P.length; i += 3) { B.Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], T, v); if (Math.abs(v.x - x) < hw && Math.abs(v.y - y) < hh && v.z > mz) mz = v.z; } }); return mz > -1 ? mz : .2; };
-    const fitUnit = (u, f, key, done) => { const man = manifest[key], hgt = u.type === 'services' ? H2 + .2 : H2, y0 = u.type === 'services' ? Hk - .1 : Hk;
-      slot(key, rt => box(key + 'fb', inner, H2, .1, M.panel, rt, 0, Hk + H2 / 2, .05), f, 0, 0, 0, { id: key + ':' + u.id, ry: man.ry || 0, size: hgt, onload: (hd, rt) => {
-        const bbF = () => { const inv = f.getWorldMatrix().clone().invert(); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; hd.getChildMeshes().forEach(m => { m.computeWorldMatrix(true); m.getBoundingInfo().boundingBox.vectorsWorld.forEach(v => { const q = B.Vector3.TransformCoordinates(v, inv); [q.x, q.y, q.z].forEach((c, i) => { mn[i] = Math.min(mn[i], c); mx[i] = Math.max(mx[i], c); }); }); }); return { mn, mx }; };
-        let b = bbF(); const kx = inner / (b.mx[0] - b.mn[0]), ky = hgt / (b.mx[1] - b.mn[1]), dz = (b.mx[2] - b.mn[2]) * kx, kz = dz > u.depth * 1.15 ? u.depth * 1.15 / (b.mx[2] - b.mn[2]) : kx;
-        hd.scaling.x *= kx; hd.scaling.y *= ky; hd.scaling.z *= kz; hd.computeWorldMatrix(true); b = bbF();
-        rt.position.x -= (b.mn[0] + b.mx[0]) / 2; rt.position.y += y0 - b.mn[1]; rt.position.z += .004 + RM.R * (1 - Math.cos(bayW / 2 * Dg)) - b.mn[2];   /* a flat panel on a round wall: its back corners touch the wall */ rt.computeWorldMatrix(true); hd.computeWorldMatrix(true);
-        hd.getChildMeshes().forEach(m => { m.metadata = Object.assign(m.metadata || {}, { outlineW: .007 }); });
-        const fb = bbF(), flatMat = (hd.getChildMeshes().find(m => m.material) || {}).material, made = [];
-        const paint = ms => { if (!flatMat) return; const inv = f.getWorldMatrix().clone().invert(), v = new B.Vector3(); for (const m of ms) { const P = m.getVerticesData(B.VertexBuffer.PositionKind), U = new Float32Array(P.length / 3 * 2), T = m.computeWorldMatrix(true).multiply(inv);
-          for (let i = 0, k = 0; i < P.length; i += 3, k += 2) { B.Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], T, v); U[k] = (v.x - fb.mn[0]) / (fb.mx[0] - fb.mn[0]); U[k + 1] = 1 - (v.y - fb.mn[1]) / (fb.mx[1] - fb.mn[1]); }   /* glTF convention, as on the flat */
-          m.setVerticesData(B.VertexBuffer.UVKind, U); m.material = flatMat; } };   // each part wears the panel's own painting, projected from the front: same colour, shading and rust as the painted part it stands on
-        for (const q of man.parts || []) {   // real 3D parts laid exactly over their painted versions (measured from the straightened image), so the flat has depth where it matters
-          const zs = surfZ(f, hd, q.x, q.y != null ? q.y : (q.y0 + q.y1) / 2, .3, .3) + (q.z || .04), mt = q.mat === 'haz' ? (M.hazRing || (M.hazRing = (() => { const m = hazM.clone('hazRingM'), t = hazTex.clone(); t.uScale = 18; t.vScale = 1; m.diffuseTexture = t; return m; })())) : M.brass;   // stripes tiled finely round the ring
-          if (q.t === 'ring') { const t = B.MeshBuilder.CreateTorus('unitpartk', { diameter: q.d, thickness: q.th, tessellation: 48 }, sc); t.material = mt; t.parent = f; t.position.set(q.x, q.y, zs); t.rotation.x = Math.PI / 2; }
-          if (q.t === 'wheel') { const t = B.MeshBuilder.CreateTorus('unitpartk', { diameter: q.d, thickness: .03, tessellation: 32 }, sc); t.material = M.brass; t.parent = f; t.position.set(q.x, q.y, zs); t.rotation.x = Math.PI / 2;
-            for (let k = 0; k < 3; k++) { const c = B.MeshBuilder.CreateCylinder('unitpartk', { diameter: .022, height: q.d, tessellation: 8 }, sc); c.material = M.brass; c.parent = f; c.position.set(q.x, q.y, zs); c.rotation.z = k * Math.PI / 3; }
-            const hb = B.MeshBuilder.CreateCylinder('unitpartk', { diameter: .07, height: .06, tessellation: 12 }, sc); hb.material = M.brass; hb.parent = f; hb.position.set(q.x, q.y, zs); hb.rotation.x = Math.PI / 2; }
-          if (q.t === 'pipe') { const c = B.MeshBuilder.CreateCylinder('unitpart', { diameter: q.d, height: q.y1 - q.y0, tessellation: 14 }, sc); c.material = M[q.mat || 'pipe']; c.parent = f; c.position.set(q.x, (q.y0 + q.y1) / 2, zs - q.d * .15);
-            for (const y of q.clamps || []) { const k = B.MeshBuilder.CreateTorus('unitpart', { diameter: q.d + .02, thickness: .022, tessellation: 18 }, sc); k.material = M.kit; k.parent = f; k.position.set(q.x, y, zs - q.d * .15); } }
-          if (q.t === 'rail') { const L = q.y1 - q.y0, c = B.MeshBuilder.CreateCylinder('unitpart', { diameter: .038, height: L, tessellation: 10 }, sc); c.material = M.brass; c.parent = f; c.position.set(q.x, (q.y0 + q.y1) / 2, zs);
-            for (const y of [q.y0 + .03, q.y1 - .03]) { const so = B.MeshBuilder.CreateCylinder('unitpart', { diameter: .03, height: zs - .02, tessellation: 8 }, sc); so.material = M.brass; so.parent = f; so.position.set(q.x, y, (zs + .02) / 2); so.rotation.x = Math.PI / 2; } } }
-        paint(sc.meshes.filter(m => m.name === 'unitpart' && m.parent === f && !m.metadata)); if (done) done(hd); } }); };
     // ---- the code-built wall kit (Dave, 2026-12-02: "simple, reliable, undistracting"): every unit is modelled from boxes, cylinders and tori
     // to its bay's exact size, in flat colours from the palette, so it is sharp at any distance, identical in every bay and quick to change.
     // Detail comes from shape (frames, recesses, rivets, rails, pipes, hatches); lettering and live lamps are canvases painted in code.
@@ -517,12 +475,6 @@
       obsArc(u.a0 + .8, u.a1 - .8, Rb - dz - .06, RM.R, 2.2); shadows.blobs.push([...P(u.a, Rb - dz / 2), W * .9, .8, face(u.a * Dg)]); return { fb, W, Rb }; };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
-      if (UNITGLB[u.type] && manifest[UNITGLB[u.type]] && window.CIC_ART === 'glb') {   // generated units: only the coffee niche now (the rest are built in code, KIT); ?art=glb brings the generated ones back
-        if (u.type === 'shaft') { fitUnit(u, f, UNITGLB[u.type], hd => hatchLamp(f, u.id, .405, 2.18, surfZ(f, hd, .405, 2.18, .1, .18) + .02, true));
-          for (const sx of [-1, 1]) { const [bxp, bzp] = P(u.a + sx * (.5 / RM.R) / Dg, RM.R - .2); BP.push({ x: bxp, z: bzp, y: 1.1, type: 'handhold', tag: u.id }); } obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); continue; }
-        if (u.type === 'coffee') { fitUnit(u, f, UNITGLB[u.type], hd => { const z = surfZ(f, hd, .02, 2.39, .26, .05) + .02, pl = mountScreen(f, 'thrace', true, .62, .17, .02, 2.39, z, 'coffee#' + u.id, { deco: true }); pl.isPickable = false; }); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
-        fitUnit(u, f, UNITGLB[u.type]); if (u.type === 'doorside') { const [hx, hz] = P(u.a + (.3 / RM.R) / Dg, RM.R - .16); BP.push({ x: hx, z: hz, y: 1.35, type: 'handhold', tag: u.id }); }
-        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); continue; }
       if (KIT[u.type]) { const fk = frameAt('kit:' + u.id, u.a, RM.R * Math.cos(bayW / 2 * Dg)); KIT[u.type](fk, u); continue; }
       if (u.type === 'viewer') {   // three-bay main viewer: one large screen recessed in a framed surround (code-built until its generated unit arrives; no hanging cables)
         const sw = 2.4, sh = 1.35, yc = (u.h[0] + u.h[1]) / 2 + .02, d0 = RM.R - RM.R * Math.cos(1.4 / RM.R), vf = frameAt('viewer', u.a, RM.R - .02 - d0);
@@ -802,11 +754,12 @@
     m.material = t.m; md.screen = n; md.passive = passive; const ca2 = t.o.c.width / t.o.c.height; m.scaling.x = md.sx * (ca2 < md.ca ? ca2 / md.ca : 1); m.scaling.y = md.sy * (ca2 > md.ca ? md.ca / ca2 : 1);
     LS.ctx.hover = { scr: null, id: null }; snd2('tick'); hud(); return true; }
   let wheelAcc = 0, wheelT = 0;
-  function stepScreen(dir) {   // A / D at a station: the next screen left or right on the same console, as you see it
-    const cur = st.zoom && st.zoom.mesh; if (!cur || !cur.metadata || !cur.metadata.console) return; const list = sc.meshes.filter(m => m !== cur && m.metadata && m.metadata.console === cur.metadata.console && !m.metadata.deco && m.isEnabled());
-    const tm = sc.getTransformMatrix(), vp = sc.activeCamera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight()), sx = m => B.Vector3.Project(m.getAbsolutePosition(), B.Matrix.IdentityReadOnly, tm, vp).x, x0 = sx(cur);
-    let best = null, bd = 1e9; for (const m of list) { const d = (sx(m) - x0) * dir; if (d > 2 && d < bd) { bd = d; best = m; } }
-    if (best) { zNoPush = true; zoomTo(best); zNoPush = false; snd2('tick'); } else tt(dir > 0 ? 'Last screen on this console' : 'First screen on this console', 'g'); }
+  function stepScreen(dir, vert) {   // at a station: A / D the next screen left or right, W / S the next screen up or down, on the same console as you see it (engineering is a vertical column)
+    const cur = st.zoom && st.zoom.mesh; if (!cur || !cur.metadata || !cur.metadata.console) return false; const list = sc.meshes.filter(m => m !== cur && m.metadata && m.metadata.console === cur.metadata.console && !m.metadata.deco && m.isEnabled());
+    const tm = sc.getTransformMatrix(), vp = sc.activeCamera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight()), pr = m => B.Vector3.Project(m.getAbsolutePosition(), B.Matrix.IdentityReadOnly, tm, vp), p0 = pr(cur);
+    let best = null, bd = 1e9; for (const m of list) { const q = pr(m), along = vert ? (q.y - p0.y) * dir : (q.x - p0.x) * dir, across = Math.abs(vert ? q.x - p0.x : q.y - p0.y); if (along > 2 && across < along * 1.5 && along + across * .5 < bd) { bd = along + across * .5; best = m; } }
+    if (best) { zNoPush = true; zoomTo(best); zNoPush = false; snd2('tick'); return true; }
+    if (!vert) tt(dir > 0 ? 'Last screen on this console' : 'First screen on this console', 'g'); return false; }
   function unzoom() { if (!st.zoom) return; if (INK && window.SHIP_LOOK && SHIP_LOOK.mode === 'mouse') setTimeout(() => SHIP_LOOK.lock(), 60); (st.zoomHid || []).forEach(n => n.setEnabled(true)); st.zoomHid = []; const prev = st.zoom.prev; st.zoom = null; fp.fov = 1.1; cv.style.cursor = ''; LS.ctx.hover = { scr: null, id: null }; setCam(prev === 'fp' ? 'shoulder' : prev, true); }
   const zHist = []; let zNoPush = false;   // screens visited, most recent last: BACK steps through them
   function zoomTo(mesh) {
@@ -1037,7 +990,7 @@
     if (st.room !== 'A1' || st.mode !== 'room') return; const now = performance.now();
     for (const n in HS.tex) { const per = st.zoom && st.zoom.mesh.metadata.screen === n ? 110 : HS.tex[n].passive ? 700 : 450; if (now - (HS.last[n] || 0) < per) continue; HS.last[n] = now; HS.tex[n].o.paint(now); HS.tex[n].tex.update(false); } }
   const keys = {};
-  addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (INK && window.SHIP_EXT) { if (SHIP_EXT.on && (k === 'Escape' || k === 'Digit8')) { e.preventDefault(); SHIP_EXT.leave(); return; } if (k === 'Digit8') { SHIP_EXT.enter(); return; } } if (INK && st.zoom && (k === 'KeyA' || k === 'KeyD')) { stepScreen(k === 'KeyD' ? 1 : -1); return; } if (k === 'KeyI' && !st.zoom) { inspector(); return; } if (k === 'Backspace' && st.zoom && HS.ok) { e.preventDefault(); window.SHIPNAV.back(); return; } if (stationDown(e, k)) return; if (k === 'Backquote') { e.preventDefault(); bq.timer = setTimeout(() => { bq.held = true; radialOpen(callTree(), innerWidth / 2, innerHeight / 2, 'CALL', { by: 'bq' }); }, 200); return; } if (ctlKeys(e, k)) return; if (k === 'Escape') unzoom();
+  addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (INK && window.SHIP_EXT) { if (SHIP_EXT.on && (k === 'Escape' || k === 'Digit8')) { e.preventDefault(); SHIP_EXT.leave(); return; } if (k === 'Digit8') { SHIP_EXT.enter(); return; } } if (INK && st.zoom && (k === 'KeyA' || k === 'KeyD')) { stepScreen(k === 'KeyD' ? 1 : -1); return; } if (INK && st.zoom && (k === 'KeyW' || k === 'KeyS') && stepScreen(k === 'KeyS' ? 1 : -1, true)) { st.moveLatch = true; return; } if (k === 'KeyI' && !st.zoom) { inspector(); return; } if (k === 'Backspace' && st.zoom && HS.ok) { e.preventDefault(); window.SHIPNAV.back(); return; } if (stationDown(e, k)) return; if (k === 'Backquote') { e.preventDefault(); bq.timer = setTimeout(() => { bq.held = true; radialOpen(callTree(), innerWidth / 2, innerHeight / 2, 'CALL', { by: 'bq' }); }, 200); return; } if (ctlKeys(e, k)) return; if (k === 'Escape') unzoom();
     if (INK && (k === 'Digit6' || k === 'Digit7')) { } else if (k === 'Digit6') setCam('orbit'); else if (k === 'Digit7') setCam('shoulder'); else if (k === 'Digit9') setCam('cmd'); else if (k === 'KeyV') { if (HS.ok && typeof CTL !== "undefined") { CTL.activate('vent'); return; } FINS.to = FINS.to ? 0 : 1; if (window.UI) UI.toast(FINS.to ? 'VENT: radiator blades running out' : 'Blades retracting (silent running)', FINS.to ? 'w' : 'g'); }
     else if (k === 'KeyR' || k === 'PageUp') climbStep(1); else if (k === 'KeyF' || k === 'PageDown') climbStep(-1);
     else if (lkShown && (k === 'KeyH' || k === 'KeyJ' || k === 'KeyC')) lkAct(k === 'KeyH' ? 'inner' : k === 'KeyJ' ? 'outer' : 'cycle');

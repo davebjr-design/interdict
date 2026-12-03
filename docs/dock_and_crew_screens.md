@@ -1,5 +1,7 @@
 # Space dock and crew screens (Dave, 2026-10-24; reference: Silent Hunter crew and equipment screens)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 ## Decisions
 - Part tier (light, medium, heavy) changes engine heat output: light 0.8x, medium 1.0x, heavy 1.35x (`TIER_HEAT` in the engine, not applied until fitting exists). Tier also trades effectiveness and, later, weight.
 - No casualty reports for now. Crew numbers and injuries may become a mechanic later.

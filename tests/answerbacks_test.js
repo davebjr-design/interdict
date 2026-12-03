@@ -15,11 +15,11 @@ chk('the default is always the drilled, no-surprise answer (the second option; A
 
 // AB1 Dace: fins out
 { const { s, A } = start(11); s.sink.h = 0.8; const o = []; A.order('thermal', 'vent', 'Vent', {}); run(s, 6, A, o);
-  const c = asked(A, 'AB1'); chk('AB1: venting from a full sink makes Dace ask about the fins', !!c && c.officer === 'Dace' && /sink at 8\d percent/.test(c.line), c && c.line);
+  const c = asked(A, 'AB1'); chk('AB1: venting from a full sink makes Castellan (engineering incl. thermal) ask about the fins', !!c && c.officer === 'Castellan' && /sink at 8\d percent/.test(c.line), c && c.line);
   chk('AB1: one Captain at most', c && (c.line.match(/Captain/g) || []).length <= 1);
   answer(A, c, 'ab_fins_quarter'); let hOff = null; for (let t = 0; t < 400 && hOff == null; t += 0.25) { const was = s.vent.on; run(s, 0.25, A, o); if (was && !s.vent.on) hOff = s.sink.h; }
   chk('AB1: "pull in at a quarter" retracts the fins before the sink is empty', hOff != null && hOff > 0.2 && hOff <= 0.27, 'h at retract=' + hOff);
-  chk('AB1: Dace says so', o.some(x => x.type === 'report' && x.officer === 'Dace' && /Fins in/.test(x.text)));
+  chk('AB1: Castellan says so', o.some(x => x.type === 'report' && x.officer === 'Castellan' && /Fins in/.test(x.text)));
   const q = start(11); q.s.sink.h = 0.8; q.A.order('thermal', 'vent', 'Vent', {}); run(q.s, 6, q.A); const c2 = asked(q.A, 'AB1'); answer(q.A, c2, 'ab_fins_drain'); let hq = null; for (let t = 0; t < 400 && hq == null; t += 0.25) { const was = q.s.vent.on; run(q.s, 0.25, q.A); if (was && !q.s.vent.on) hq = q.s.sink.h; }
   chk('AB1: "drain fully" lets the engine empty the sink', hq != null && hq <= 0.03, 'h at retract=' + hq);
   const z = start(11); z.s.sink.h = 0.15; z.A.order('thermal', 'vent', 'Vent', {}); run(z.s, 6, z.A); chk('AB1: no question when there is little to dump', !asked(z.A, 'AB1')); }
@@ -27,8 +27,8 @@ chk('the default is always the drilled, no-surprise answer (the second option; A
 // AB2 Abara: after a salvo
 { const { s, A } = start(12); const a = s.an.find(x => x.kind === 'real'); E.lockContact(s, a.id); a.solve = 1; E.setCharge(s, true); run(s, 40, A); a.solve = 1;
   A.order('weapons', 'fire', 'Fire', { id: a.id }); run(s, 8, A); const c = asked(A, 'AB2');
-  if (!c) { const cap = E.capOf(s); chk('AB2: a salvo with tubes still hot makes Abara ask', false, 'no call; hot=' + cap.t.map(u => u.q.toFixed(2)).join(',') + ' vol=' + s.volleys.length); }
-  else { chk('AB2: a salvo with tubes still hot makes Abara ask', c.officer === 'Abara' && /still charged/.test(c.line), c.line); answer(A, c, 'ab_bleed'); run(s, 8, A); const cap = E.capOf(s); chk('AB2: "bleed them" stands the tubes down', cap.t.every(u => !u.on), JSON.stringify(cap.t.map(u => u.on))); } }
+  if (!c) { const cap = E.capOf(s); chk('AB2: a salvo with tubes still hot makes Dace ask', false, 'no call; hot=' + cap.t.map(u => u.q.toFixed(2)).join(',') + ' vol=' + s.volleys.length); }
+  else { chk('AB2: a salvo with tubes still hot makes Dace ask', c.officer === 'Dace' && /still charged/.test(c.line), c.line); answer(A, c, 'ab_bleed'); run(s, 8, A); const cap = E.capOf(s); chk('AB2: "bleed them" stands the tubes down', cap.t.every(u => !u.on), JSON.stringify(cap.t.map(u => u.on))); } }
 
 // AB3 Quill: after a ping
 { const { s, A } = start(13); const a = s.an[0]; a.state = 'open'; A.order('sensors', 'ping', 'Ping', { id: a.id }); run(s, 6, A); const c = asked(A, 'AB3');

@@ -1,5 +1,7 @@
 # Crew roster and departments (Dave, 2026-10-28; revised to main cast only)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 **Six people aboard, and that is the whole crew.** The ship was built for about eighty. It is run by six, which is only possible because Pell does the work of the rest. That gap is not a shortcut, it is the premise: the patron is paying the captain to stop AI development, and the captain could not fly home without an AI. Many stations are unmanned or sheeted over, most bunks are folded flat and stacked with crates, and the mess seats twenty-five for six.
 
 Abara oversees both Tactical and Navigation, which makes Abara the de facto second in command. This is never stated formally. No chief of the boat, no enlisted ranks.

@@ -1,5 +1,7 @@
 # Crew bible (DRAFT, Claude's proposals from Dave's direction 2026-10-28)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 All characters are original. Personality profiles are temperament references only: no likenesses, no borrowed names, lore or catchphrases. Everyone is Earth-born (see universe_background.md). Given names are revealed through relationship, so crew go by surname or callsign.
 
 AI attitude uses the five camps from universe_background.md. Cabin pairing: Abara and Castellan, Dace and Quill, Fenwick and a spare side.

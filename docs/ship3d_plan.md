@@ -1,5 +1,7 @@
 # 3D gameplay ship: plan and status (18 November 2026)
 
+> **Art direction changed 2026-12-02/03:** the control room is built in code with the Quaternius kit and textured metal; the Meshy-generated assets planned here for the room are dropped (crew models and the couch excepted). See `repo-audit-2026-12-03.md` s5.
+
 ## Decisions (Dave, 18 November)
 - First milestone: **walkable interior** (exterior stays a simple hull for now).
 - Movement: **click-to-move, character follows, fixed per-room camera the player can orbit**; ladders move between decks (hybrid of click-to-move and room camera).

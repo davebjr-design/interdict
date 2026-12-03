@@ -1,5 +1,7 @@
 # Stations, command flow and the zoomable ship (design, 2026-11-14)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 Dave's brief (2026-11-14), with two PDFs ("Space Combat Command: Communications and Information Flow" and "System Workflows and UI Architecture"):
 - Instead of one screen, **a few screens with integrated information**: damage control, sonar, tactical, navigation, and so on, with hotkeys to swap between them.
 - **Preserve autonomy.** The player is the commanding officer; the crew run the stations. Most tactics must be autonomous.

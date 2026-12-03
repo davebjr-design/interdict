@@ -37,7 +37,7 @@
       tick: (x, st) => {   // standing order: retract the fins when the sink falls to the chosen level
         if (st.finsAt == null) return [];
         const s = x.s; if (!s.vent.on) { st.finsAt = null; return []; }
-        if (!s.vent.forced && s.sink.h <= st.finsAt && x.E.stopVent(s)) { st.finsAt = null; return [{ officer: 'Dace', text: 'Quarter left in the sink. Fins in, Captain, and we are dimming already.' }]; }
+        if (!s.vent.forced && s.sink.h <= st.finsAt && x.E.stopVent(s)) { st.finsAt = null; return [{ officer: 'Castellan', text: 'Quarter left in the sink. Fins in, Cap, and we are dimming already.' }]; }
         return [];
       } },
     { id: 'AB2', st: 'weapons', after: ['fire'], once: 'hunt', to: 20,

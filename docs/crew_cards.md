@@ -1,5 +1,7 @@
 # Crew reference cards (v2, 2026-10-29)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 Source: data/narrative/crew_cards.json; PDF: docs/crew_reference_cards.pdf. [new] = detail added to fit the temperament reference.
 
 

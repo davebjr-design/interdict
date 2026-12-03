@@ -1,5 +1,7 @@
 # Full character profiles (DRAFT v1, Claude's proposals; Dave reacts and edits)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 Companion to crew_bible.md (summary) and universe_background.md. All characters are original; temperament profiles only. Physical details, ethnicity, ages and names are PROPOSALS. "Meshy seed" lines follow the pipeline lessons in character_art_brief.md (style first, concrete exclusions, under 600 characters; add the standard wardrobe and palette line).
 
 **v2 (2026-10-29):** the crew reference cards (`docs/crew_reference_cards.pdf`, text in `data/narrative/crew_cards.json`) are now the current version of each character. They rewrite the voice samples, align clothes and look to the in-game models, and add a few details to fit the temperament references (marked [new] there): Abara and Dace as the O'Brien/Bashir pair, Castellan and Quill as the Tucker/Reed pair, Fenwick's lost town, Corvane's fear. Where this file and the cards disagree, the cards win. Pell follows `data/pell_voice.md`.

@@ -68,7 +68,7 @@ const dist = (s, a) => { const p = E.truePos(a, s.t); return Math.hypot(p.x - s.
   s2.tubes = s2.tubes.map(() => 0); E.fire(s2, b.id, null, 6); s2.tubes = s2.tubes.map(() => 0); E.fire(s2, b.id, null, 6); chk('a short salvo uses what is left (2 missiles)', s2.mag.total === 0 && s2.volleys[s2.volleys.length - 1].off.length === 2);
   s2.tubes = s2.tubes.map(() => 0); const l0 = s2.log.length;
   chk('fire refuses when the magazine is empty', E.fire(s2, b.id, null, 6) === false && s2.volleys.length === 3);
-  chk('with an Abara log line', s2.log.slice(l0).some(l => l.who === 'Abara' && /Magazine empty/.test(l.text)));
+  chk('with a Dace (tactical) log line', s2.log.slice(l0).some(l => l.who === 'Dace' && /Magazine empty/.test(l.text)));
   chk('and the tube is not used', s2.tubes.every(x => x === 0));
   const s3 = E.newHunt(7, { nreal: 1 }); const c = reals(s3)[0]; E.lockContact(s3, c.id); c.solve = 1;
   chk('fire refuses a warhead kind that has run out', (s3.mag.byKind.emp = 0, E.fire(s3, c.id, null, 6, 'emp')) === false && s3.log.some(l => /No EMP warheads left/.test(l.text)));

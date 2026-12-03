@@ -1,4 +1,4 @@
-/* THREE-free control layer for the Babylon ship: the action dispatcher (can / order / run / activate) lifted unchanged from web/cic3d/interact.js lines 9-104
+/* THREE-free control layer for the Babylon ship: the action dispatcher (can / order / run / activate) lifted unchanged from the retired web/cic3d/interact.js lines 9-104
  * (everything before the hardware tables), run against a small CIC shim. Requires HuntRT, Stations, StationAdapter, LS. Exposes window.CTL. */
 window.CTL_INIT = function () {
   'use strict';

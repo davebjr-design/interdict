@@ -1,5 +1,7 @@
 # Ship asset list (Version 11 walk-through)
 
+> **Art direction changed 2026-12-02/03:** the control room is built in code with the Quaternius kit and textured metal; the Meshy-generated assets planned here for the room are dropped (crew models and the couch excepted). See `repo-audit-2026-12-03.md` s5.
+
 Legend: GLB = real Meshy model in web/ship3d_babylon/glb; PROC = procedural placeholder built in ship3d_bjs.js; MISSING = nothing yet.
 Credit figures are rough planning estimates (about 450 of the authorised 500 credits are spent, so roughly 50 remain); confirm with `meshy` cost preview before each run.
 

@@ -68,7 +68,7 @@
       txt(g, 'derived values display only', 30, 750, 16, C.dim); },
     crew(g, t) {
       const { S, A } = ctx; hdr(g, 'CREW / STATIONS', 'OFFICERS · AUTONOMY · CONDITION', C.cya); const M = A && A.model, au = (M && M.autonomy) || {};
-      const rows = [['Quill', 'SENSORS', 'sensors'], ['Abara', 'FIRE · WEAPONS · HELM', 'fire'], ['Castellan', 'ENGINEERING', 'engineering'], ['Dace', 'THERMAL', 'thermal'], ['Fenwick', 'DAMAGE CONTROL', 'damage'], ['Pell', 'COMMS', 'comms']];
+      const rows = [['Quill', 'SCIENCE · SENSORS', 'sensors'], ['Dace', 'TACTICAL · FIRE', 'fire'], ['Abara', 'HELM · NAVIGATION', 'helm'], ['Castellan', 'ENGINEERING · THERMAL', 'engineering'], ['Fenwick', 'DAMAGE CONTROL', 'damage'], ['Pell', 'COMMS', 'comms']];
       rows.forEach(([n, st, k], i) => { const y = 92 + i * 92, c = S.crew[n], inj = c && c.inj, stun = c && c.stunUntil != null && c.stunUntil > S.t, col = stun ? C.red : inj ? C.amb : C.grn; g.fillStyle = C.pan; g.fillRect(24, y, 976, 82); g.fillStyle = col; g.fillRect(24, y, 10, 82);
         txt(g, n.toUpperCase(), 52, y + 36, 30, C.txt); txt(g, st, 52, y + 68, 18, C.dim); txt(g, (au[k] || 'auto').toUpperCase(), 520, y + 36, 24, C.cya); txt(g, stun ? 'STUNNED' : inj ? (c.treatUntil != null ? 'INJURED: BEING TREATED' : 'INJURED') : n === 'Pell' ? (S.pell ? 'ABOARD' : 'ABSENT') : 'FIT FOR DUTY', 520, y + 68, 20, col); });
       const br = S.brace || 'free'; txt(g, 'CREW STATE', 760, 128, 18, C.dim); txt(g, br.toUpperCase(), 760, 164, 28, br === 'secure' ? C.grn : br === 'bracing' ? C.amb : C.dim); txt(g, 'LOAD ' + (S.gNow || 0).toFixed(2) + ' g', 760, 206, 22, C.txt); txt(g, S.unsecure ? 'UNSECURE UNDER LOAD' : 'secure or at rest', 760, 240, 18, S.unsecure ? C.red : C.dim);
@@ -83,7 +83,7 @@
 
   // ---- Command view: the round overview scope and the six station tiles (docs/command_experience.md)
   const SIZE = { overview: root.CIC_INKED ? [1280, 720] : [768, 768], tiles: [1536, 256], thrace: root.CIC_INKED ? [1024, 280] : [1024, 616] };   // inked build: the long plate above the coffee niche   // the inked build's main viewer is wide
-  const TILES = [['Quill', 'SENSORS', 'sensors'], ['Abara', 'TAC / HELM', 'fire'], ['Castellan', 'ENGINEERING', 'engineering'], ['Dace', 'THERMAL', 'thermal'], ['Fenwick', 'DAMAGE CTL', 'damage'], ['Pell', 'SHIP AI', 'comms']];
+  const TILES = [['Quill', 'SCIENCE', 'sensors'], ['Dace', 'TACTICAL', 'fire'], ['Abara', 'HELM / NAV', 'helm'], ['Castellan', 'ENG / THERMAL', 'engineering'], ['Fenwick', 'DAMAGE CTL', 'damage'], ['Pell', 'SHIP AI', 'comms']];
   const POST = { silent: 'SILENT RUN', cruise: 'CRUISE', combat: 'COMBAT', evade: 'EVADE' };
   const relOf = a => { const { S, E } = ctx, p = a.idStatus === 'plan' ? E.truePos(a, S.t) : E.displayPos(S, a), me = S.player; return { x: p.x - me.x, y: p.y - me.y, rng: Math.hypot(p.x - me.x, p.y - me.y) }; };
   const cstyle = (a, S) => { const foe = (S.inc || []).some(v => v.id === a.id && v.foe !== false && v.seen !== false); if (a.state === 'disabled') return ['#5f8a85', 'DEAD', 0]; if (a.kind === 'friend' && (a.idStatus === 'plan' || a.idStatus === 'confirmed')) return ['#4aa8ff', 'ALLY', 0]; if (a.idStatus === 'hostile' || foe) return [C.red, foe ? 'FIRING' : 'HOSTILE', 5]; if (a.state === 'locked') return [C.cya, 'LOCKED', 4]; if (a.stage > 0 || a.known) return [C.amb, 'TRACK', 3]; return ['#8aa6a0', 'SUSPECT', 1]; };

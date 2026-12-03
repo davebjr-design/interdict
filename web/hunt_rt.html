@@ -1716,7 +1716,7 @@ const HuntRT = (() => {
     if (s.t < s.quietUntil) { report(s, 'Abara', 'Not while we are quiet, Captain. The spool would light us up.', 'info'); return; }
     s.spool = { at: s.t + s.spoolMin }; if (s.nav) s.nav.dirty = true; report(s, 'Abara', `Breach drive spooling. ${mins(s.spoolMin)} to jump, and the spool is bright on every sensor.`, 'danger', true);
   }
-  // ---- brace: the crew's body state (docs/mechanics_brace.md). s.brace is 'free' | 'bracing' | 'secure'; the field name is stable (web/cic3d reads it). ----
+  // ---- brace: the crew's body state (docs/mechanics_brace.md). s.brace is 'free' | 'bracing' | 'secure'; the field name is stable (the retired web/cic3d read it). ----
   const GLOAD = { v1: FL.SHIP.a100 / FL.G0, v2: FL.SHIP.a100 / FL.G0, v3: FL.SHIP.a100 / FL.G0, v4: FL.SHIP.a100 / FL.G0, v5: FL.SHIP.a100 / FL.G0, ab: FL.SHIP.aRedline / FL.G0, evade: FL.SHIP.aRedline / FL.G0, spool: 2.5, impact: 2.5 };   // thrust-derived (Dave, 2026-11-20): every normal burn is 100 percent drive, 1 g; redline and an evasive burn 3 g; the flip is the spin load (docs/firing_solution_and_g_load.md) and every coast is free fall. Above gThresh (2 g) the crew must be braced.
   const CREW = { Quill: 'sensors', Abara: 'attack', Castellan: 'engineering', Dace: 'thermal', Fenwick: 'damage' };
   function loadNow(s) {

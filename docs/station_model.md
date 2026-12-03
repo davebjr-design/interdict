@@ -1,5 +1,7 @@
 # Station model and the hear-and-respond layer (design, 2026-11-14)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 Phase 1 of `docs/stations_and_command_ui.md`. Decisions already made there: Auto/Supervised/Hands-on per station (Auto default), F-keys to move between stations, no ring colours for now, probing salvos spend real missiles. This doc defines (1) the station model, (2) the workflow for each station, (3) the **call deck**, the hear-and-respond interface Dave asked for, (4) pacing, (5) multiplayer fit, (6) tests and build steps. **DECIDE** items are for Dave.
 
 ## 1. The model (no art needed, testable headlessly)

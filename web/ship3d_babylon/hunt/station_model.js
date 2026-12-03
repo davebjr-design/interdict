@@ -10,7 +10,7 @@
  */
 (function (root) {
   'use strict';
-  const OFFICER = { sensors: 'Quill', fire: 'Abara', weapons: 'Abara', helm: 'Abara', engineering: 'Castellan', thermal: 'Dace', damage: 'Fenwick', comms: 'Pell' };
+  const OFFICER = { sensors: 'Quill', fire: 'Dace', weapons: 'Dace', helm: 'Abara', engineering: 'Castellan', thermal: 'Castellan', damage: 'Fenwick', comms: 'Pell' };   // officer posts of 2026-12-02
   const SKILL = { Quill: [1.0, 1.8], Abara: [0.8, 1.6], Castellan: [1.4, 2.4], Dace: [1.0, 2.0], Fenwick: [1.6, 2.6], Pell: [0.3, 0.6] };   // reaction seconds
   const TIMEOUT = { 2: 45, 3: 16, 4: 7 };                                                      // seconds until the default runs
   const sierra = n => 'Sierra ' + n;

@@ -55,10 +55,10 @@ const calm = seed => E.newHunt(seed, { nreal: 1, entry: 'standard' });
 { const s = calm(18); E.tick(s, 2); const a = s.an.find(x => x.kind === 'real'); E.lockContact(s, a.id); E.tick(s, 1);
   const T0 = E.solveInfo(s, a).T, sp0 = s.spoolMin, r0 = E.PLAYER.hurtAbara;
   s.crew.Abara.inj = true; s.crew.Castellan.inj = true; s.crew.Dace.inj = true;
-  chk('Abara hurt: firing solutions take x1.4 as long', Math.abs(E.solveInfo(s, a).T / T0 - E.PLAYER.hurtAbara) < 1e-9);
+  chk('Dace (tactical) hurt: firing solutions take x1.4 as long', Math.abs(E.solveInfo(s, a).T / T0 - E.PLAYER.hurtAbara) < 1e-9);
   chk('Castellan hurt: the jump spool takes x1.3 as long', Math.abs(s.spoolMin / sp0 - E.PLAYER.hurtSpool) < 1e-9);
-  const v = E.newHunt(18, { nreal: 1 }); v.sink.h = 0.8; E.startVent(v); const w = E.newHunt(18, { nreal: 1 }); w.sink.h = 0.8; w.crew.Dace.inj = true; E.startVent(w); E.tick(v, 1); E.tick(w, 1);
-  chk('Dace hurt: a vent drains slower', w.sink.h > v.sink.h); }
+  const v = E.newHunt(18, { nreal: 1 }); v.sink.h = 0.8; E.startVent(v); const w = E.newHunt(18, { nreal: 1 }); w.sink.h = 0.8; w.crew.Castellan.inj = true; E.startVent(w); E.tick(v, 1); E.tick(w, 1);
+  chk('Castellan hurt: a vent drains slower', w.sink.h > v.sink.h); }
 
 // auto-brace for a vampire, and the doctrine
 { const s = calm(5); s.inc.push({ id: s.an.find(a => a.kind === 'real').id, foe: true, t0: s.t, at: s.t + 25 / SPM, from: { x: 100, y: 100 }, aim: { x: s.player.x, y: s.player.y }, dir: 0, cone: 4, disp: 1, off: [], stretch: 1, killR: 7, dmgW: 38 });

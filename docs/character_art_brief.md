@@ -1,5 +1,7 @@
 # Character art brief (consistency guide)
 
+> **Posts changed 2026-12-02 (engine moved 2026-12-03):** Dace tactical; Abara navigation and helm; Quill science (all three analyst reads); Castellan engineering including thermal, on the intercom; Fenwick damage control. Where this doc gives older posts (Abara on weapons, Dace on thermal), the posts above win. Character and voice notes still stand.
+
 Purpose: keep every generated character, prop and room looking like one game. Update as decisions are made.
 
 ## World and people

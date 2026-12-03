@@ -15,9 +15,9 @@ const run = (M, secs, step = 0.25) => { for (let t = 0; t < secs; t += step) M.t
   const M2 = S.create({ seed: 2 }); const c = M2.raise('E1', {}); run(M2, 1); const e0 = c.expiresAt; chk('wait extends the call, and again, each time by less (never refused)', M2.standBy(c.id) && c.expiresAt === e0 + 12 && (() => { const e1 = c.expiresAt; return M2.standBy(c.id) && c.expiresAt > e1 && c.expiresAt - e1 < 12; })());
   const M3 = S.create({ seed: 2 }); const d = M3.raise('W5', {}); run(M3, 1); const d0 = d.expiresAt; chk('a critical call can be waited on too, for half as long', M3.standBy(d.id) && d.expiresAt > d0 && d.expiresAt - d0 <= 6.01); }
 
-// 3 one officer, one call at a time (Abara bottleneck)
-{ const M = S.create({ seed: 3 }); const a = M.raise('W2', { n: 1 }), b = M.raise('H1', {}); run(M, 0.25);
-  chk('second Abara call waits for the first to be spoken', a.state === 'raised' && b.state === 'queued' && b.readyAt > a.raisedAt);
+// 3 one officer, one call at a time (the tactical officer, Dace, is the bottleneck)
+{ const M = S.create({ seed: 3 }); const a = M.raise('W2', { n: 1 }), b = M.raise('W6', {}); run(M, 0.25);
+  chk('second Dace call waits for the first to be spoken', a.state === 'raised' && b.state === 'queued' && b.readyAt > a.raisedAt);
   const M2 = S.create({ seed: 3 }); const x = M2.raise('W2', { n: 1 }), y = M2.raise('E1', {}); run(M2, 0.25); chk('different officers do not wait', x.state === 'raised' && y.state === 'raised'); }
 
 // 4 autonomy
@@ -32,7 +32,7 @@ const run = (M, secs, step = 0.25) => { for (let t = 0; t < secs; t += step) M.t
 { const M = S.create({ seed: 5, command: 'tight' }), stages = []; M.on(e => { if (e.type === 'order') stages.push(e.stage); });
   const c = M.raise('E1', {}); run(M, 1); const o = M.answer(c.id, 1); run(M, 8);
   chk('order goes issued, acked, executing, reported', stages.join() === 'issued,acked,executing,reported');
-  chk('right officer and verb', o.officer === 'Dace' && o.verb === 'vent' && o.by === 'co');
+  chk('right officer and verb', o.officer === 'Castellan' && o.verb === 'vent' && o.by === 'co');
   const L = S.create({ seed: 5, command: 'loose' }), T = S.create({ seed: 5, command: 'tight' });
   const lo = (M2 => { const x = M2.raise('E1', {}); run(M2, 1); return M2.answer(x.id, 0); }); const l = lo(L), t = lo(T);
   chk('loose crews ack later than tight crews', l.ackAt - l.issuedAt > t.ackAt - t.issuedAt); }
