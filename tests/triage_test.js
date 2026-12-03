@@ -23,6 +23,11 @@ const run = (s, secs, A, f) => { for (let t = 0; t < secs; t += 0.25) { E.tick(s
   const a = s.an.find(x => x.tri && x.tri.st >= 3 && x.kind === 'lure'); a.lk = { x: 1, y: 2, t: s.t }; a.seen = 'unseen';
   chk('a survivor with no signal stays shown, at its last-known position', E.isShown(a, s) && E.displayPos(s, a).x === 1);
 }
+{ // the sensor station sees everything; the main viewer only T3 and up; tactical T4 or sent from sensors
+  const s = E.newSandbox(11); run(s, 60); const out = s.an.find(a => a.tri && a.tri.st === -1), lure = s.an.find(a => a.kind === 'lure');
+  chk('a ruled-out signal is still on the sensor station (isSensed), not on the main viewer', E.isSensed(out, s) && !E.isShown(out, s));
+  chk('a classify contact is not on tactical until sent', !E.onTac(lure, s)); lure.toTac = true; chk('sent to tactical from sensors, it is on tactical', E.onTac(lure, s));
+  out.toTac = true; chk('a ruled-out contact cannot be on tactical', !E.onTac(out, s)); }
 { // switch off: the old behaviour
   E.RULES.triage = 0; const s = E.newSandbox(11); run(s, 60); chk('RULES.triage 0: no triage state is kept', s.an.every(a => !a.tri)); E.RULES.triage = 1; }
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);

@@ -82,7 +82,7 @@
   };
 
   // ---- Command view: the round overview scope and the six station tiles (docs/command_experience.md)
-  const SIZE = { overview: root.CIC_INKED ? [1280, 720] : [768, 768], tiles: [1536, 256], thrace: root.CIC_INKED ? [1024, 280] : [1024, 616] };   // inked build: the long plate above the coffee niche   // the inked build's main viewer is wide
+  const SIZE = { flap: [2048, 380], overview: root.CIC_INKED ? [1280, 720] : [768, 768], tiles: [1536, 256], thrace: root.CIC_INKED ? [1024, 280] : [1024, 616] };   // inked build: the long plate above the coffee niche   // the inked build's main viewer is wide
   const TILES = [['Quill', 'SCIENCE', 'sensors'], ['Dace', 'TACTICAL', 'fire'], ['Abara', 'HELM / NAV', 'helm'], ['Castellan', 'ENG / THERMAL', 'engineering'], ['Fenwick', 'DAMAGE CTL', 'damage'], ['Pell', 'SHIP AI', 'comms']];
   const POST = { silent: 'SILENT RUN', cruise: 'CRUISE', combat: 'COMBAT', evade: 'EVADE' };
   const relOf = a => { const { S, E } = ctx, p = a.idStatus === 'plan' ? E.truePos(a, S.t) : E.displayPos(S, a), me = S.player; return { x: p.x - me.x, y: p.y - me.y, rng: Math.hypot(p.x - me.x, p.y - me.y) }; };
@@ -162,6 +162,27 @@
       g.restore(); }
   };
   // the coffee station's brand plate (Dave, 2026-12-02): THRACE CAFE, for Kara "Starbuck" Thrace. Enamel and brass, printed not lit.
+  // Quill's flap board (Dave, 2026-12-03): the science deck. One panel per triage stage; each contact is a split-flap strip that clatters to its new panel when its stage
+  //   changes. Tap a strip: that contact goes on the band screens (all three follow the selection). SEND TO TACTICAL puts a triage or classify contact on the tactical plot.
+  const FLAP = { col: {}, t: {}, chars: 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789' };
+  P.flap = function (g, t) {
+    const { S, E } = ctx, [w, h] = SZ('flap'); sregs.flap = []; g.fillStyle = '#05090b'; g.fillRect(0, 0, w, h);
+    const cols = [['TRIAGE', 2, C.amb], ['CLASSIFY', 3, C.cya], ['IDENTIFIED', 4, C.grn], ['RULED OUT', -1, C.dim]], cw = w / 4, sel = root.LS && LS.ctx ? LS.ctx.sel : null, now = t;
+    const on = E && E.triageView && E.triageView(S).on, list = (S.an || []).filter(a => a.tri && a.tri.st !== 0 && a.state !== 'out' || (a.tri && a.tri.st === -1));
+    cols.forEach(([lab, st, col], i) => { const x0 = i * cw; g.fillStyle = '#0b161a'; g.fillRect(x0 + 6, 6, cw - 12, h - 12); g.fillStyle = col; g.fillRect(x0 + 6, 6, cw - 12, 4);
+      g.font = 'bold 30px ' + F; g.fillStyle = col; g.textAlign = 'left'; g.fillText(lab, x0 + 22, 46); const rows = list.filter(a => a.tri.st === st); g.fillStyle = C.dim; g.font = '24px ' + F; g.textAlign = 'right'; g.fillText(String(rows.length), x0 + cw - 22, 46); g.textAlign = 'left';
+      const maxR = 6; rows.slice(0, maxR).forEach((a, k) => { const y = 64 + k * 50, id = a.id, txtS = ('S' + (id + 1)).padEnd(4) + ' ' + String(Math.round(E.brgOf(S.player, E.displayPos(S, a)))).padStart(3, '0') + ' ' + (st === 3 || st === 2 ? String(E.triageProgress(S, a)).padStart(3) + '%' : st === 4 ? (a.idStatus === 'hostile' ? 'HOSTL' : a.kind === 'friend' ? 'FRNDL' : a.state === 'disabled' ? 'DRLCT' : 'IDENT') : ' BKGD');
+        if (FLAP.col[id] !== st) { FLAP.col[id] = st; FLAP.t[id] = now; } const age = now - (FLAP.t[id] || -9), flipping = age < .7;
+        const cx = x0 + 18, cell = 30, isSel = sel === id; if (isSel) { g.fillStyle = '#ffffff22'; g.fillRect(x0 + 10, y - 2, cw - 20, 46); g.strokeStyle = '#ffffffaa'; g.lineWidth = 2; g.strokeRect(x0 + 10, y - 2, cw - 20, 46); }
+        for (let c = 0; c < txtS.length && cx + c * cell < x0 + cw - 30; c++) { const ch = flipping && txtS[c] !== ' ' && age < .7 * (c + 1) / txtS.length + .2 ? FLAP.chars[(Math.floor(now * 30) + c * 7 + id) % FLAP.chars.length] : txtS[c], X = cx + c * cell;
+          g.fillStyle = '#121a1e'; g.fillRect(X, y + 2, cell - 3, 40); g.fillStyle = '#000'; g.fillRect(X, y + 21, cell - 3, 2); g.fillStyle = st === -1 ? '#6b7f80' : a.toTac ? '#ff8a6a' : '#f2e6c8'; g.font = 'bold 30px ' + F; g.textAlign = 'center'; g.fillText(ch, X + (cell - 3) / 2, y + 33); g.textAlign = 'left'; }
+        if (a.toTac) { g.fillStyle = '#ff8a6a'; g.font = 'bold 14px ' + F; g.textAlign = 'right'; g.fillText('TAC', x0 + cw - 18, y + 40); g.textAlign = 'left'; }
+        sregs.flap.push({ x: x0 + 10, y: y - 2, w: cw - 20, h: 46, id: 'sel:' + id, tip: 'Put S' + (id + 1) + ' on the band screens' }); });
+      if (rows.length > maxR) { g.fillStyle = C.dim; g.font = '20px ' + F; g.fillText('+' + (rows.length - maxR) + ' more', x0 + 22, h - 16); } });
+    const a = sel != null && S.an ? S.an[sel] : null, can = a && a.tri && (a.tri.st === 2 || a.tri.st === 3);
+    if (can) { const bx = 2 * cw - 250, by = h - 44; g.fillStyle = a.toTac ? '#5a1e14' : '#2a1410'; g.fillRect(bx, by, 236, 36); g.strokeStyle = '#ff8a6a'; g.lineWidth = 2; g.strokeRect(bx, by, 236, 36); g.fillStyle = '#ffb49a'; g.font = 'bold 18px ' + F; g.textAlign = 'center'; g.fillText(a.toTac ? 'RECALL FROM TACTICAL' : 'SEND TO TACTICAL', bx + 118, by + 24); g.textAlign = 'left'; sregs.flap.push({ x: bx, y: by, w: 236, h: 36, id: 'act:totac', tip: 'Put S' + (a.id + 1) + ' on the tactical plot before it is identified' }); }
+    if (!on) { g.fillStyle = C.dim; g.font = '26px ' + F; g.fillText('TRIAGE OFF', 24, h - 20); }
+  };
   P.thrace = function (g) {
     const [w, h] = SZ('thrace'); if (P.thrace.done) return; P.thrace.done = true; g.fillStyle = '#16231f'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#a8862e'; g.lineWidth = 14; g.strokeRect(18, 18, w - 36, h - 36); g.lineWidth = 3; g.strokeRect(42, 42, w - 84, h - 84);

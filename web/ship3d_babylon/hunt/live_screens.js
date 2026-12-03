@@ -93,7 +93,7 @@
   const P = {
     contacts(g, t) { const { S, E } = ctx; hdr(g, 'CONTACTS', C.pas, 'SENSORS  T+' + fmtT(S.t)); const cols = [58, 128, 400, 500, 610, 700];
       g.font = 'bold 20px ' + FONT; g.fillStyle = C.dim; ['', 'TRK', 'STATE', 'BRG', 'RNG', 'AGE', 'ID GUESS'].forEach((h, i) => { if (h) g.fillText(h, [0, 70, 150, 450, 560, 665, 770][i], 90); });
-      const TV = E.triageView ? E.triageView(S) : null, triOn = !!(TV && TV.on), rows = triOn ? TV.survivors.map(x => S.an[x.id]).filter(a => a && a.state !== 'out').concat(ctx.showOut ? TV.ruledOut.map(id => S.an[id]) : []) : S.an.filter(live); const n = Math.min(rows.length, triOn ? 9 : 10);
+      const TV = E.triageView ? E.triageView(S) : null, triOn = !!(TV && TV.on), rows = triOn ? TV.survivors.map(x => S.an[x.id]).concat(TV.triaging.map(id => S.an[id])).filter(a => a && a.state !== 'out').concat(ctx.showOut ? TV.ruledOut.map(id => S.an[id]) : []) : S.an.filter(live); const n = Math.min(rows.length, triOn ? 9 : 10);
       for (let i = 0; i < n; i++) { const a = rows[i], y = 138 + i * 50, r = rel(a), st = style(a), sel = ctx.sel === a.id, cl = E.classify(S, a);
         if (sel) { g.fillStyle = '#ffffff1c'; g.fillRect(10, y - 23, W - 20, 46); g.strokeStyle = '#ffffff88'; g.lineWidth = 2; g.strokeRect(10, y - 23, W - 20, 46); } else if (hov('sel:' + a.id)) { g.fillStyle = '#ffffff0e'; g.fillRect(10, y - 23, W - 20, 46); }
         mark(g, 38, y, 11, st, false, t); g.font = 'bold 30px ' + FONT; g.fillStyle = C.txt; g.fillText('S' + (a.id + 1), 70, y); if (triOn) { const lab = E.triageLabel(S, a), pct = E.triageProgress(S, a), out = a.tri && a.tri.st === -1; g.fillStyle = out ? C.dim : a.tri && a.tri.st === 4 ? st.col : C.pas; g.font = 'bold 21px ' + FONT; g.fillText(lab, 150, y - 7);
@@ -140,7 +140,8 @@
     tac(g, t) {   // TACTICAL (Dave, 2026-12-02): the tactical reading of the main viewer. Identified contacts only (stage 4), every salvo in flight, enemy reach, the spread a salvo must cover on the selected target. Tap a contact to select it.
       const { S, E, A } = ctx; hdr(g, 'TACTICAL', C.hos, 'IDENTIFIED · SALVOS · SOLUTION'); const me = S.player, cx = 512, cy = 424, R = 312, sa = selA();
       const idd = a => { if (a.idStatus === 'hostile' || a.idStatus === 'confirmed' || a.idStatus === 'plan' || a.state === 'locked' || a.state === 'disabled') return true; try { const c = E.classify(S, a); return c.n >= 2 && c.p >= .8; } catch (e) { return false; } };
-      const shown = (S.an || []).filter(a => live(a) && idd(a)), inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false && v.from && S.t < v.at + .02), ours = (S.volleys || []).filter(v => v.from && S.t < v.at + .02);
+      const shown = (S.an || []).filter(a => (live(a) && idd(a)) || (E.onTac && E.onTac(a, S))),   // identified, or sent here from sensors
+      inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false && v.from && S.t < v.at + .02), ours = (S.volleys || []).filter(v => v.from && S.t < v.at + .02);
       const maxR = Math.max(30, ...shown.map(a => rel(a).rng)) * 1.15, k = R / maxR, X = x => cx + (x - me.x) * k, Y = y => cy - (y - me.y) * k, mpos = v => { try { return E.missilePos ? E.missilePos(S, v) : []; } catch (e) { return []; } };
       g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = '#060e0c'; g.fillRect(0, 0, W, H);
       g.strokeStyle = 'rgba(255,74,61,.2)'; g.lineWidth = 1.5; g.fillStyle = C.dim; g.font = '15px ' + FONT; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(cx, cy, R * i / 3, 0, 7); g.stroke(); g.fillText(Math.round(maxR * i / 3) + 'k', cx + 6, cy - R * i / 3 + 16); }

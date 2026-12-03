@@ -8,7 +8,7 @@
   const C = LS.C, W = LS.W, H = LS.H, F = 'monospace', SC = root.SensorChain;
   const ACC = { em: '#b48cff', opt: '#f2e6a0', ir: '#ff8a4c' };
   const db = x => x > 0 ? 10 * Math.log10(x) : -99;
-  const live = (S, E, a) => a && a.state !== 'out' && (!E.isShown || E.isShown(a, S));
+  const live = (S, E, a) => a && a.state !== 'out' && (E.isSensed ? E.isSensed(a, S) : (!E.isShown || E.isShown(a, S)));   // the bank sees every signal (triage, 2026-12-03)
   const rnd = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   // which contact a band screen shows: the selection, else Quill's current task, else the strongest in this band
   function subject(band) {
