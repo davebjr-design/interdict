@@ -633,7 +633,7 @@ const HuntRT = (() => {
     return navMake(s, pl, o.mode || 'route', Object.assign({ wps: wps.map(q => ({ x: q.x, y: q.y, kind: q.kind, g: q.g, flip: q.flip })), goal: wps.length ? wps[wps.length - 1] : null }, o.extra));
   }
   // ---- plotted g (Dave, 2026-11-21): every leg has a burn g and every elbow a flip g, in half-g detents; the Flight profile presets fill them from a style ----
-  const NAV_STYLES = { stealth: { g: 0.2, flip: 0.25, speed: 'v2', label: 'Stealth' }, standard: { g: 1, flip: 0.25, speed: 'v3', label: 'Standard' }, combat: { g: 3, flip: 3, speed: 'v5', label: 'Combat' }, emergency: { g: 6, flip: 6, speed: 'v5', label: 'Emergency' } };
+  const NAV_STYLES = { stealth: { g: 0.2, flip: 0.25, speed: 'v2', label: 'Stealth' }, standard: { g: 1, flip: 0.25, speed: 'v3', label: 'Standard' }, combat: { g: 3, flip: 3, speed: 'v5', label: 'Combat' }, emergency: { g: 6, flip: 6, speed: 'ab', label: 'Emergency' } };   /* Emergency tops out at the 150 m/s redline (Dave 2026-12-03): the crew cost has to buy distance, not just reach Combat's 100 m/s sooner */
   const G_DETENTS = [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
   const snapG = g => G_DETENTS.reduce((b, d) => Math.abs(d - g) < Math.abs(b - g) ? d : b, G_DETENTS[0]);
   const gBand = g => g <= 1 ? 'quiet' : g <= 2 ? 'firm' : g <= 3 ? 'combat' : 'emergency';
