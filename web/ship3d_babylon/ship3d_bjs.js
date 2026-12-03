@@ -295,6 +295,16 @@
   // one trim (pilasters at unit boundaries, mullions inside wide units, a cable-tray cornice and a plinth, both continuous rings) and whatever a unit
   // holds is built into it. Pieces still waiting for their generated models are placeholders in code. The ceiling is the hull spec's dome (3.0 m at
   // the rim, 5.0 m at the centre). Every hatch carries a live PRESS / VACUUM lamp. Layout is checked by tools/cic_layout_check.js.
+
+  // ---- metal textures (Dave 2026-12-02): worn painted steel on the walls, trim and kit, tread plate on the CIC deck. Textures come from hunt/metal_tex.js
+  // (tools/make_metal_tex.py); UVs are box-projected in metres so every surface gets the same scale whatever its size; colour stays the palette (albedo tint).
+  let MTX = null; const metalTex = () => MTX || (window.METAL_TEX && (MTX = (() => { const t = k => { const q = new B.Texture(METAL_TEX[k], sc); q.anisotropicFilteringLevel = 8; return q; }; return { pd: t('paintD'), pn: t('paintN'), td: t('treadD'), tn: t('treadN'), fd: METAL_TEX.perfD && t('perfD'), fn: METAL_TEX.perfN && t('perfN') }; })()));
+  const boxUV = (m, tile) => { const p = m.getVerticesData('position'), n = m.getVerticesData('normal'); if (!p || !n) return; const uv = new Float32Array(p.length / 3 * 2);
+    for (let i = 0, j = 0; i < p.length; i += 3, j += 2) { const ax = Math.abs(n[i]), ay = Math.abs(n[i + 1]), az = Math.abs(n[i + 2]); let u, v; if (ax >= ay && ax >= az) { u = p[i + 2]; v = p[i + 1]; } else if (ay >= az) { u = p[i]; v = p[i + 2]; } else { u = p[i]; v = p[i + 1]; } uv[j] = u / tile; uv[j + 1] = v / tile; }
+    m.setVerticesData('uv', uv, false); };
+  const metalize = (m, kind) => { const T = metalTex(), mt = m.material; if (!T || !mt || mt.getClassName() !== 'PBRMaterial' || mt.disableLighting || (mt.albedoTexture && !mt.metadata_metal)) return false;
+    if (kind === 'perf' && !T.fd) kind = 'paint'; boxUV(m, { tread: 1.1, perf: 2.2 }[kind] || 1.4); if (!mt.metadata_metal) { mt.albedoTexture = { tread: T.td, perf: T.fd }[kind] || T.pd; mt.bumpTexture = { tread: T.tn, perf: T.fn }[kind] || T.pn; mt.bumpTexture.level = { tread: .9, perf: .7 }[kind] || .45; mt.metadata_notoon = true; mt.metadata_metal = kind; mt.roughness = kind === 'tread' ? .7 : .82; mt.markAsDirty(B.Material.AllDirtyFlag); } return true; };
+  window.CIC_METAL = { on: !/[?&]metal=0/.test(location.search), n: 0 };
   function inkGround(g, r, A) {
     const mk = (name, draw) => { const t = new B.DynamicTexture(name, 128, sc, true); const c = t.getContext(); draw(c); t.update(); t.hasAlpha = true; const m = new B.StandardMaterial(name + 'M', sc); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.disableLighting = true; m.emissiveColor = new B.Color3(0, 0, 0); m.specularColor = new B.Color3(0, 0, 0); m.backFaceCulling = false; m.zOffset = -3; return m; };
     const blobM = mk('blobTex', c => { const gr = c.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(.55, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); });
@@ -506,6 +516,7 @@
     { const pp = fl('pell_pedestal'); obs.push({ x0: pp.x - pp.r, x1: pp.x + pp.r, z0: pp.z - pp.r, z1: pp.z + pp.r, y0: 0, y1: pp.h }); shadows.blobs.push([pp.x, pp.z, .9, .9, 0]); }
     // ---- weld the code-built kit per material: a handful of draw calls, one ink outline width
     let wi = 0; for (const [mat, ms] of parts) { const mm = ms.length > 1 ? B.Mesh.MergeMeshes(ms, true, true, undefined, false, false) : ms[0]; if (!mm) continue; mm.material = mat; mm.name = 'cickit' + (wi++); mm.setParent(g); mm.isPickable = false; mm.metadata = { outlineW: .008 }; }
+    if (CIC_METAL.on) { g.getChildMeshes(false).forEach(m => { if (/^(cickit\d*|cornice|plinth|dome|rib)/.test(m.name) && metalize(m, m.material === K.panel ? 'perf' : 'paint')) CIC_METAL.n++;   /* the bay back sheets get the perforated panel, everything else worn paint */ }); const fm = sc.getMeshByName('floor:A1'); if (fm) { fm.material = fm.material.clone('floorA1M'); fm.material.albedoTexture = null; fm.material.albedoColor = B.Color3.FromHexString('#56625f'); if (metalize(fm, 'tread')) CIC_METAL.n++; } }
     if (KQ.length) container('kit_qms.glb').then(c => {   // clone the queued kit details from the templates, recolour, merge per colour
       const T = {}, mats = {}, byM = {};
       const matFor = (orig, pal) => { const key = (pal && pal[orig]) || KQPAL[orig] || KQPAL.Main; if (mats[key]) return mats[key]; const mt = key === KQPAL.Light ? pbr(key, { emit: key, ei: .8 }) : pbr(key); mt.zOffset = { Main: 0, DarkGrey: -1, Pipes: -1, Accent: -2, DarkAccent: -2, Glass: -2, Black: -3, Light: -3 }[orig] || 0; return mats[key] = mt; };   // the kit lays accent faces flush on the main ones: a depth offset per layer stops them fighting
@@ -513,7 +524,7 @@
         tn.computeWorldMatrix(true); const inv = tn.getWorldMatrix().clone().invert();
         T[n] = tn.getChildMeshes(false).filter(m => m.getTotalVertices() > 0).map(m => { m.computeWorldMatrix(true); const t = new B.Mesh('kq', sc); const vd = B.VertexData.ExtractFromMesh(m, true, true); vd.transform(m.getWorldMatrix().multiply(inv)); const ix = vd.indices; for (let i = 0; i < ix.length; i += 3) { const a = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = a; } /* our materials use the scene's winding, not the loader's: flip it */ vd.applyToMesh(t); t.setEnabled(false); t.metadata = { kmat: m.material ? m.material.name.replace(/\.\d+$/, '') : 'Main' }; return t; }); }
       for (const q of KQ) for (const t of T[q.n] || []) { const m = t.clone('kq', null); m.setEnabled(true); m.parent = q.f; m.position.set(q.x, q.y, q.z); m.scaling.set(q.sx, q.sy, q.sz); m.rotation.z = q.rz; m.computeWorldMatrix(true); const mt = matFor(t.metadata.kmat, q.pal); (byM[mt.uniqueId] || (byM[mt.uniqueId] = [mt, []]))[1].push(m); }
-      let ki = 0; for (const k in byM) { const [mt, ms] = byM[k], mm = B.Mesh.MergeMeshes(ms, true, true, undefined, false, false); if (!mm) continue; mm.material = mt; mm.name = 'panelkq' + (ki++); mm.setParent(g); mm.isPickable = false; mm.freezeWorldMatrix(); mm.metadata = { outlineW: .006 }; }
+      let ki = 0; for (const k in byM) { const [mt, ms] = byM[k], mm = B.Mesh.MergeMeshes(ms, true, true, undefined, false, false); if (!mm) continue; mm.material = mt; mm.name = 'panelkq' + (ki++); mm.setParent(g); mm.isPickable = false; if (CIC_METAL.on && metalize(mm, 'paint')) CIC_METAL.n++; mm.freezeWorldMatrix(); mm.metadata = { outlineW: .006 }; }
       for (const n in T) T[n].forEach(t => t.dispose()); c.dispose && 0; window.CIC_KITQ = { pieces: KQ.length, meshes: ki };
     }).catch(e => console.warn('kit_qms', e));
     inkGround(g, r, shadows);

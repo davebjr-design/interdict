@@ -4,5 +4,5 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
   p.on('console', m => { if (/kit|warn|error/i.test(m.text())) console.log('PAGE', m.text().slice(0, 200)); });
   await p.goto('http://localhost:' + srv.address().port + '/web/ship3d_babylon/cic.html?mute=1'); await p.waitForFunction(() => window.CIC_KITQ, { timeout: 120000 });
-  console.log(JSON.stringify(await p.evaluate(() => { const sc = SHIP_BJS.sc; return { rh: sc.useRightHandedSystem, kq: CIC_KITQ, mats: sc.meshes.filter(m => /^panelkq/.test(m.name)).map(m => [m.name, m.material.albedoColor && m.material.albedoColor.toHexString(), m.getTotalVertices(), m.sideOrientation, m.overrideMaterialSideOrientation]) }; })));
+  console.log(JSON.stringify(await p.evaluate(() => { const sc = SHIP_BJS.sc; return { perf: sc.meshes.filter(m => m.material && m.material.metadata_metal === 'perf').map(m => m.name + ':' + m.getTotalVertices()), metal: CIC_METAL, rh: sc.useRightHandedSystem, kq: CIC_KITQ, mats: sc.meshes.filter(m => /^panelkq/.test(m.name)).map(m => [m.name, m.material.albedoColor && m.material.albedoColor.toHexString(), m.getTotalVertices(), m.sideOrientation, m.overrideMaterialSideOrientation]) }; })));
   await b.close(); srv.close(); });
