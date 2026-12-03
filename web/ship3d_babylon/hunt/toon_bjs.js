@@ -6,7 +6,7 @@
  * Unlit materials (screens, sky, emissive-only) are skipped so the CRT text stays crisp. */
 (function () {
   const B = BABYLON, Q = new URLSearchParams(location.search);
-  const T = window.TOON = { on: Q.get('look') !== 'pbr', bands: +(Q.get('bands') || (window.CIC_INKED ? 5 : 7)), mix: +(Q.get('mix') || (window.CIC_INKED ? .6 : .7)), ink: Q.get('ink') !== '0', width: .010, color: new B.Color3(.02, .045, .05), mats: new Set(), outlined: new Set(), maxOutline: 260 };
+  const T = window.TOON = { on: Q.get('look') ? Q.get('look') !== 'pbr' : !window.CIC_INKED,   /* the CIC dropped the inked look (Dave 2026-12-02): banding and outlines are off there unless ?look=toon&ink=1 */ bands: +(Q.get('bands') || (window.CIC_INKED ? 5 : 7)), mix: +(Q.get('mix') || (window.CIC_INKED ? .6 : .7)), ink: Q.get('ink') ? Q.get('ink') !== '0' : !window.CIC_INKED, width: .010, color: new B.Color3(.02, .045, .05), mats: new Set(), outlined: new Set(), maxOutline: 260 };
 
   class ToonPlugin extends B.MaterialPluginBase {
     constructor(mat) { super(mat, 'Toon', 200, { TOON: false }); this._enable(true); this.on = true; T.mats.add(this); }
