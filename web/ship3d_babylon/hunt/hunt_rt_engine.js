@@ -1135,7 +1135,8 @@ const HuntRT = (() => {
       if (g > me.gStrain) c.gFat = Math.min(1, c.gFat + me.gFatK * (g - me.gStrain) * bf * dgs); else if (g <= 1) c.gFat = Math.max(0, c.gFat - me.gRecover * (g > 0.05 ? 1 : 3) * dgs);
       if (c.ko) { c.gBlack = 0; continue; }
       const tol = c.gTol * (s.brace === 'secure' ? me.gBraceTol : 1) * (sudden ? me.gSudden : 1), r = Math.max(0, Math.min(3, (g / tol - 0.85) / 0.15)) / 4;   // blackout comes in 4 s at the tolerance itself, faster above it, never below 85 percent of it
-      c.gBlack = r > 0 ? c.gBlack + r * dgs : Math.max(0, c.gBlack - 0.5 * dgs); if (c.gBlack >= 1) { c.gBlack = 0; knockOut(s, k, 'blackout'); }
+      c.gBlack = r > 0 ? c.gBlack + r * dgs : Math.max(0, c.gBlack - 0.5 * dgs); if (c.gBlack >= 1) { c.gBlack = 0; c.gGrey = false; knockOut(s, k, 'blackout'); }
+      else if (c.gBlack >= 0.4 && !c.gGrey) { c.gGrey = true; evt(s, 'g_grey', { officer: k, station: CREW[k], g }); (s.greyPend || (s.greyPend = [])).push(k); } else if (c.gBlack <= 0.05) c.gGrey = false;
       if (c.gFat >= 0.3 && !c.gWarn) { c.gWarn = true; evt(s, 'g_tired', { officer: k, station: CREW[k], fat: c.gFat }); } else if (c.gFat < 0.15) c.gWarn = false; }
     // ship-wide strain calls (Dave, 2026-11-20): the crew say it aloud at 25, 50 and 75 percent average g-fatigue so the player feels the cost before the numbers show it
     const ks = Object.keys(s.crew), avg = ks.reduce((a, k) => a + (s.crew[k].gFat || 0), 0) / (ks.length || 1), T = [0.25, 0.5, 0.75], L = s.gTier || 0;
@@ -1144,15 +1145,34 @@ const HuntRT = (() => {
       else if (L === 1) report(s, 'Abara', 'The physical toll is slowing us down, Captain. Plotting and sensor work are both lagging.', 'bad');
       else report(s, 'Pell', 'The crew is close to their limit, Captain. Another hard burn and somebody goes down.', 'danger'); }
     else if (L > 0 && avg < T[L - 1] - 0.1) { s.gTier = L - 1; if (s.gTier === 0) report(s, 'Fenwick', 'The crew has recovered, Captain.', 'info'); }
+    pellKoReports(s, g);
   }
   function gState(s) { return Object.keys(s.crew).map(k => { const c = s.crew[k]; return { officer: k, station: CREW[k], tol: c.gTol != null ? c.gTol : (s.me.gTol && s.me.gTol[k]) || 5, fat: c.gFat || 0, eff: gEff(s, k), ko: !!c.ko }; }); }   // for the screens
   function crewEff(s, who) { const c = s.crew && s.crew[who]; if (!c) return 1; if (c.ko && !covered(s, who)) return s.me.koEff; if (c.ko) return 1; return (c.inj ? 0.6 : 1) * gEff(s, who); }   // knocked out: the station runs at 25 percent unless the captain is there; injured: 60 percent; g-fatigue takes up to gFatEff (50 percent) more
   // Knocked out (Dave, 2026-11-19): a hit of 30+ or a fall on a crew who are not secure. Hurt too. Out for 1 to 3 game minutes (16 to 48 s).
   // The station runs at koEff (25 percent). The captain may take the station (E.captainTakes) but only once the officer has been moved to a free couch (E.moveKo, takes koMove min). Nobody dies in Act 1.
   function koOf(s, who) { const c = s.crew && s.crew[who]; return !!(c && c.ko); }
+  // Pell reports the crew going under and coming round (Dave 2026-12-03). Pell is the ship's AI, so it never blacks out; its voice: plain fact, honest uncertainty, petty complaint (data/pell_voice.md).
+  const andList = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const pick = (s, arr) => arr[(s.beats || 0) % arr.length];
+  const STN = { sensors: 'Sensors', attack: 'Tactical', engineering: 'Engineering', thermal: 'Thermal', damage: 'Damage control' };
+  const PELL_KO = {
+    grey: [(w, g) => `${w}'s greying out. A few seconds at ${g} g, maybe less.`, (w, g) => `${w} is fading. ${g} g is more than that body signed up for.`, (w, g) => `${w}'s vision is going. Ease off or lose them.`],
+    greyMany: [(ws, g) => `${ws} are greying out. Seconds, at ${g} g. Your call.`, (ws, g) => `${ws} are fading. ${g} g. Ease off or lose them.`],
+    one: [(w, st, g) => `${w} is out. Blacked out, ${g} g. I'm fine, thanks for asking.`, (w, st, g) => `${w}'s gone under. ${g} g will do that. Not to me, obviously.`, (w, st) => `Lost ${w}. Blacked out; ${st} runs at a quarter until someone sits there.`],
+    many: [(ws, g) => `${ws} are out. Blacked out, all of them, at ${g} g. I'm still here.`, (ws, g) => `${ws} just blacked out. ${g} g. I'll mind the ship; I don't have a stomach.`],
+    hit: [(w, st) => `${w} is out cold at ${st}. Thrown, not tired.`, (w, st) => `${w}'s down at ${st}. Hit something. Breathing, I think.`],
+    woke: [w => `${w}'s coming round. Groggy. Give it a moment.`, w => `${w} is back with us. Mostly.`, w => `${w}'s awake. Asked what year it is. Promising.`],
+    wokeMany: [ws => `${ws} are coming round. Slowly.`] };
+  function pellKoReports(s, g) {   // end of a g tick: one line for everyone who went under this tick, one for everyone who woke
+    const gg = (Math.round((g || 0) * 10) / 10).toFixed(1);
+    if (s.greyPend && s.greyPend.length) { const a = s.greyPend.filter(w => !(s.koPend || []).includes(w)); s.greyPend = []; if (a.length) report(s, 'Pell', a.length === 1 ? pick(s, PELL_KO.grey)(a[0], gg) : pick(s, PELL_KO.greyMany)(andList(a), gg), 'danger', true); }
+    if (s.koPend && s.koPend.length) { const a = s.koPend; s.koPend = []; report(s, 'Pell', a.length === 1 ? pick(s, PELL_KO.one)(a[0], STN[CREW[a[0]]] || CREW[a[0]], gg) : pick(s, PELL_KO.many)(andList(a), gg), 'bad', true); }
+    if (s.wokePend && s.wokePend.length) { const a = s.wokePend; s.wokePend = []; report(s, 'Pell', a.length === 1 ? pick(s, PELL_KO.woke)(a[0]) : pick(s, PELL_KO.wokeMany)(andList(a)), 'info'); }
+  }
   function knockOut(s, who, cause) {
     const c = s.crew && s.crew[who]; if (!c || c.ko) return false; const dur = s.me.koMin + s.me.koSpan * s.rBrace(); c.ko = true; c.koCause = cause || null; c.koUntil = s.t + dur; c.moved = false; c.moveUntil = null; if (!c.inj) { c.inj = true; c.at = s.t; c.treatUntil = null; }
-    evt(s, 'ko', { officer: who, station: CREW[who], until: c.koUntil, dur, cause }); report(s, 'Pell', `${who} is out cold at ${CREW[who]}.`, 'bad'); return true; }
+    evt(s, 'ko', { officer: who, station: CREW[who], until: c.koUntil, dur, cause }); if (cause === 'blackout') (s.koPend || (s.koPend = [])).push(who); else report(s, 'Pell', pick(s, PELL_KO.hit)(who, STN[CREW[who]] || CREW[who]), 'bad', true); return true; }
   function moveKo(s, who) { const c = s.crew && s.crew[who]; if (!c || !c.ko || c.moved || c.moveUntil != null) return false; c.moveUntil = s.t + s.me.koMove; evt(s, 'ko_move', { officer: who, until: c.moveUntil }); report(s, 'Pell', `Carrying ${who} to a couch.`, 'info'); return true; }
   function captainTakes(s, who) { const c = s.crew && s.crew[who]; if (!c || !c.ko) return { ok: false, why: who + ' is not knocked out' }; if (!c.moved) return { ok: false, why: 'Move ' + who + ' to a couch first' }; s.captainAt = who; evt(s, 'captain_takes', { officer: who, station: CREW[who] }); report(s, 'Pell', `Captain has ${CREW[who]}.`, 'info'); return { ok: true }; }
   function captainLeaves(s) { if (!s.captainAt) return false; const w = s.captainAt; s.captainAt = null; evt(s, 'captain_leaves', { officer: w }); return true; }   // an injured officer works at 60 percent
@@ -1190,7 +1210,7 @@ const HuntRT = (() => {
   function braceStep(s, h) {
     const me = s.me;
     for (const k in s.crew) { const c = s.crew[k]; if (c.inj && c.treatUntil != null && s.t >= c.treatUntil) { c.inj = false; c.treatUntil = null; evt(s, 'treated', { officer: k }); report(s, 'Pell', `${k} is back on station.`, 'info'); } }
-    for (const k in s.crew) { const c = s.crew[k]; if (c.ko && c.moveUntil != null && s.t >= c.moveUntil) { c.moved = true; c.moveUntil = null; evt(s, 'ko_moved', { officer: k }); } if (c.ko && s.t >= c.koUntil) { c.ko = false; c.koUntil = null; c.moved = false; if (s.captainAt === k) { s.captainAt = null; evt(s, 'captain_leaves', { officer: k }); } evt(s, 'woke', { officer: k, station: CREW[k] }); report(s, 'Pell', `${k} is coming round.`, 'info'); } }
+    for (const k in s.crew) { const c = s.crew[k]; if (c.ko && c.moveUntil != null && s.t >= c.moveUntil) { c.moved = true; c.moveUntil = null; evt(s, 'ko_moved', { officer: k }); } if (c.ko && s.t >= c.koUntil) { c.ko = false; c.koUntil = null; c.moved = false; if (s.captainAt === k) { s.captainAt = null; evt(s, 'captain_leaves', { officer: k }); } evt(s, 'woke', { officer: k, station: CREW[k] }); (s.wokePend || (s.wokePend = [])).push(k); } } pellKoReports(s, gPhysNow(s));
     for (const k in s.crew) { const c = s.crew[k]; if (c.stunUntil != null && s.t >= c.stunUntil) { c.stunUntil = null; evt(s, 'recovered', { officer: k, station: CREW[k] }); report(s, 'Pell', `${k} is back on the board.`, 'info'); } }
     if (s.brace === 'bracing' && s.t >= s.braceDone) { s.brace = 'secure'; evt(s, 'brace_complete', { by: s.braceBy }); }
     const L = loadNow(s), seen = seenInc(s), soon = seen.some(v => v.at - s.t < me.braceTime * 1.2), near = seen.some(v => v.at - s.t <= me.braceTime * 1.5), loaded = L.g >= me.gThresh, mode = s.braceAuto;   // only a SEEN volley counts: the crew cannot brace for what they have not detected
