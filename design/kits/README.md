@@ -11,5 +11,5 @@
   https://www.magnific.com/free-photo/vintage-comic-style-dots-texture_2256770.htm. Free licence: attribution to the site required;
   no reselling or redistributing the image; in a game sold for money it must not be a main element. Fine as a background wall texture with credit.
 - `tools/make_metal_tex.py` cuts these down and generates the worn painted-steel texture; all live in `web/ship3d_babylon/hunt/metal_tex.js`. `?metal=0` turns them off.
-- **Ribbed wall texture (plain bay walls):** "Black corrugated ribbed texture background" by kues1 on Magnific, https://www.magnific.com/free-photo/black-corrugated-ribbed-texture-background_427908309.htm (free licence, attribution required).
-- **Perforated grille (station cabinets):** "Dark perforated metal grille texture" by muhammad.abdullah on Magnific, https://www.magnific.com/free-photo/dark-perforated-metal-grille-texture_426433922.htm (free licence, attribution required).
+- **Ribbed wall texture (plain bay walls; rebuilt from the photo's rib profile so the slats are level and tile):** "Black corrugated ribbed texture background" by kues1 on Magnific, https://www.magnific.com/free-photo/black-corrugated-ribbed-texture-background_427908309.htm (free licence, attribution required).
+- **Scuffed metal (station cabinets, as scratches and pits over their own colours):** "Photo wood texture pattern" by Mateus Andre on Magnific, https://www.magnific.com/free-photo/photo-wood-texture-pattern_230962405.htm (free licence, attribution required). (A perforated grille was tried on the stations and dropped.)
