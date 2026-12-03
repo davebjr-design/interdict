@@ -1,5 +1,7 @@
 # Detection stages: sweep, abnormality, triage, classify, then tactical (design, 2026-12-01; supersedes the first triage proposal)
 
+> **Built 2026-12-03** (`RULES.triage`, on in the 3D build) to Dave's T1-T4 of that date; see "As built" at the end.
+
 Dave's model. Triage is part of standard minimal-emission sensing and takes a long time to resolve into a live target reading. No ship is ever "ruled out"; a ship can only fail to resolve.
 
 ## The four stages (per signal)
@@ -43,3 +45,20 @@ The tactical map shows the identified contact's bearing and speed. The player pl
 2. Triage rates should use the same posterior as classify() but with a lower evidence bar; classify keeps the three-channel reads.
 3. A pinging hidden ship: jump to stage 3 with bearing only; range stays unknown (TMA).
 4. Build order proposed: (a) stage state per contact in the engine plus the visibility threshold, (b) triage and classify rates, (c) audio report, (d) screen chips and tactical gating, (e) firing-cone UI.
+
+## As built (2026-12-03)
+Dave's T1-T4, in the engine (`updateTriage`, `triageView`, `triageLabel`, `triageProgress` in `hunt_rt_engine.js`), switched on by `RULES.triage` (the 3D build sets it).
+- **Why it was needed.** With visibility tiers on and no triage, every signal above the line was drawn. The home sandbox has thirteen tumbling-rock glints and a satellite burst; each flared to full contact strength for a few seconds every one to two minutes, so the main viewer flashed.
+- **T1 signal:** anything above the faint line (`visTrans`).
+- **T2 triage:** a passive look of `RULES.triWin` game minutes (25 s) per signal, judged only on what our sensors measured, never the hidden kind. Intermittent (on less than half the look: glint, burst, dust flash, particle surge) or heat with no emissions (outgassing) is **ruled out** as background. A hostile act, a vent or a transponder answer is **obvious** (T4). The rest are **indeterminate** and go to T3 at the 60% triage limit. The opening sweep ends with one spoken report ("Triage complete. Sixteen contacts: thirteen ruled out, one identified, and two need a closer look."); later signals are reported as they pass. Each rule-out is a quiet entry on the call deck (row S2), not spoken. A ruled-out contact that then shows itself (hostile act, vent) comes straight back.
+- **T3 classify:** the three reads, 60% to 100%. Progress moves only with reads, not the prior. Label NEEDS CLASSIFY nn% or CLASSIFYING nn% when Quill (an analyst) or a lock is on it.
+- **T4 identified:** classify confidence at or above `RULES.idP` (0.8) with two or more reads, or obvious at triage, or locked, hostile or disabled.
+- **Displays:** only T3 and T4 are shown (`isShown`). A shown contact whose signal drops keeps its place as a last-known position; it does not blink. Contacts lists survivors first and folds the rest into one RULED OUT n line that reopens on a tap. Every screen carries a thin TRIAGE n/m strip while the opening sweep runs.
+- **Not yet:** the two-step strip on Target ID; active ping and narrow-beam focus as T3 accelerators with their own heat and exposure cost (classify currently uses the existing analyst reads); "limit of available information" as a T4 route (a contact that cannot resolve further stays at its last %).
+- **What raises information** (for T3 progress): closing range; dwell time on one contact (focus); the target doing things (burning, emitting, venting, a sink near full); geometry (a bright backdrop behind it, sunlight on a bare or scarred hull); an active ping; a probe for a second vantage point; better sensors or more power to them; getting out from behind a planet.
+
+## Signatures (2026-12-03)
+- **Three bands:** heat, EM, optical. The reactor is no longer a band: its waste heat goes into the sink (heat shows it when the sink is near full) and its power electronics add a small EM floor (`RULES.powerEm`). The classification read keyed `reactor` is now the emission-spectrum read (structured power-plant noise).
+- **Optical** is eclipse against a bright backdrop plus sunlight reflected off the hull. Our ship and the war's stealth hulls (destroyers, cruisers) wear matte-black absorbent coating (`RULES.coatRefl` 0.04); civilians and the rare battleships are bare metal (0.6). Hits scar the coating (`s.scar`, `a.scar`), scars reflect, damage control patches them when nothing is incoming, micrometeorites pit it slowly. Our silhouette against the stars (`PLAYER.eclipse`) is not hidden by paint.
+- **Sunlight on the black hull** adds a small heat term (`PLAYER.solarK`) to the sink and to our infrared. A planet between us and the sun is shade.
+- **Balance:** our visibility to the enemy is close to before (idle 0.32, was 0.36). Coated enemy warships are harder for us to see (about 0.33 at a typical range, was 0.48), just under the contact line: they pass triage as faint contacts that need a closer look.

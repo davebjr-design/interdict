@@ -16,7 +16,7 @@
   'use strict';
   const LADDER = [{ k: 'dark', max: 0.33 }, { k: 'negligible', max: 0.43 }, { k: 'elevated', max: 0.60 }, { k: 'conspicuous', max: 0.75 }, { k: 'lit', max: 9 }];
   const LWORD = ['dark', 'negligible', 'elevated', 'conspicuous', 'lit up'];   // the plain level clause a hedge wraps
-  const W = { thermal: 1, em: 1, reactor: 0.5, optical: 0.4 };   // the weights the enemy-view formula uses (engine theirVis)
+  const W0 = { thermal: 1, em: 1, optical: 0.9 }, Wof = E => (E && E.THEIR_W) || W0;   // the weights the enemy-view formula uses (engine theirVis; reactor folded 2026-12-03)
   const levelOf = t => { for (let i = 0; i < LADDER.length; i++) if (t < LADDER[i].max) return i; return 4; };
   const edgeDist = t => Math.min(...LADDER.slice(0, 4).map(l => Math.abs(t - l.max)));
   const pts = v => Math.max(0, Math.round(v * 70));   // a signature level as "points": 0.1 of signature reads as 7
@@ -29,7 +29,7 @@
 
   function snap(E, s) {
     const o = {}; let miss = 1;
-    for (const c of E.CATS) { const sg = E.ourSigCat(s, c); o[c] = sg; miss *= 1 - Math.min(1, sg * W[c] * 0.7); }
+    for (const c of E.CATS) { const sg = E.ourSigCat(s, c); o[c] = sg; miss *= 1 - Math.min(1, sg * (Wof(E)[c] || 0) * 0.7); }
     o.tot = 1 - miss; o.lvl = levelOf(o.tot); o.vis = E.ourVis(s); o.sinkH = s.sink ? s.sink.h : 0;
     try { o.rate = E.heatRate(s) * 100; } catch (e) { o.rate = 0; }
     o.speed = s.speed; o.posture = s.posture; o.vent = !!(s.vent && s.vent.on); o.pd = s.pd; o.launch = (s.me && s.me.launch) || 'rail';
@@ -38,7 +38,7 @@
     o.volleys = s.volleys ? s.volleys.length : 0; o.probes = s.probes ? s.probes.length : 0; o.decoys = s.decoys ? s.decoys.left : 0; o.mag = s.mag ? s.mag.total : 0;
     return o;
   }
-  const totFrom = (b, em, th) => { let miss = 1; for (const c of ['thermal', 'em', 'reactor', 'optical']) { const sg = c === 'em' ? em : c === 'thermal' ? th : b[c]; miss *= 1 - Math.min(1, sg * W[c] * 0.7); } return 1 - miss; };
+  const totFrom = (b, em, th) => { let miss = 1; for (const c of Object.keys(W0)) { const sg = c === 'em' ? em : c === 'thermal' ? th : b[c]; miss *= 1 - Math.min(1, sg * W0[c] * 0.7); } return 1 - miss; };
 
   // ---------- the officers' ladder phrases: to[level] = three ways to say the new level (one sentence, works rising or falling), hold[level] = two ways to say "no change"
   const LV = {
@@ -117,7 +117,7 @@
       route: ['New course plotted, aye.|{legs}, about {mins} minutes, peak {g} g.|It burns {prop} tonnes of propellant, and {heat}.|{cons}', 'Course laid in.|{legs}, about {mins} minutes.|Peak {g} g, {flipW}.|{cons}', 'Aye, new course.|{flipW}, and up to {g} g.|About {mins} minutes, and {heat}.|{cons}', 'Plotted, Captain.|About {mins} minutes over {legs}.|{g} g at the hardest, {prop} tonnes of propellant.|{cons}', 'Following the plan, aye.|{flipW}.|Up to {g} g, and {heat}.|{cons}'],
       brace: ['Bracing, aye.|Crew strapping in.|Secure in {secs} seconds.|', 'Everybody down, Captain.|Strapping in.|Secure in {secs} seconds.|', 'Aye, brace.|Crew are getting to their couches.|{secs} seconds to secure.|', 'Brace, brace.|They are strapping in.|Secure in {secs} seconds.|', 'Bracing the crew, aye.|Couches in {secs} seconds.|Hands-on stations lock until they unstrap.|'] },
     Quill: {
-      classify: ['Classifying {t}, Captain.|Analysts on it, readings begin now.|At present we have {conf}.|', 'Analysts to {t}, aye.|Heat, reactor and eclipse readings will firm up over time.|The board shows {conf}.|', 'Taking {t} for classification.|It will take a few minutes to settle.|Where we stand: {conf}.|', 'Putting everyone on {t}, Captain.|Readings starting; do not expect miracles.|As things are, we have {conf}.|', 'Classification of {t} under way.|The picture firms up with time.|The board shows {conf}, for the moment.|'],
+      classify: ['Classifying {t}, Captain.|Analysts on it, readings begin now.|At present we have {conf}.|', 'Analysts to {t}, aye.|Heat, emission and eclipse readings will firm up over time.|The board shows {conf}.|', 'Taking {t} for classification.|It will take a few minutes to settle.|Where we stand: {conf}.|', 'Putting everyone on {t}, Captain.|Readings starting; do not expect miracles.|As things are, we have {conf}.|', 'Classification of {t} under way.|The picture firms up with time.|The board shows {conf}, for the moment.|'],
       rescan: ['Rescanning {t}, Captain.|An analyst goes back on it.|The last reading had gone stale.|', 'Aye, {t} again.|Fresh readings coming.|The board shows {conf}.|', 'Analyst back on {t}.|New read in progress.|At present we have {conf}.|', 'Re-reading {t}, Captain.|It will take a few minutes.|The previous read has gone cold.|', 'Another pass at {t}, aye.|I want better numbers.|Where we stand: {conf}.|'],
       ping: ['Active ping on {t}, Captain.|A crisp fix in a moment, and heat signature up {dth}.|We read {th} on heat while it echoes.|{cons}', 'Pinging {t}, aye.|The fix will be sharp, and everyone listening heard it.|Heat signature {th} for the next while.|{cons}', 'Ping sent.|Position on {t} will tighten.|Heat signature reads {th}; a warship will have us.|{cons}', 'Active on {t}, aye.|It costs us {dth} of heat signature.|We read {th} on heat, and they will know where we are.|{cons}', 'Sounding {t}.|One good fix, at a price.|Heat signature {th} while it echoes, Captain.|{cons}'],
       quiet: ['Going quiet, Captain.|Sensors dark and no launches for {secs} seconds.|Overall signature from {tot0} to {tot}.|{cons}', 'Running quiet, aye.|EM signature down {d}.|Overall signature {tot}, good for {secs} seconds.|{cons}', 'Quiet, Captain.|We shed {d} of EM signature.|Silent for {secs} seconds, then we come back up.|{cons}', 'Silent running, aye.|Overall signature drops from {tot0} to {tot}.|It holds for {secs} seconds.|{cons}', 'Sensors dark.|EM signature falls {d}.|{secs} seconds, then we come back up, I am afraid.|{cons}'],

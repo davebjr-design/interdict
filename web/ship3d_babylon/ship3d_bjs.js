@@ -120,7 +120,7 @@
   const HS = { ok: false, tex: {}, last: {} };
   if (typeof HuntRT !== 'undefined' && window.LS && window.StationAdapter && window.Annunciator) try {
     window.THREE = window.THREE || { CanvasTexture: function (c) { this.image = c; } };
-    const E = HuntRT; E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1; /* visibility tiers on in the 3D build */ HS.E = E; HS.S = INK && !/[?&]mission=0/.test(location.search) && E.newSandbox ? E.newSandbox(11) : E.newHunt(7, { entry: 'standard', friendly: true }); HS.A = StationAdapter.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); HS.A.update(HS.S, 0); HS.ANN = Annunciator.create();
+    const E = HuntRT; E.P.secPerMin = 16; E.RULES.visTier = 1; E.RULES.triage = 1; E.RULES.precharge = 1; E.RULES.tubeKinds = 1; /* visibility tiers on in the 3D build */ HS.E = E; HS.S = INK && !/[?&]mission=0/.test(location.search) && E.newSandbox ? E.newSandbox(11) : E.newHunt(7, { entry: 'standard', friendly: true }); HS.A = StationAdapter.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); HS.A.update(HS.S, 0); HS.ANN = Annunciator.create();
     LS.ctx.S = HS.S; LS.ctx.E = E; LS.ctx.A = HS.A; LS.ctx.sel = null; window.CTL_HOST = { E, S: () => HS.S, A: () => HS.A, ANN: () => HS.ANN }; window.CTL_INIT(); HS.ok = true; if (window.AUD) AUD.attach(); if (window.SHIPSYS) { HS.Y = SHIPSYS.create(); if (window.PS) Object.assign(PS.ctx, { S: HS.S, E, A: HS.A, Y: HS.Y, ann: HS.ANN.update({ s: HS.S, model: HS.A.model, E }) }); }
     HS.load = S => { HS.S = S; HS.A = StationAdapter.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); HS.A.update(S, 0); HS.ANN = Annunciator.create(); LS.ctx.S = S; LS.ctx.A = HS.A; LS.ctx.sel = null; LS.ctx.hover = { scr: null, id: null };
       if (LS.ctx.nav) { LS.ctx.nav.draft = []; LS.ctx.nav.sel = null; } if (window.PS) Object.assign(PS.ctx, { S, E, A: HS.A, ann: HS.ANN.update({ s: S, model: HS.A.model, E }) }); };   // swap in a new hunt (the jump out of the home sector)
@@ -455,23 +455,28 @@
       kb(fb, W, Ky1 - Ky0, .03, K.panel, 0, Kmid, .015); for (const y of [Ky0 + .035, Ky1 - .035]) kb(fb, W, .07, .07, K.frame, 0, y, .035);   // perforated backboard, rails top and bottom
       kp(fb, 'Vent_3', -W / 4, 2.56, .03, W / 2 - .12, .17, { d: .03 }); kp(fb, 'Vent_3', W / 4, 2.56, .03, W / 2 - .12, .17, { d: .03 });
       return { fb, W, Rb }; };
+    const globeM = pbr('#1a0402', { emit: '#e01206', ei: 0, rough: .3 }), cageM = pbr('#1a1c1c', { metal: .7, rough: .5 }); window.SHIP_GLOBES = globeM;
+    const stationGlobe = (f, x, y, z) => {   // a caged red bulkhead globe: dark glass on watch, lit at action stations (SHIP_LIGHTS eases it); Dave 2026-12-03
+      kb(f, .16, .16, .05, cageM, x, y, z - .02); const gl = B.MeshBuilder.CreateSphere('globe', { diameter: .15, segments: 12 }, sc); gl.material = globeM; gl.parent = f; gl.position.set(x, y, z + .08); gl.isPickable = false;
+      for (const r of [0, Math.PI / 2]) { const c = B.MeshBuilder.CreateTorus('cage', { diameter: .17, thickness: .012, tessellation: 18 }, sc); c.material = cageM; c.parent = f; c.position.set(x, y, z + .08); c.rotation.set(r ? 0 : Math.PI / 2, r, 0); c.isPickable = false; } };
     const buildConsole = (u, specs, con, st) => { const { fb, W, Rb } = unitBoard(u), Wd = W - .12, dz = .58;
       kb(fb, Wd - .06, .1, dz - .06, K.dark, 0, Ky0 + .05, (dz - .06) / 2);   // recessed toe kick
       kb(fb, Wd, .55, dz, K.steel, 0, Ky0 + .1 + .275, dz / 2);   // desk cabinet
       const nv = Math.max(2, Math.round(Wd / .75)); for (let k = 0; k < nv; k++) kp(fb, 'Vent_5', -Wd / 2 + (k + .5) * Wd / nv, .52, dz, Math.min(.6, Wd / nv - .12), null, { d: .03 });   // cooling vents along the front
       kb(fb, Wd + .04, .04, dz + .04, K.frame, 0, .82, (dz + .04) / 2); kc(fb, .04, Wd + .04, K.brass, 0, .82, dz + .04, 'x');   // desk top, brass nosing
-      const sl = new B.TransformNode('deck:' + u.id, sc); sl.parent = fb; sl.position.set(0, .98, .26); sl.rotation.x = .62;   // sloped control deck rising toward the wall
+      const sl = new B.TransformNode('deck:' + u.id, sc); sl.parent = fb; sl.position.set(0, .93, .3); sl.rotation.x = -1.05;   // sloped control deck rising toward the wall: about 30 degrees off the desk, keys facing the seated operator (was tilted the other way, keys facing the floor; fixed 2026-12-03)
       kb(sl, Wd - .1, .38, .05, K.frame, 0, 0, 0); kb(sl, Wd - .18, .3, .01, K.recess, 0, 0, .028);
       const cols = Math.floor((Wd - .3) / .07);
       for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) { if ((c % 9) === 4) continue; const hsh = (r * 131 + c * 71 + (u.id.length * 17)) % 29; kb(sl, .045, .045, .022, hsh === 3 ? K.ochre : hsh === 11 ? K.red : hsh === 19 || hsh === 23 ? K.paper : K.dark, -((cols - 1) * .07) / 2 + c * .07, -.09 + r * .07, .04); }   // key rows, a gap every nine
       for (const x of [-Wd / 2 + .2, Wd / 2 - .2]) { kc(sl, .07, .03, K.brass, x, .1, .045, 'z'); kc(sl, .07, .03, K.brass, x, -.08, .045, 'z'); }   // rotary knobs
       // screen housing on the backboard, then the screens in plain bezels
-      const yS = 1.5, n = specs.length; kb(fb, Wd, .86, .12, K.frame, 0, yS, .06);
+      const yS = 1.32, n = specs.length; kb(fb, Wd, .86, .12, K.frame, 0, yS + .02, .06);   // screens at seated eye level (2026-12-03: lowered from 1.5)
       const lay = n >= 4 ? specs.map((sp, i) => [sp, -Wd / 2 + (i + .5) * Wd / n, Wd / n - .2, .56, 0]) :
         n === 3 ? [[specs[0], 0, .92, .62, 0], [specs[1], -Wd / 2 + .38, .56, .44, .22], [specs[2], Wd / 2 - .38, .56, .44, -.22]] : specs.map((sp, i) => [sp, (i - (n - 1) / 2) * .9, .8, .56, 0]);
       for (const [sp, x, w, hh, ry] of lay) { const p = bezel(fb, sp.n, !!sp.passive, w, hh, x, yS, .12 + Math.abs(ry) * .25, ry, con, { station: sp.passive ? -1 : st, pages: sp.pages || null }); p.isPickable = true; }
-      kb(fb, Wd + .08, .08, .4, M.hood, 0, 2.05, .2); kb(fb, Wd + .08, .05, .03, M.brass, 0, 2.01, .4);   // hood over the screens, brass edge
-      for (const sx of [-1, 1]) { kc(fb, .07, Ky1 - 2.09, K.pipe, sx * (Wd / 2 - .12), (2.09 + Ky1) / 2, .07); kc(fb, .05, Ky1 - 2.09, K.rust, sx * (Wd / 2 - .22), (2.09 + Ky1) / 2, .06); }   // cable trunks up to the cornice
+      kb(fb, Wd + .08, .08, .4, M.hood, 0, 1.87, .2); kb(fb, Wd + .08, .05, .03, M.brass, 0, 1.83, .4);   // hood over the screens, brass edge
+      for (const sx of [-1, 1]) { kc(fb, .07, Ky1 - 1.91, K.pipe, sx * (Wd / 2 - .12), (1.91 + Ky1) / 2, .07); kc(fb, .05, Ky1 - 1.91, K.rust, sx * (Wd / 2 - .22), (1.91 + Ky1) / 2, .06); }   // cable trunks up to the cornice
+      for (const gx of Wd > 2.6 ? [-Wd / 4, Wd / 4] : [0]) stationGlobe(fb, gx, 2.12, .1);   // action-stations globe(s) above the hood
       obsArc(u.a0 + .8, u.a1 - .8, Rb - dz - .06, RM.R, 2.2); shadows.blobs.push([...P(u.a, Rb - dz / 2), W * .9, .8, face(u.a * Dg)]); return { fb, W, Rb }; };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
@@ -495,6 +500,8 @@
         if (crew) { const s = L.floor.find(q => q.id === 'seat_' + u.id), [sx, sz] = P(s.a, s.Rc), ry = face(s.a * Dg) + Math.PI;
           slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, sx, 0, sz, { id: 'seat_' + key, ry, ground: true, size: 1.0 });
           BP.push({ x: sx, z: sz, y: 1, type: 'belt', tag: key }); shadows.blobs.push([sx, sz, 1.05, 1.05, 0]);
+          for (const da of ({ tactical: [-11], nav: [11], science: [-12, 12] })[u.id] || []) { const [ex, ez] = P(s.a + da, s.Rc), ery = face((s.a + da) * Dg) + Math.PI;   // spare seats (Dave, 2026-12-03): a CIC built for more hands than it has; only one is crewed
+            slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, ex, 0, ez, { id: 'seat_' + key + '_spare' + da, ry: ery, ground: true, size: 1.0 }); BP.push({ x: ex, z: ez, y: 1, type: 'belt', tag: key + '_spare' }); shadows.blobs.push([ex, ez, 1.05, 1.05, 0]); obs.push({ x0: ex - .3, x1: ex + .3, z0: ez - .3, z1: ez + .3, y0: 0, y1: .9 }); }
           if (window.CREWANIM) { _ci(); CREWANIM.actor(g, { who: crew.who, body: crew.clip, clip: crew.clip, x: sx, z: sz, ry, hipY: window.INK_HIPY == null ? .56 : window.INK_HIPY, hipZ: window.INK_HIPZ == null ? -.06 : window.INK_HIPZ }).catch(e => console.warn('crewanim', crew.who, e)); } }
         continue; }
     }
@@ -1073,10 +1080,10 @@
     for (const c of life.crew) { if (c.y0 === undefined) { c.y0 = c.h.position.y; c.r0 = c.h.rotation.y; } c.h.position.y = c.y0 + .008 * Math.sin(t * 1.7 + c.ph); c.h.rotation.y = c.r0 + .05 * Math.sin(t * .35 + c.ph); } }
   // ---- action stations lighting (Dave, 2026-12-02): the room dims and goes red; standing down brings the working light back. Eased over about a second.
   { const fill = sc.getLightByName('scopeFill'), base = { hd: hl.diffuse.clone(), hg: hl.groundColor.clone(), hi: hl.intensity, dd: dl.diffuse.clone(), di: dl.intensity, lamp: lampM.emissiveColor.clone(), fd: fill ? fill.diffuse.clone() : null, fi: fill ? fill.intensity : 0 };
-    const red = { hd: new B.Color3(1, .42, .36), hg: new B.Color3(.12, .03, .03), hi: .5, dd: new B.Color3(1, .35, .3), di: .28, lamp: B.Color3.FromHexString('#ff2a1a'), fd: new B.Color3(1, .25, .2), fi: .35 };
+    const red = { hd: new B.Color3(1, .42, .36), hg: new B.Color3(.12, .03, .03), hi: .5, dd: new B.Color3(1, .35, .3), di: .28, lamp: B.Color3.FromHexString('#1c0806'), fd: new B.Color3(1, .25, .2), fi: .35 };
     const L = window.SHIP_LIGHTS = { k: 0, to: 0, set(name) { this.to = name === 'battle' ? 1 : 0; } };
     sc.onBeforeRenderObservable.add(() => { if (Math.abs(L.k - L.to) < .001) return; L.k += (L.to - L.k) * Math.min(1, eng.getDeltaTime() / 1000 * 3); if (Math.abs(L.k - L.to) < .002) L.k = L.to; const k = L.k, C3 = B.Color3.Lerp;
-      hl.diffuse = C3(base.hd, red.hd, k); hl.groundColor = C3(base.hg, red.hg, k); hl.intensity = base.hi + (red.hi - base.hi) * k; dl.diffuse = C3(base.dd, red.dd, k); dl.intensity = base.di + (red.di - base.di) * k; lampM.emissiveColor = C3(base.lamp, red.lamp, k); if (fill) { fill.diffuse = C3(base.fd, red.fd, k); fill.intensity = base.fi + (red.fi - base.fi) * k; } }); }
+      hl.diffuse = C3(base.hd, red.hd, k); hl.groundColor = C3(base.hg, red.hg, k); hl.intensity = base.hi + (red.hi - base.hi) * k; dl.diffuse = C3(base.dd, red.dd, k); dl.intensity = base.di + (red.di - base.di) * k; lampM.emissiveColor = C3(base.lamp, red.lamp, k); if (window.SHIP_GLOBES) SHIP_GLOBES.emissiveIntensity = 1.3 * k; if (fill) { fill.diffuse = C3(base.fd, red.fd, k); fill.intensity = base.fi + (red.fi - base.fi) * k; } }); }
   // ---- sharpness and performance (Dave, 2026-12-02). Render at the screen's real pixel density (Windows at 125-150% scaling and phones were
   // being drawn at a fraction of their pixels and stretched: the main cause of the soft look), capped at 2x. Quality: ?q=high|medium|low, default
   // auto, which starts at full resolution and steps the render resolution down (then drops the ink outlines) only if the frame rate sags.

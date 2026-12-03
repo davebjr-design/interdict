@@ -22,7 +22,7 @@ const run = (M, secs, step = 0.25) => { for (let t = 0; t < secs; t += step) M.t
 
 // 4 autonomy
 { const A = S.create({ seed: 4 }), B = S.create({ seed: 4, autonomy: { sensors: 'supervised' } }), H = S.create({ seed: 4, autonomy: { sensors: 'hands-on' } });
-  for (const M of [A, B, H]) { M.raise('S1', { n: 3 }); M.raise('S2', { text: 'Contact 3: no reactor signature.' }); run(M, 1); }
+  for (const M of [A, B, H]) { M.raise('S1', { n: 3 }); M.raise('S2', { text: 'Contact 3: no structured emission.' }); run(M, 1); }
   chk('Auto settles a routine sensor decision by doctrine and logs readings', A.pending().length === 0 && A.calls.some(c => c.row === 'S1' && c.state === 'settled'));
   chk('Supervised raises it as a recommendation', B.pending().some(c => c.row === 'S1'));
   chk('Hands-on routes it to the player and does not auto-default', H.pending().some(c => c.row === 'S1' && c.route === 'player') && (run(H, 60), H.pending().some(c => c.row === 'S1')));
@@ -40,7 +40,7 @@ const run = (M, secs, step = 0.25) => { for (let t = 0; t < secs; t += step) M.t
 // 6 mapping real engine lines onto the catalog
 { const M = S.create({ seed: 6 }); const map = (text, kind = 'info', urgent = false) => { const c = M.ingest([{ text, kind, urgent }])[0]; return c && c.row; };
   chk('maps new contact line to S1', map('Contact 3: thermal bloom, strong.') === 'S1');
-  chk('maps a reading to S2', map('Contact 1: no reactor signature.') === 'S2');
+  chk('maps a reading to S2', map('Contact 1: no structured emission.') === 'S2');
   chk('maps "just pinged us" to S6', map('Contact 2 just pinged us. It is a warship, and now it hunts.', 'danger', true) === 'S6');
   chk('maps "noticed us" to X1', map('Contact 2 has noticed us. Expect it to maneuver and shoot.', 'danger', true) === 'X1');
   chk('maps "firm solution on us" to X3', map('Contact 2 has a firm solution on us. Expect accurate fire.', 'danger', true) === 'X3');

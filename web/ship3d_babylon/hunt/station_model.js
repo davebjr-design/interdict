@@ -80,6 +80,7 @@
   // engine report() text -> catalog row. First match wins.
   const MAP = [
     [/Vampire|has launched|has fired on us/i, 'W5'], [/noticed us/i, 'X1'], [/closing in/i, 'X2'], [/firm solution on us/i, 'X3'], [/lost us/i, 'X4'],
+    [/Triage complete|passed triage|New contact, bearing|was ruled out, but/i, 'S3'], [/ ruled out: /i, 'S2'],   // triage (hunt_rt_engine updateTriage): the report and new survivors are spoken; each rule-out is logged on the call deck, not spoken
     [/just pinged us/i, 'S6'], [/Active ping/i, 'S7'], [/changed course/i, 'S4'],
     [/folded its fins|thermal blaze|has vented|just vented/i, 'X5'],
     [/running hot/i, 'E1'], [/Venting|vent (started|ended)|fins/i, 'E3'],
