@@ -138,7 +138,7 @@
       btn(g, X, 600, 190, 56, (selA() || {}).state === 'locked' ? 'TRACK' : 'LOCK', 'act:lock', { key: 'L', col: C.aff, fs: 22 }); btn(g, X + 204, 600, 190, 56, 'REFRESH', 'act:refresh', { key: 'R', col: C.ok, fs: 22 });
       g.fillStyle = C.dim; g.font = '20px ' + FONT; g.fillText('RINGS: ' + Math.round(far / 4) + 'k   dashed ring = position uncertainty', 24, 726); scan(g); },
     tac(g, t) {   // TACTICAL (Dave, 2026-12-02): the tactical reading of the main viewer. Identified contacts only (stage 4), every salvo in flight, enemy reach, the spread a salvo must cover on the selected target. Tap a contact to select it.
-      const { S, E, A } = ctx; hdr(g, 'TACTICAL', C.hos, 'IDENTIFIED · SALVOS · SOLUTION'); const me = S.player, cx = 512, cy = 424, R = 312, sa = selA();
+      const { S, E, A } = ctx; hdr(g, 'TACTICAL', C.hos, 'IDENTIFIED · SALVOS · SOLUTION'); const me = S.player, sa = selA(), engOn = !!(sa && sa.state === 'locked' && sa.anchor), cx = engOn ? 350 : 512, cy = 424, R = engOn ? 296 : 312;   // with an engagement inset the plot moves left
       const idd = a => { if (a.idStatus === 'hostile' || a.idStatus === 'confirmed' || a.idStatus === 'plan' || a.state === 'locked' || a.state === 'disabled') return true; try { const c = E.classify(S, a); return c.n >= 2 && c.p >= .8; } catch (e) { return false; } };
       const shown = (S.an || []).filter(a => (live(a) && idd(a)) || (E.onTac && E.onTac(a, S))),   // identified, or sent here from sensors
       inc = (S.inc || []).filter(v => v.seen !== false && v.foe !== false && v.from && S.t < v.at + .02), ours = (S.volleys || []).filter(v => v.from && S.t < v.at + .02);
@@ -151,6 +151,16 @@
       // the spread on the selected, locked target: a wedge from us as wide as the crew's position error at that range
       if (sa && sa.state === 'locked') { const r = rel(sa); let u = null; try { u = E.uncertainty(S, sa); } catch (e) { } if (u && r.rng > 0) { const ang = Math.atan2(-(r.y - me.y), r.x - me.x), half = Math.max(.01, Math.atan2(Math.max(.5, u.r), r.rng)), L = Math.min(R * 1.05, r.rng * k + 40);
         g.save(); g.fillStyle = 'rgba(240,171,58,.12)'; g.strokeStyle = 'rgba(240,171,58,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, L, ang - half, ang + half); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
+      // kill zone (Dave, 2026-12-03): the locked target's projected track, where the salvo meets it, and the zone the salvo covers there. The zone starts at the salvo's spread
+      //   (cone, dispersion and our position error) and closes as active seekers pull in after the run-silent point; passive missiles keep their spread. Yellow trefoil = the zone.
+      const trefoil = (x, y, r, a1) => { g.save(); g.translate(x, y); g.globalAlpha = a1; g.fillStyle = '#f5d020'; for (let i = 0; i < 3; i++) { const a0 = i * 2.094 - 1.571 - .524; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a0, a0 + 1.047); g.closePath(); g.fill(); } g.fillStyle = '#060e0c'; g.beginPath(); g.arc(0, 0, r * .3, 0, 7); g.fill(); g.fillStyle = '#f5d020'; g.beginPath(); g.arc(0, 0, r * .18, 0, 7); g.fill(); g.restore(); };
+      const zoneR = (cone, disp, cross, homing, f, rs) => { const r0 = Math.hypot(cone || 6, disp || 0, cross || 0), r1 = homing ? r0 * (1 - (S.me.homePull || .5)) : r0; return f <= rs ? r0 : r0 + (r1 - r0) * Math.min(1, (f - rs) / Math.max(.05, 1 - rs)); };
+      // on the plot: a line to the meeting point and a small trefoil; the detail is in the ENGAGEMENT inset (drawn after the plot)
+      let ENG = null;
+      if (sa && sa.state === 'locked' && sa.anchor && E.estAt) { const q = sa.anchor, sal = A.salvo || {}, homing = !!sal.homing, rs = (S.runSilent != null ? S.runSilent : S.me.runSilent) || .75; let fi = null; try { fi = E.fanInfo(S, sa, null); } catch (e) { }
+        const mine = ours.filter(v => v.id === sa.id), aim = mine.length ? mine[0].aim : fi && fi.aim;
+        if (aim) { g.save(); g.strokeStyle = 'rgba(245,208,32,.55)'; g.lineWidth = 1.5; g.setLineDash([3, 6]); g.beginPath(); g.moveTo(cx, cy); g.lineTo(X(aim.x), Y(aim.y)); g.stroke(); g.restore(); trefoil(X(aim.x), Y(aim.y), 9, .9); }
+        ENG = { q, sal, homing, rs, fi, mine, aim }; }
       // salvos in flight: ours amber, theirs red, each with its time to impact
       [[ours, C.amber, 'OURS'], [inc, C.hos, 'INBOUND']].forEach(([list, col, lab]) => list.forEach(v => { const pts = mpos(v); if (!pts.length) return; const eta = Math.max(0, (v.at - S.t) * E.P.secPerMin); g.save(); g.strokeStyle = col + '66'; g.lineWidth = 1.5; g.setLineDash([4, 5]);
         pts.forEach(p => { g.beginPath(); g.moveTo(X(v.from.x), Y(v.from.y)); g.lineTo(X(p.x), Y(p.y)); g.stroke(); }); g.setLineDash([]); g.fillStyle = col; pts.forEach(p => { g.beginPath(); g.arc(X(p.x), Y(p.y), 4.5, 0, 7); g.fill(); });
@@ -162,6 +172,28 @@
       const hd = S.hdg || 0; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx + Math.sin(hd) * 18, cy - Math.cos(hd) * 18); g.lineTo(cx - Math.sin(hd + 2.5) * 11, cy + Math.cos(hd + 2.5) * 11); g.lineTo(cx - Math.sin(hd - 2.5) * 11, cy + Math.cos(hd - 2.5) * 11); g.closePath(); g.fill();
       if (!shown.length) { g.textAlign = 'center'; g.fillStyle = C.dim; g.font = 'bold 26px ' + FONT; g.fillText('NO IDENTIFIED CONTACTS', cx, cy - 40); g.font = '19px ' + FONT; g.fillText('Tactical shows a contact once Quill has identified it.', cx, cy - 8); }
       g.restore(); g.strokeStyle = C.hos + '66'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+      // ENGAGEMENT inset (Dave, 2026-12-03): zoomed on the meeting point. The target's projected track (a dot each game minute), the zone the salvo covers there (closing as active
+      //   seekers pull in after the run-silent point; passive missiles keep their spread), the trefoil, and our missiles arriving.
+      if (ENG && ENG.aim) { const { q, sal, homing, rs, fi, mine, aim } = ENG, bx = W - 344, by = 250, bw = 324, bh = 324, ix = bx + bw / 2, iy = by + bh / 2, t0 = S.t - q.t;
+        const v0 = mine[0], rStart = v0 ? zoneR(v0.cone, v0.disp, 0, !!v0.homing, 0, v0.rs != null ? v0.rs : rs) : zoneR(sal.cone, fi.disp, fi.cross, homing, 0, rs), rEnd = v0 ? zoneR(v0.cone, v0.disp, 0, !!v0.homing, 1, v0.rs != null ? v0.rs : rs) : zoneR(sal.cone, fi.disp, fi.cross, homing, 1, rs);
+        const tImp = v0 ? (v0.at - q.t) : fi.tauImp, travel = q.spd * Math.max(1, tImp - t0 + 1), span = Math.max(rStart * 2.6, travel * 1.5, 10), kk = (bw / 2 - 14) / span, IX = x => ix + (x - aim.x) * kk, IY = y => iy - (y - aim.y) * kk;
+        g.save(); g.fillStyle = 'rgba(4,10,9,.92)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#f5d02088'; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh); g.beginPath(); g.rect(bx, by, bw, bh); g.clip();
+        g.strokeStyle = 'rgba(245,208,32,.12)'; g.lineWidth = 1; for (let r = 1; r <= 3; r++) { g.beginPath(); g.arc(ix, iy, (bw / 2 - 14) * r / 3, 0, 7); g.stroke(); }
+        // our missiles' approach: from the direction of our ship
+        { const ang = Math.atan2(-(aim.y - me.y), aim.x - me.x) + Math.PI; g.strokeStyle = 'rgba(240,171,58,.5)'; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(ix + Math.cos(ang) * bw, iy + Math.sin(ang) * bw); g.lineTo(ix, iy); g.stroke(); g.setLineDash([]); }
+        // target track
+        g.strokeStyle = 'rgba(255,170,150,.85)'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); const t1 = Math.max(t0 + 1, tImp + 1.2); for (let tau = t0; tau <= t1 + 1e-6; tau += .05) { const pq = E.estAt(sa, tau); tau === t0 ? g.moveTo(IX(pq.x), IY(pq.y)) : g.lineTo(IX(pq.x), IY(pq.y)); } g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,170,150,.9)'; for (let m = Math.ceil(t0 + .01); m <= t1; m++) { const pq = E.estAt(sa, m); g.beginPath(); g.arc(IX(pq.x), IY(pq.y), 2.5, 0, 7); g.fill(); }
+        { const pn = E.estAt(sa, t0), st = style(sa); mark(g, IX(pn.x), IY(pn.y), 9, st, true, t); g.fillStyle = st.col; g.font = 'bold 15px ' + FONT; g.textAlign = 'left'; g.fillText(tag(sa), IX(pn.x) + 12, IY(pn.y) - 8); }
+        // the zone
+        const f = v0 ? Math.max(0, Math.min(1, (S.t - v0.t0) / Math.max(.01, v0.at - v0.t0))) : (t % 3) / 3, rz = (v0 ? zoneR(v0.cone, v0.disp, 0, !!v0.homing, f, v0.rs != null ? v0.rs : rs) : zoneR(sal.cone, fi.disp, fi.cross, homing, f, rs)) * kk;
+        g.strokeStyle = 'rgba(245,208,32,.35)'; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.arc(ix, iy, rStart * kk, 0, 7); g.stroke(); g.setLineDash([]); if (homing || (v0 && v0.homing)) { g.strokeStyle = 'rgba(245,208,32,.3)'; g.beginPath(); g.arc(ix, iy, rEnd * kk, 0, 7); g.stroke(); }
+        g.fillStyle = 'rgba(245,208,32,.14)'; g.strokeStyle = '#f5d020'; g.lineWidth = 3; g.beginPath(); g.arc(ix, iy, Math.max(5, rz), 0, 7); g.fill(); g.stroke(); trefoil(ix, iy, Math.max(9, Math.min(28, rz * .5)), v0 ? .6 + .4 * Math.abs(Math.sin(t * 3)) : .95);
+        if (v0) { g.fillStyle = C.amber; mpos(v0).forEach(pq => { const x = IX(pq.x), y = IY(pq.y); if (x > bx && x < bx + bw && y > by && y < by + bh) { g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); } }); }
+        g.restore(); g.textAlign = 'left'; g.fillStyle = '#f5d020'; g.font = 'bold 16px ' + FONT; g.fillText('ENGAGEMENT · ' + tag(sa), bx, by - 30);
+        const secs = Math.max(0, Math.round((tImp - t0) * E.P.secPerMin)), crs = Math.round(((90 - q.hdg * 180 / Math.PI) % 360 + 360) % 360);
+        g.font = '14px ' + FONT; g.fillText((v0 ? 'IMPACT ' : 'INTERCEPT ') + secs + 's   ZONE ' + rStart.toFixed(1) + 'k' + ((v0 ? v0.homing : homing) ? ' → ' + rEnd.toFixed(1) + 'k ACTIVE' : ' PASSIVE'), bx, by - 10);
+        g.fillStyle = 'rgba(255,170,150,.9)'; g.fillText('TARGET CRS ' + String(crs).padStart(3, '0') + '  SPD ' + Math.round(q.spd * 1000 / 60) + ' m/s', bx, by + bh + 18); g.fillStyle = C.dim; g.fillText('cone ' + (sal.cone || 6) + ' · ' + (homing ? 'seekers go active at ' + Math.round(rs * 100) + '%' : 'passive: no seekers'), bx, by + bh + 36); }
       // corners: weapons (top left), selected target (top right), salvos (bottom left)
       const tubes = S.cap && S.cap.t ? S.cap.t.filter(u => u.q >= .999).length + '/' + S.cap.t.length + ' HOT' : '--';
       g.textAlign = 'left'; g.font = 'bold 18px ' + FONT; g.fillStyle = C.dim; g.fillText('WEAPONS', 24, 96); g.font = '18px ' + FONT; g.fillStyle = C.txt; g.fillText('MAG ' + (S.mag ? S.mag.total + '/' + S.mag.max : '--'), 24, 122); g.fillText('TUBES ' + tubes, 24, 146); g.fillStyle = S.pd === 'active' ? C.ok : S.pd === 'armed' ? C.aff : C.dim; g.fillText('PD ' + String(S.pd || 'cold').toUpperCase(), 24, 170);
