@@ -7,5 +7,7 @@
   Contact sheet: quaternius_scifi_sheet.png.
 - **Tread-plate floor texture:** "Metal Floor (Rust Low) Texture" by torchwurm, CC-BY-4.0
   (https://sketchfab.com/3d-models/metal-floor-rust-low-texture-b9257d9b79254372a0d029e745fcdc20). Attribution required.
-- **Perforated panel texture:** Dave's "vintage-comic-style-dots-texture.jpg" (source/licence not recorded; check before any release).
+- **Perforated panel texture:** "Vintage comic style dots texture" by anastock on Magnific (formerly Freepik),
+  https://www.magnific.com/free-photo/vintage-comic-style-dots-texture_2256770.htm. Free licence: attribution to the site required;
+  no reselling or redistributing the image; in a game sold for money it must not be a main element. Fine as a background wall texture with credit.
 - `tools/make_metal_tex.py` cuts these down and generates the worn painted-steel texture; all live in `web/ship3d_babylon/hunt/metal_tex.js`. `?metal=0` turns them off.

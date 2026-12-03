@@ -3,7 +3,7 @@
  - tread: the uploaded Sketchfab 'Metal Floor (Rust Low) Texture' by torchwurm (CC-BY-4.0): diffuse + normal, cut to 512 px.
  - paint: procedural worn painted steel (tileable): mottling, brushed grain, scratches, chips, grime -> greyscale albedo (tinted per material in the engine) + normal.
 Writes web/ship3d_babylon/hunt/metal_tex.js (data URLs in window.METAL_TEX). Usage: make_metal_tex.py <tread diffuse> <tread normal> [perforated image]
- - perf: Dave's perforated-dot image (2026-12-02) for the bay back sheets: greyscale albedo + normal (the dots read as holes)."""
+ - perf: "Vintage comic style dots texture" by anastock, Magnific/Freepik free licence (attribution required) for the bay back sheets: greyscale albedo + normal (the dots read as holes)."""
 import sys, io, base64, numpy as np
 from PIL import Image
 rng = np.random.default_rng(7); N = 512
