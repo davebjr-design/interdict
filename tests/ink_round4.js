@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await p.goto('http://localhost:' + srv.address().port + '/web/ship3d_babylon/cic.html?mute=1'); await p.waitForFunction(() => window.CTL_HOST && window.SHIP_BJS && window.CIC && CIC.S, { timeout: 120000 }); await p.waitForTimeout(12000);
   const res = []; const ok = (n, c, d) => { res.push(!!c); console.log((c ? 'ok    ' : 'FAIL  ') + n + '  ' + JSON.stringify(d)); };
   let r = await p.evaluate(() => { const S = CIC.S, roles = {}; S.an.forEach(a => { roles[a.role || a.kind] = (roles[a.role || a.kind] || 0) + 1; }); return { phase: MISSION.phase, sandbox: S.sandbox, roles, moon: (S.bodies || []).filter(b => b.name === 'moon').length, bar: document.body.innerText.match(/HOME SECTOR[^\n]*/) + '' }; });
-  ok('starts in the home sector: 1 moon, 12 asteroids, 1 derelict, 2 decoys, 1 satellite', r.phase === 'home' && r.sandbox === 'home' && r.moon === 1 && r.roles.asteroid === 12 && r.roles.derelict === 1 && r.roles.decoy === 2 && r.roles.satellite === 1, r);
+  ok('starts in the home sector: 1 moon, 11 asteroids, 1 derelict, 1 target drone, 2 decoys, 1 satellite', r.phase === 'home' && r.sandbox === 'home' && r.moon === 1 && r.roles.asteroid === 11 && r.roles.derelict === 1 && r.roles.drone === 1 && r.roles.decoy === 2 && r.roles.satellite === 1, r);
   const t0 = await p.evaluate(() => CIC.S.t); await p.waitForTimeout(3000); r = await p.evaluate(() => CIC.S.t); ok('the practice clock runs', r > t0, [t0, r]);
   await p.screenshot({ path: out + '/1_home.png' });
   r = await p.evaluate(() => { const v = SHIP_BJS.sc.meshes.find(m => m.name === 'pscr:overview'); return { file: v && v.metadata.console, tex: v && v.material.emissiveTexture.getSize() }; });

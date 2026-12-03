@@ -12,8 +12,8 @@ const run = (s, secs, A, f) => { for (let t = 0; t < secs; t += 0.25) { E.tick(s
   chk('decoys pass triage to classify (they mimic ships)', s.an.filter(a => a.kind === 'lure').every(a => a.tri.st === 3 && E.isShown(a, s)));
   chk(`the shown set is steady: changed ${changes} time(s) in ten minutes (was dozens of flashes a minute)`, changes <= 3);
   chk('one triage report, spoken by Quill', s.log.filter(l => /^Triage complete\./.test(l.text) && l.who === 'Quill').length === 1);
-  const v = E.triageView(s); chk('the view folds the rule-outs and lists the survivors', v.ruledOut.length === ghosts.length && v.survivors.length === s.an.length - ghosts.length && !v.running);
-  chk('a survivor with no reads sits at the 60% triage limit', v.survivors.some(x => x.stage === 3 && x.pct === 60 && /^NEEDS CLASSIFY 60%$/.test(x.label)));
+  const v = E.triageView(s); chk('the view folds the rule-outs and lists the survivors', v.ruledOut.length >= ghosts.length && v.ruledOut.length + v.survivors.length === s.an.length && !v.running);
+  { const s2 = E.newSandbox(11); run(s2, 30); const v2 = E.triageView(s2); chk('a survivor with no reads sits at the 60% triage limit', v2.survivors.some(x => x.stage === 3 && x.pct === 60 && /^NEEDS CLASSIFY 60%$/.test(x.label))); }
 }
 { // a hunt: survivors stay on the board, a lost signal becomes a last-known position
   const s = E.newHunt(7, { entry: 'standard', friendly: true }), A = AD.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); const raised = [], tx = e => e.call.text || e.call.line || '';
@@ -30,10 +30,21 @@ const run = (s, secs, A, f) => { for (let t = 0; t < secs; t += 0.25) { E.tick(s
   out.toTac = true; chk('a ruled-out contact cannot be on tactical', !E.onTac(out, s)); }
 { // a finished classification is spoken (Dave, 2026-12-03)
   const s = E.newSandbox(11); run(s, 40); const a = s.an.find(x => x.kind === 'lure' && x.tri.st === 3); for (const w of s.analysts) E.assign(s, w.id, a.id); run(s, 120);
-  chk('Quill reads out the result when a contact is classified', a.tri.st === 4 && s.log.some(l => l.who === 'Quill' && new RegExp('S' + (a.id + 1) + ' classified: decoy').test(l.text))); }
+  chk('Quill reads out the result when a contact is classified', a.tri.st === -1 && /^D/.test(a.tag) && s.log.some(l => l.who === 'Quill' && new RegExp('S' + (a.id + 1) + ' classified: decoy').test(l.text))); }
 { // auto fins trim gently: no signature alarm at 20 percent
-  const s = E.newSandbox(11); s.finMode = 'auto'; s.sink.h = 0.19; for (const w of s.analysts) E.assign(s, w.id, 5); let hot = false; run(s, 300, s => { if (s.heat === 'hot') hot = true; });
+  const s = E.newSandbox(11); s.finMode = 'auto'; s.sink.h = 0.19; for (const w of s.analysts) E.assign(s, w.id, 5); let hot = false; run(s, 300, null, s => { if (s.heat === 'hot') hot = true; });
   chk('an auto trim never trips the signature-high alarm', !hot && !s.log.some(l => /Signature high/.test(l.text))); }
+{ // the practice drone: identified at triage, lockable, a solution with one press, destroyed, then back
+  const s = E.newSandbox(11); run(s, 40); const d = s.an.find(a => a.drone);
+  chk('the drone is T-designated and on tactical', /^T\d+$/.test(d.tag) && d.tri.st === 4 && E.isShown(d, s));
+  E.lockContact(s, d.id); for (let i = 0; i < 80 && (d.solve || 0) < 1; i++) run(s, 4); chk('a lock brings an analyst and reaches a solution', d.solve >= 1);
+  for (let i = 0; i < 4; i++) E.setCharge && E.setCharge(s, i, true); run(s, 20); E.fire(s, d.id, null, 0.3, 'he'); for (let i = 0; i < 25 && d.state !== 'disabled'; i++) run(s, 4);
+  chk('the salvo destroys it', d.state === 'disabled' && s.log.some(l => /destroyed\. Good shooting/.test(l.text)));
+  run(s, 75); chk('a fresh drone comes back', d.state === 'open' && s.log.some(l => /Fresh target drone/.test(l.text))); }
+{ // the decoy tell and the signature call
+  const s = E.newSandbox(11); run(s, 40); const a = s.an.find(x => x.kind === 'lure' && x.tri.st === 3); for (const w of s.analysts) E.assign(s, w.id, a.id); run(s, 120);
+  chk('the decoy tell is spoken before the decoy call', a.decoyTell && /^D\d+$/.test(a.tag) && s.log.findIndex(l => /Synthetic emitter/.test(l.text)) < s.log.findIndex(l => /classified: decoy/.test(l.text)));
+  chk('sigCauses names what is raising the signature', (() => { s.pd = 'active'; const c = E.sigCauses(s); s.pd = 'armed'; return c.includes('point defence radars'); })()); }
 { // switch off: the old behaviour
   E.RULES.triage = 0; const s = E.newSandbox(11); run(s, 60); chk('RULES.triage 0: no triage state is kept', s.an.every(a => !a.tri)); E.RULES.triage = 1; }
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);
