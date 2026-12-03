@@ -78,6 +78,7 @@ window.CTL_INIT = function () {
       case 'pd:active': order('weapons', 'pd_active', 'Go active'); snd('click'); break;
       case 'pd:cold': order('weapons', 'pd_cold', 'Stay cold'); snd('click'); break;
       case 'pd:toggle': return run(s.pd === 'active' ? 'pd:cold' : 'pd:active');
+      case 'fins:auto': case 'fins:combat': E.setFinMode(s, id.slice(5)); snd('toggle'); toast(id === 'fins:auto' ? 'FINS: AUTO (sinks trimmed to 15-20%)' : 'FINS: COMBAT (in unless you vent)', 'g'); break;
       case 'vent': if (s.vent.on) order('thermal', 'vent_stop', 'Retract fins'); else order('thermal', 'vent', 'Vent now'); snd('click'); break;
       case 'spd:cut': order('thermal', 'cut_thrust', 'Cut thrust'); snd('click'); break;
       case 'spd:ab': order('engineering', 'redline', 'Redline'); snd('click'); break;
@@ -101,7 +102,7 @@ window.CTL_INIT = function () {
         else if (/^rs:[\d.]+$/.test(id)) { S().runSilent = +id.slice(3); snd('click'); }
         else if (/^hunch:(take|numbers|wait):/.test(id)) { const m = id.split(':'); E.hunchAnswer(S(), m.slice(2).join(':'), m[1]); snd('click'); }
         else if (id.startsWith('sel:')) select(+id.slice(4));
-        else if (/^scope:\d+$/.test(id)) { select(+id.slice(6)); if (window.SHIPNAV) window.SHIPNAV.scope(+id.slice(6)); }
+        else if (/^scope:\d+$/.test(id)) { select(+id.slice(6)); if (window.SHIPNAV) window.SHIPNAV.go('scope'); }
         else if (/^tidgo:\d+$/.test(id)) { select(+id.slice(6)); if (window.SHIPNAV) window.SHIPNAV.go('tid'); }
         else if (/^stgo:\d+$/.test(id)) { const a = S().an[+id.slice(5)]; select(+id.slice(5)); if (window.SHIPNAV) window.SHIPNAV.go(a && a.state === 'locked' ? 'fire' : 'tid'); }   // state column and double-click: the next step for what the contact is now
         else if (id === 'act:totac') { const a = S().an[LS.ctx.sel]; if (a && a.tri && (a.tri.st === 2 || a.tri.st === 3)) { a.toTac = !a.toTac; toast((a.toTac ? 'S' + (a.id + 1) + ' SENT TO TACTICAL' : 'S' + (a.id + 1) + ' RECALLED FROM TACTICAL'), 'g'); snd('toggle'); } }   // sensors put a contact on the tactical plot before it is identified

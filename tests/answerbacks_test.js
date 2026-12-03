@@ -59,9 +59,9 @@ const flipRun = mode => { for (const seed of [21, 22, 23, 24, 25, 26, 27, 28]) {
 
 // AB5 Quill: a probable classification
 { const { s, A } = start(15); const a = s.an.find(x => x.kind === 'real'); a.state = 'open';
-  let found = null; const orig = E.classify; E.classify = (ss, aa) => { const r = orig(ss, aa); return aa === a ? Object.assign({}, r, { post: { real: 0.72, lure: 0.2, ghost: 0.08 } }) : r; };
+  let found = null; const orig = E.classify; E.classify = (ss, aa) => { const r = orig(ss, aa); return aa === a ? Object.assign({}, r, { n: 2, best: 'real', p: 0.72, post: { real: 0.72, lure: 0.2, ghost: 0.08 } }) : r; };
   A.order('sensors', 'classify', 'Classify', { id: a.id }); run(s, 6, A); const c = asked(A, 'AB5'); E.classify = orig;
-  chk('AB5: a probable but not firm reading makes Quill offer a rescan', !!c && c.officer === 'Quill' && /72 percent/.test(c.line) && /Sierra \w+ reads/.test(c.line), c && c.line);
+  chk('AB5: a probable but not firm reading makes Quill offer a rescan', !!c && c.officer === 'Quill' && /72 percent/.test(c.line) && /Sierra \w+ reads as probably a warship/.test(c.line), c && c.line);
   if (c) { const o = answer(A, c, 'rescan'); run(s, 15, A); chk('AB5: "Rescan" runs the ordinary rescan', !!o && A.done.some(d => d.verb === 'rescan'), JSON.stringify(A.done.map(d => d.verb))); chk('AB5: and does not ask again for the same contact', !asked(A, 'AB5')); } }
 
 // ignoring a question takes the default and never blocks anything

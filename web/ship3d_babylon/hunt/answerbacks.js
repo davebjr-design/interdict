@@ -58,10 +58,10 @@
     { id: 'AB5', st: 'sensors', after: ['classify'], once: 'contact', to: 25,
       when: x => {
         const a = x.id != null ? x.s.an[x.id] : null; if (!a) return null;
-        let p = 0; try { const cl = x.E.classify(x.s, a); p = cl && cl.post ? Math.max(cl.post.real, cl.post.lure, cl.post.ghost) : 0; } catch (e) { return null; }
-        return p >= 0.6 && p < 0.9 ? { n: a.id + 1, id: a.id, pct: Math.round(p * 100) } : null;
+        let p = 0, best = ''; try { const cl = x.E.classify(x.s, a); if (!cl || !cl.n) return null; p = Math.max(cl.post.real, cl.post.lure, cl.post.ghost); best = { real: 'a warship', lure: 'a decoy', ghost: 'static' }[cl.best]; } catch (e) { return null; }
+        return p >= 0.6 && p < 0.9 ? { n: a.id + 1, id: a.id, pct: Math.round(p * 100), best } : null;   // only once there are readings (the prior is not a call)
       },
-      line: d => `${sierra(d.n)} reads as probable, not firm, Captain. About ${d.pct} percent. I can take another rescan for a firm call, or you can work with what we have.`,
+      line: d => `${sierra(d.n)} reads as probably ${d.best}, not firm, Captain. About ${d.pct} percent. I can take another rescan for a firm call, or you can work with what we have.`,
       opts: O(['Rescan', 'rescan'], ['Work with it', 'ab_accept']), def: 1, cost: 'a probable call can be wrong',
       run: { ab_accept: () => true } }   // 'rescan' is the ordinary rescan verb, which the adapter already runs
   ];
