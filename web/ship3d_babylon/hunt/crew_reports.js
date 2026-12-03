@@ -226,7 +226,7 @@
     // weapons
     if (verb === 'fire' && d.count) out.push({ officer: 'Dace', text: `Weapons: ${d.count} away, impact in ${dur(d.eta || 0).replace('about ', 'about ')}. Magazine ${a.mag}.`, kind: 'weap' });
     if (verb === 'firequeue') out.push({ officer: 'Dace', text: `Weapons: tubes charging, launch in about ${Math.round(d.secs || 8)} seconds.`, kind: 'weap' });
-    if ((verb === 'lock' || verb === 'refresh') && d.secs) out.push({ officer: 'Dace', text: `Solution: about ${Math.max(5, Math.round(d.secs / 5) * 5)} seconds.`, kind: 'weap' });
+    if ((verb === 'lock' || verb === 'refresh') && d.secs && (d.q == null || d.q === 'solid' || d.assist)) out.push({ officer: 'Dace', text: `Solution: about ${Math.max(5, Math.round(d.secs / 5) * 5)} seconds${d.q == null ? '' : d.assist ? ', Quill assisting' : ', passive'}.`, kind: 'weap' });   // a slow or weak passive lock is Dace's call W10 instead
     if (a.hot !== b.hot && verb !== 'fire') out.push({ officer: 'Dace', text: `Tubes: ${a.hot} of ${a.nm} hot.`, kind: 'weap' });
     // heat
     const sinkP = Math.round(a.sinkH * 100), toMin = gm => gm * rs / 60;

@@ -114,6 +114,7 @@
           case 'burn_short': case 'abort': if (s.burn) ok = E.setSpeed(s, s.burn.prev); break;
           case 'rescan': if (id == null) ok = false; else if (s.an[id].state === 'out') ok = E.reanalyze(s, id); else if (s.an[id].state === 'locked') { const w = s.analysts.find(x => x.task == null) || s.analysts[0]; if (w.task !== id) E.assign(s, w.id, id); } else if (live(s, id)) ok = E.investigate(s, id); break;
           case 'refresh': ok = id != null && E.refreshSolution(s, id); break;
+          case 'assist': if (id == null || s.an[id].state !== 'locked') ok = false; else { if (!s.analysts.some(w => w.task === id)) { const w = s.analysts.find(x => x.task == null) || s.analysts[0]; E.assign(s, w.id, id); } s.log.push({ t: s.t, who: 'Quill', text: `Sensors on ${s.an[id].tag || 'S' + (id + 1)}. Feeding fixes to weapons.`, kind: 'info', urgent: false }); } break;   // sensors assist a lock (call W10)
           case 'save_sink': case 'save_drive': s.dmgPriority = o.verb === 'save_sink' ? 'sink' : 'drive'; break;   // a flag only (no compartment model yet)
           case 'mark_hostile': if (id != null) E.markHostile(s, s.an[id]); break;
           case 'set_preset': A.setPreset(d.preset); break;
@@ -132,9 +133,9 @@
     const REPORT_VERB = { classify: 'classify', rescan: 'rescan', track: 'lock', refresh: 'refresh', fire: 'fire', probe: 'probe', speed: 'speed', still: 'still', stop_here: 'still', evade: 'evade', route: 'route', vent: 'vent', vent_stop: 'ventstop', quiet: 'quiet', ping: 'ping', hail: 'hail', challenge: 'challenge', dismiss: 'rule', mark_hostile: 'mark', pd_active: 'pdon', pd_cold: 'pdoff', redline: 'redline', cut_thrust: 'cut', brace: 'brace' };
     function reportOf(o, s, before, ok, id, q0, vol0) {
       const CR = root.CrewReports; let verb = REPORT_VERB[o.verb]; if (!verb || !ok || o.by !== 'co' && o.by !== 'player') return null; if (o.verb === 'brace' && (o.data || {}).on === false) return null;
-      const rs = (E.P && E.P.secPerMin) || 16, a = id != null ? s.an[id] : null, d = { t: a ? 'S' + (a.id + 1) : '' };
+      const rs = (E.P && E.P.secPerMin) || 16, a = id != null ? s.an[id] : null, d = { t: a ? (a.tag || 'S' + (a.id + 1)) : '' };
       if (verb === 'fire') { const q = E.capOf ? E.capOf(s).queue.length : 0; if (q > q0 && (!s.volleys || s.volleys.length === vol0)) { verb = 'firequeue'; d.secs = (E.RULES.capTime || 0.5) * rs; } else { const v = s.volleys[s.volleys.length - 1]; d.count = v && v.off ? v.off.length : 1; d.eta = v ? (v.at - s.t) * rs : 0; } }
-      if (verb === 'lock' || verb === 'refresh') { const si = a && a.state === 'locked' ? E.solveInfo(s, a) : null, ts = a && a.state === 'locked' ? E.trackState(s, a) : null; d.secs = si && isFinite(si.remain) ? si.remain * rs : 40; d.track = ts ? ts.state : 'passive'; d.conf0 = ts && ts.state === 'lock' ? 'sure' : ts && ts.state === 'track' ? 'likely' : 'guess'; }
+      if (verb === 'lock' || verb === 'refresh') { const si = a && a.state === 'locked' ? E.solveInfo(s, a) : null, ts = a && a.state === 'locked' ? E.trackState(s, a) : null; d.secs = si && isFinite(si.remain) ? si.remain * rs : 40; d.track = ts ? ts.state : 'passive'; d.conf0 = ts && ts.state === 'lock' ? 'sure' : ts && ts.state === 'track' ? 'likely' : 'guess'; if (a && E.lockQ) { d.q = E.lockQ(s, a); d.assist = E.assisted(s, a); } }
       if (verb === 'classify' || verb === 'rescan') { try { const cl = a ? E.classify(s, a) : null, p = cl && cl.post && cl.n ? Math.max(cl.post.real, cl.post.lure, cl.post.ghost) : 0; /* no readings: no call, whatever the prior says */ d.conf0 = p >= 0.9 ? 'sure' : p >= 0.6 ? 'likely' : 'guess'; d.conf = p >= 0.9 ? 'a firm call' : p >= 0.6 ? 'a probable call' : 'no call yet'; } catch (e) { d.conf0 = 'guess'; d.conf = 'no call yet'; } }
       if (verb === 'probe') { d.left = s.mag ? s.mag.total : 0; d.eta = a ? (E.closeInfo ? 90 : 90) : 90; }
       if (verb === 'quiet') d.secs = s.me.quietDur * rs;

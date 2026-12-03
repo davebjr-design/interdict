@@ -20,6 +20,7 @@
   const ROWS = {
     S1: { st: 'sensors', pri: 2, line: d => `New thermal return, ${sierra(d.n)}.`, batch: c => `${c} new thermal returns.`, opts: O(['Isolate and classify', 'classify'], ['Mark and continue', 'mark'], ['Ignore', 'ignore']), def: 1, cost: 'slower identification' },
     S2: { st: 'sensors', pri: 1, line: d => d.text },
+    W10: { st: 'weapons', pri: 3, line: d => d.text, opts: O(['Sensors assist', 'assist'], ['Hold passive', 'hold']), def: 0, cost: 'Quill leaves what she is classifying' },   // a slow, weak or slipping passive lock (Dave, 2026-12-03)
     S3: { st: 'sensors', pri: 2, line: d => d.text },
     S4: { st: 'sensors', pri: 2, line: d => `Lost her bearing, ${sierra(d.n)}. Rescan?`, opts: O(['Rescan', 'rescan'], ['Hold', 'hold']), def: 1, cost: 'stale solution' },
     S5: { st: 'sensors', pri: 2, line: d => `Lost contact on ${sierra(d.n)}, marking as thermal ghost.` },
@@ -80,7 +81,7 @@
   // engine report() text -> catalog row. First match wins.
   const MAP = [
     [/Vampire|has launched|has fired on us/i, 'W5'], [/noticed us/i, 'X1'], [/closing in/i, 'X2'], [/firm solution on us/i, 'X3'], [/lost us/i, 'X4'],
-    [/Triage complete|passed triage|New contact, bearing|was ruled out, but| classified: |Signature up to/i, 'S3'], [/ ruled out: /i, 'S2'],   // triage (hunt_rt_engine updateTriage): the report and new survivors are spoken; each rule-out is logged on the call deck, not spoken
+    [/Triage complete|passed triage|New contact, bearing|was ruled out, but| classified: |Signature up to|^Sensors on /i, 'S3'], [/ ruled out: /i, 'S2'],   // triage (hunt_rt_engine updateTriage): the report and new survivors are spoken; each rule-out is logged on the call deck, not spoken
     [/just pinged us/i, 'S6'], [/Active ping/i, 'S7'], [/changed course/i, 'S4'],
     [/folded its fins|thermal blaze|has vented|just vented/i, 'X5'],
     [/running hot|Signature high/i, 'E1'], [/Venting|vent (started|ended)|fins/i, 'E3'],
@@ -95,6 +96,7 @@
   const EVT = {
     vampire: d => ['W5', { n: d.n, via: d.via, id: d.id, bearing: d.bearing, at: d.at, eta: d.etaSec != null ? Math.max(5, Math.round(d.etaSec / 5) * 5) + ' seconds' : '' }],
     ping_alert: d => ['S6', { n: d.n, id: d.id, bearing: d.bearing }],
+    lock_help: d => ['W10', { n: d.n, id: d.id, why: d.why, text: d.text }],
     probe_reaction: d => ['W9', { n: d.n, id: d.id, how: d.how }],
     probe_quiet: d => ['W4', { text: 'Probe landed. No reaction.' }],
     mag_low: d => ['W8', { text: `Magazine low. ${nw(d.salvos)} salvo${d.salvos === 1 ? '' : 's'} left.` }],

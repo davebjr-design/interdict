@@ -37,7 +37,7 @@ const run = (s, secs, A, f) => { for (let t = 0; t < secs; t += 0.25) { E.tick(s
 { // the practice drone: identified at triage, lockable, a solution with one press, destroyed, then back
   const s = E.newSandbox(11); run(s, 40); const d = s.an.find(a => a.drone);
   chk('the drone is T-designated and on tactical', /^T\d+$/.test(d.tag) && d.tri.st === 4 && E.isShown(d, s));
-  E.lockContact(s, d.id); for (let i = 0; i < 80 && (d.solve || 0) < 1; i++) run(s, 4); chk('a lock brings an analyst and reaches a solution', d.solve >= 1);
+  E.lockContact(s, d.id); for (let i = 0; i < 80 && (d.solve || 0) < 1; i++) run(s, 4); chk('a passive lock on a bright target reaches a solution without an analyst', d.solve >= 1 && !E.assisted(s, d));
   for (let i = 0; i < 4; i++) E.setCharge && E.setCharge(s, i, true); run(s, 20); E.fire(s, d.id, null, 0.3, 'he'); for (let i = 0; i < 25 && d.state !== 'disabled'; i++) run(s, 4);
   chk('the salvo destroys it', d.state === 'disabled' && s.log.some(l => /destroyed\. Good shooting/.test(l.text)));
   run(s, 75); chk('a fresh drone comes back', d.state === 'open' && s.log.some(l => /Fresh target drone/.test(l.text))); }
@@ -45,6 +45,14 @@ const run = (s, secs, A, f) => { for (let t = 0; t < secs; t += 0.25) { E.tick(s
   const s = E.newSandbox(11); run(s, 40); const a = s.an.find(x => x.kind === 'lure' && x.tri.st === 3); for (const w of s.analysts) E.assign(s, w.id, a.id); run(s, 120);
   chk('the decoy tell is spoken before the decoy call', a.decoyTell && /^D\d+$/.test(a.tag) && s.log.findIndex(l => /Synthetic emitter/.test(l.text)) < s.log.findIndex(l => /classified: decoy/.test(l.text)));
   chk('sigCauses names what is raising the signature', (() => { s.pd = 'active'; const c = E.sigCauses(s); s.pd = 'armed'; return c.includes('point defence radars'); })()); }
+{ // a weak passive lock prompts Dace's decision; 'assist' puts sensors on it and halves the time
+  const AD2 = require('../web/ship3d_babylon/hunt/station_adapter.js'); const s = E.newSandbox(11), A = AD2.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }); const calls = [];
+  const go = secs => { for (let t = 0; t < secs; t += 0.25) { E.tick(s, 0.25 / 16); const o = A.update(s, 0.25); for (const e of (o && o.events) || o || []) if (e.type === 'raise' && e.call) calls.push(e.call); } };
+  go(40); for (const w of s.analysts) w.task = null; const lure = s.an.find(a => a.kind === 'lure'); A.order('fire', 'track', 'Lock', { id: lure.id }); go(3);
+  chk('a weak lock raises Dace\'s call with Sensors assist / Hold passive', calls.some(c => c.row === 'W10' && /weak|cannot hold|slow lock/.test(c.line) && c.opts.map(o => o.label).join('|') === 'Sensors assist|Hold passive'));
+  { const s2 = E.newSandbox(11), A2 = AD2.create({ engine: E, seed: 7, command: 'tight', preset: 'ambush' }), go2 = x => { for (let t = 0; t < x; t += 0.25) { E.tick(s2, 0.25 / 16); A2.update(s2, 0.25); } };
+    go2(40); const d = s2.an.find(a => a.drone); A2.order('fire', 'track', 'Lock', { id: d.id }); go2(8); A2.order('weapons', 'assist', 'Sensors assist', { id: d.id }); go2(8);
+    chk('Sensors assist puts an analyst on the locked contact', E.assisted(s2, d)); } }
 { // switch off: the old behaviour
   E.RULES.triage = 0; const s = E.newSandbox(11); run(s, 60); chk('RULES.triage 0: no triage state is kept', s.an.every(a => !a.tri)); E.RULES.triage = 1; }
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);
