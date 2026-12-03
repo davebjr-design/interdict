@@ -409,37 +409,53 @@
     const kHaz = (f, w, x, y, z) => kb(f, w, .07, .012, K.haz, x, y, z);
     const kGauge = (f, x, y, z, r) => { kc(f, r * 2 + .03, .04, K.steel, x, y, z - .02, 'z'); disc(f, r, K.dial, x, y, z + .001); kt(f, r * 2 + .02, .018, K.brass, x, y, z + .004); };
     const kHand = (f, sx, y, z, BPtag, u) => { const [hx, hz] = P(u.a + sx / RM.R / Dg, RM.R - z - .05); BP.push({ x: hx, z: hz, y, type: 'handhold', tag: BPtag }); };
+
+    // ---- Quaternius Modular Sci-Fi details (CC0; Dave 2026-12-02): packed by tools/kit_pack.py into glb/kit_qms.glb, one node per piece, centred in x and y, back at z 0, front toward +z.
+    // kp(frame, piece, x, y, z, width, height, opts) queues one; after the units are built they are cloned from the template, recoloured from the palette by the kit's material names and merged per material.
+    const KQS = {"Vent_3":[1.0521,0.2235,0.0287],"Basic_4":[0.6795,0.4605,0.068],"Plate_Large":[1.0521,1.0757,0.0287],"Plate_Details":[0.6199,0.6199,0.0321],"Plate_Small":[0.396,0.3466,0.0287],"Plate_Long":[1.0521,0.3482,0.0287],"Vent_1":[0.5265,0.3099,0.0413],"Vent_2":[0.3099,0.3099,0.0413],"Vent_4":[0.2383,0.3753,0.0905],"Vent_5":[0.6864,0.3753,0.0905],"Pipes_Long":[0.5143,1.5846,0.0932],"Pipes_Medium":[0.5143,0.7659,0.0932],"Pipes_Small":[0.3504,0.2462,0.1102],"Cylinder":[0.4302,0.3827,0.1909],"Cylinder_Long":[0.7893,0.3827,0.1909],"Output":[0.2997,0.297,0.0587],"Output_Small":[0.1584,0.1584,0.0542],"Hexagon":[0.3415,0.3944,0.079],"Dots":[0.5513,0.2231,0.0588],"Basic_1":[0.2699,0.2699,0.0503],"Basic_2":[0.2699,0.5292,0.0517],"Basic_3":[0.3099,0.3099,0.0413],"Arrow_2":[0.3673,0.2513,0.0728],"Triangles":[0.476,0.1611,0.0269],"Column_3":[0.6843,4.4634,0.6843],"Column_Slim":[0.6286,4.4597,0.693],"Walls_Pipes":[3.5084,0.3701,0.1276]}, KQ = [];
+    const KQPAL = { Main: '#3f655d', DarkGrey: '#1f3536', Accent: '#7d9893', DarkAccent: '#9a4a30', Black: '#0d1615', Pipes: '#5a7f82', Glass: '#6f8f95', Light: '#e8d9a8' };
+    const kp = (f, n, x, y, z, w, hh, o) => { const S = KQS[n]; if (!S) return; let sx = w ? w / S[0] : null, sy = hh ? hh / S[1] : null; sx = sx || sy || 1; sy = sy || sx; const sz = o && o.d ? o.d / S[2] : Math.min(sx, sy); KQ.push({ f, n, x, y, z, sx, sy, sz, rz: o && o.rz || 0, pal: o && o.pal }); };
+    const kTop = f => { kp(f, 'Vent_3', 0, 2.56, .03, KW - .2, .17, { d: .03 }); };   // kit vent strip under the cornice
+    const kKick = f => { for (const sx of [-1, 1]) kp(f, 'Basic_4', sx * (KW - .2) / 4, .37, .03, (KW - .2) / 2 - .03, .36, { d: .05 }); };   // two kit kick plates over the plinth
     const KIT = {
-      shaft(f, u) {   // ladder-shaft door: 1.2 m round hatch with coaming, hinge, dogs and hand wheel; grab rails; live PRESS / VACUUM lamp on the upper corner
-        kFrame(f); const hy = 1.02, R0 = u.door / 2;
-        kc(f, u.door + .12, .06, K.frame, 0, hy, .06, 'z'); for (let k = 0; k < 24; k++) { const a = (k + .5) * Math.PI / 12, rr = R0 + .04; kb(f, .17, .07, .03, k % 2 ? K.dark : K.ochre, Math.cos(a) * rr, hy + Math.sin(a) * rr, .105).rotation.z = a + Math.PI / 2; }   // coaming and its striped rim (alternating blocks: reads at any distance)
-        kc(f, u.door - .1, .05, K.steel, 0, hy, .12, 'z'); kt(f, u.door - .26, .03, K.frame, 0, hy, .15);   // the door leaf and its raised ring
+      shaft(f, u) {   // ladder-shaft door: 1.2 m round hatch with coaming, hinge, dogs and hand wheel; grab rails; live PRESS / VACUUM lamp on a kit plate; kit pipe block and vents
+        kFrame(f); kTop(f); const hy = 1.02, R0 = u.door / 2;
+        kp(f, 'Plate_Details', 0, hy, .03, u.door + .2, u.door + .2, { d: .03 });   // backing plate behind the coaming
+        kc(f, u.door + .12, .06, K.frame, 0, hy, .06, 'z'); for (let k = 0; k < 24; k++) { const a = (k + .5) * Math.PI / 12, rr = R0 + .04; kb(f, .17, .07, .03, k % 2 ? K.dark : K.ochre, Math.cos(a) * rr, hy + Math.sin(a) * rr, .105).rotation.z = a + Math.PI / 2; }   // coaming and its striped rim
+        kc(f, u.door - .1, .05, K.steel, 0, hy, .12, 'z'); kt(f, u.door - .26, .03, K.frame, 0, hy, .15);   // the door leaf, its raised ring and boss
         kt(f, .34, .035, K.brass, 0, hy, .2); for (let k = 0; k < 3; k++) { const s = kc(f, .025, .34, K.brass, 0, hy, .2); s.rotation.z = k * Math.PI / 3; } kc(f, .07, .07, K.brass, 0, hy, .18, 'z');   // hand wheel
         kb(f, .12, .34, .1, K.frame, -R0 - .02, hy, .13); for (const y of [hy - .1, hy + .1]) kc(f, .07, .12, K.steel, -R0 - .02, y, .19);   // hinge
         for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; kb(f, .07, .04, .05, K.steel, Math.cos(a) * (R0 - .02), hy + Math.sin(a) * (R0 - .02), .16).rotation.z = a; }   // dogs
         for (const sx of [-1, 1]) { kRail(f, sx * .6, .55, 1.5, .12); kHand(f, sx * .6, 1.0, .12, u.id, u); }
-        kHaz(f, .5, -.3, 1.82, .035); kb(f, .26, .38, .06, K.dark, .43, 2.12, .045); hatchLamp(f, u.id, .43, 2.12, .081, true);   // lamp box, live canvas on its face
+        kp(f, 'Triangles', -.3, 1.84, .03, .42, null, { pal: { Accent: '#b9923b' } }); kp(f, 'Plate_Small', .43, 2.12, .03, .36, .48);
+        kb(f, .26, .38, .06, K.dark, .43, 2.12, .06); hatchLamp(f, u.id, .43, 2.12, .096, true);   // lamp box on its plate, live canvas on its face
+        kp(f, 'Pipes_Small', -.36, 2.14, .03, .36); kp(f, 'Output_Small', .43, 1.78, .03, .14);
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - .2, RM.R, 2.75); },
-      doorside(f, u) {   // beside a door: grab rail, extinguisher in a recess, 1MC grille high up
-        kFrame(f); kRail(f, -.33, .65, 1.95, .1); kHand(f, -.33, 1.3, .1, u.id, u);
-        kRecess(f, .3, .62, .25, 1.0, .06); kc(f, .15, .46, K.red, .25, .97, .1); kc(f, .06, .08, K.dark, .25, 1.24, .1); kc(f, .1, .04, K.red, .25, 1.21, .1); kb(f, .03, .2, .03, K.dark, .31, 1.05, .14);   // extinguisher
-        kHaz(f, .4, .25, 1.42, .035); kc(f, .3, .04, K.frame, .1, 2.38, .02, 'z'); disc(f, .12, K.dark, .1, 2.38, .045); for (let k = -2; k <= 2; k++) kb(f, .2 - Math.abs(k) * .04, .012, .01, K.steel, .1, 2.38 + k * .04, .05); kt(f, .28, .02, K.brass, .1, 2.38, .045);   // speaker grille
+      doorside(f, u) {   // beside a door: grab rail, extinguisher in a recess, kit vent and plates, 1MC grille
+        kFrame(f); kTop(f); kKick(f); kRail(f, -.36, .65, 1.95, .1); kHand(f, -.36, 1.3, .1, u.id, u);
+        kRecess(f, .3, .62, .22, 1.0, .06); kc(f, .15, .46, K.red, .22, .97, .1); kc(f, .06, .08, K.dark, .22, 1.24, .1); kc(f, .1, .04, K.red, .22, 1.21, .1); kb(f, .03, .2, .03, K.dark, .28, 1.05, .14);   // extinguisher
+        kp(f, 'Plate_Small', .22, 1.55, .03, .36, .26, { pal: { Main: '#b03a2a' } }); kHaz(f, .3, .22, 1.55, .065);
+        kp(f, 'Vent_4', -.36, 2.18, .03, .2); kp(f, 'Basic_2', .2, 2.05, .03, .24, .5);
+        kc(f, .26, .04, K.frame, .2, 2.12, .07, 'z'); disc(f, .1, K.dark, .2, 2.12, .092); kt(f, .24, .02, K.brass, .2, 2.12, .092);   // speaker on its plate
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); },
-      services(f, u) {   // the ship's services: three pipes in a recessed channel, cornice to plinth, a hand-wheel valve and a junction box with a gauge
+      services(f, u) {   // the ship's services: kit pipe runs in a recessed channel, plinth to cornice, a hand-wheel valve, an upright tank and a junction box with a gauge
         kFrame(f, K.recess); kRecess(f, .74, Ky1 - Ky0 - .22, -.12, Kmid, .07);
-        [[-.36, .11, K.pipe], [-.12, .085, K.rust], [.1, .075, K.ochre]].forEach(([x, d, m]) => { kc(f, d, Ky1 - Ky0 + .1, m, x, Kmid, .1); for (const y of [.42, 2.45]) { kt(f, d + .04, .022, K.steel, x, y, .1); kb(f, d + .06, .03, .08, K.steel, x, y, .05); } });
-        kc(f, .15, .14, K.rust, -.12, 1.3, .1); kc(f, .06, .14, K.brass, -.12, 1.3, .2, 'z'); kt(f, .3, .03, K.brass, -.12, 1.3, .27); for (let k = 0; k < 3; k++) { const s = kc(f, .02, .3, K.brass, -.12, 1.3, .27); s.rotation.z = k * Math.PI / 3; }   // valve and hand wheel
-        kb(f, .28, .4, .16, K.steel, .43, 1.75, .09); kb(f, .22, .03, .01, K.brass, .43, 1.6, .175); kGauge(f, .43, 1.85, .175, .07); kc(f, .05, Ky1 - 1.95, K.pipe, .43, (1.95 + Ky1) / 2, .07);   // junction box, gauge, conduit up
+        kp(f, 'Pipes_Long', -.15, .3 + 1.59 / 2, .04, .62, 1.59, { d: .1, pal: { Accent: '#b9923b' } }); kp(f, 'Pipes_Medium', -.15, 1.89 + .77 / 2, .04, .62, .77, { d: .1, pal: { Accent: '#b9923b' } });
+        kc(f, .15, .14, K.rust, -.12, 1.3, .14); kc(f, .06, .14, K.brass, -.12, 1.3, .24, 'z'); kt(f, .3, .03, K.brass, -.12, 1.3, .31); for (let k = 0; k < 3; k++) { const s = kc(f, .02, .3, K.brass, -.12, 1.3, .31); s.rotation.z = k * Math.PI / 3; }   // valve and hand wheel
+        kp(f, 'Cylinder_Long', .43, .8, .03, .72, .3, { rz: Math.PI / 2, d: .16, pal: { Accent: '#b9923b' } });   // upright tank (rotated: its length stands up)
+        kb(f, .28, .4, .16, K.steel, .43, 1.75, .09); kp(f, 'Vent_2', .43, 1.66, .17, .2, null, { d: .02 }); kGauge(f, .43, 1.86, .175, .07); kp(f, 'Output', .43, 2.3, .03, .24); kc(f, .05, Ky1 - 2.42, K.pipe, .43, (2.42 + Ky1) / 2, .07);   // junction box, gauge, outlet, conduit up
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); },
-      locker(f, u) {   // full-height damage-control locker: two flush leaves, louvres, brass bar handles, hasp, hazard band
-        kFrame(f); const lw = KW - .16, lh = 2.25, ly = Ky0 + .1 + lh / 2;
-        for (const sx of [-1, 1]) { kb(f, lw / 2 - .01, lh, .06, K.steel, sx * lw / 4, ly, .06); kc(f, .03, .3, K.brass, sx * .07, 1.3, .12); for (const y of [1.17, 1.43]) kc(f, .022, .03, K.brass, sx * .07, y, .1, 'z'); }
-        kb(f, .012, lh, .07, K.dark, 0, ly, .06); for (let k = 0; k < 5; k++) kb(f, lw - .12, .025, .02, K.dark, 0, 2.2 + k * .07, .095); kHaz(f, lw - .12, 0, 1.75, .095); kb(f, .06, .09, .03, K.brass, 0, 1.18, .105);
+      locker(f, u) {   // damage-control locker: two kit-plate leaves with louvres, brass bar handles, hasp, hazard band; kick plates and header like every unit
+        kFrame(f); kTop(f); kKick(f); const lw = KW - .16, lh = 1.8, ly = .62 + lh / 2;
+        kb(f, lw + .04, lh + .04, .04, K.dark, 0, ly, .03);
+        for (const sx of [-1, 1]) { kp(f, 'Plate_Large', sx * lw / 4, ly, .05, lw / 2 - .02, lh, { d: .04 }); kp(f, 'Vent_1', sx * lw / 4, 2.14, .09, lw / 2 - .14, null, { d: .02 }); kc(f, .03, .3, K.brass, sx * .07, 1.4, .14); for (const y of [1.27, 1.53]) kc(f, .022, .05, K.brass, sx * .07, y, .11, 'z'); }
+        kHaz(f, lw - .14, 0, .82, .1); kb(f, .06, .09, .03, K.brass, 0, 1.18, .11); kp(f, 'Plate_Small', 0, 1.75, .09, .22, .14, { d: .01, pal: { Main: '#dfe8e4' } });
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); },
-      breaker(f, u) {   // breaker cabinet with a hinged door, two gauges and a latch; conduit up to the cornice and down to the plinth
-        kFrame(f); kb(f, .8, .92, .2, K.steel, 0, 1.55, .1); kb(f, .7, .8, .02, K.panel, 0, 1.55, .21); for (const x of [-.18, .12]) kGauge(f, x, 1.78, .225, .075);
-        kb(f, .05, .14, .04, K.brass, .3, 1.5, .23); kHaz(f, .5, 0, 1.25, .225); for (const y of [1.3, 1.82]) kc(f, .04, .07, K.frame, -.36, y, .21);
-        kc(f, .085, Ky1 - 2.01, K.pipe, .1, (2.01 + Ky1) / 2, .07); kc(f, .085, 1.09 - Ky0, K.pipe, .1, (1.09 + Ky0) / 2, .07); for (const y of [2.4, .6]) kt(f, .125, .02, K.steel, .1, y, .07);
+      breaker(f, u) {   // breaker cabinet with a kit-plate door, two gauges, knobs and a latch; kit pipe block on top; conduit to cornice and plinth
+        kFrame(f); kTop(f); kKick(f); kb(f, .8, .92, .2, K.steel, 0, 1.55, .1); kp(f, 'Plate_Details', 0, 1.55, .2, .74, .84, { d: .02 }); for (const x of [-.18, .12]) kGauge(f, x, 1.8, .235, .075);
+        kb(f, .05, .14, .04, K.brass, .32, 1.5, .24); for (const x of [-.2, -.05, .1]) kp(f, 'Output_Small', x, 1.38, .22, .1, null, { d: .02 }); for (const y of [1.3, 1.82]) kc(f, .04, .07, K.frame, -.38, y, .21);
+        kp(f, 'Pipes_Small', -.18, 2.15, .03, .36); kp(f, 'Vent_2', .3, 2.15, .03, .22);
+        kc(f, .085, Ky1 - 2.01, K.pipe, .1, (2.01 + Ky1) / 2, .09); kc(f, .085, 1.09 - Ky0, K.pipe, .1, (1.09 + Ky0) / 2, .09); for (const y of [2.42, .7]) kt(f, .125, .02, K.steel, .1, y, .09);
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); } };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
@@ -490,6 +506,16 @@
     { const pp = fl('pell_pedestal'); obs.push({ x0: pp.x - pp.r, x1: pp.x + pp.r, z0: pp.z - pp.r, z1: pp.z + pp.r, y0: 0, y1: pp.h }); shadows.blobs.push([pp.x, pp.z, .9, .9, 0]); }
     // ---- weld the code-built kit per material: a handful of draw calls, one ink outline width
     let wi = 0; for (const [mat, ms] of parts) { const mm = ms.length > 1 ? B.Mesh.MergeMeshes(ms, true, true, undefined, false, false) : ms[0]; if (!mm) continue; mm.material = mat; mm.name = 'cickit' + (wi++); mm.setParent(g); mm.isPickable = false; mm.metadata = { outlineW: .008 }; }
+    if (KQ.length) container('kit_qms.glb').then(c => {   // clone the queued kit details from the templates, recolour, merge per colour
+      const T = {}, mats = {}, byM = {};
+      const matFor = (orig, pal) => { const key = (pal && pal[orig]) || KQPAL[orig] || KQPAL.Main; if (mats[key]) return mats[key]; const mt = key === KQPAL.Light ? pbr(key, { emit: key, ei: .8 }) : pbr(key); mt.zOffset = { Main: 0, DarkGrey: -1, Pipes: -1, Accent: -2, DarkAccent: -2, Glass: -2, Black: -3, Light: -3 }[orig] || 0; return mats[key] = mt; };   // the kit lays accent faces flush on the main ones: a depth offset per layer stops them fighting
+      for (const tn of c.transformNodes.concat(c.meshes)) { if (!/^kit_/.test(tn.name) || tn.parent && /^kit_/.test(tn.parent.name)) continue; const n = tn.name.slice(4).replace('Details_Details_', '');
+        tn.computeWorldMatrix(true); const inv = tn.getWorldMatrix().clone().invert();
+        T[n] = tn.getChildMeshes(false).filter(m => m.getTotalVertices() > 0).map(m => { m.computeWorldMatrix(true); const t = new B.Mesh('kq', sc); const vd = B.VertexData.ExtractFromMesh(m, true, true); vd.transform(m.getWorldMatrix().multiply(inv)); const ix = vd.indices; for (let i = 0; i < ix.length; i += 3) { const a = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = a; } /* our materials use the scene's winding, not the loader's: flip it */ vd.applyToMesh(t); t.setEnabled(false); t.metadata = { kmat: m.material ? m.material.name.replace(/\.\d+$/, '') : 'Main' }; return t; }); }
+      for (const q of KQ) for (const t of T[q.n] || []) { const m = t.clone('kq', null); m.setEnabled(true); m.parent = q.f; m.position.set(q.x, q.y, q.z); m.scaling.set(q.sx, q.sy, q.sz); m.rotation.z = q.rz; m.computeWorldMatrix(true); const mt = matFor(t.metadata.kmat, q.pal); (byM[mt.uniqueId] || (byM[mt.uniqueId] = [mt, []]))[1].push(m); }
+      let ki = 0; for (const k in byM) { const [mt, ms] = byM[k], mm = B.Mesh.MergeMeshes(ms, true, true, undefined, false, false); if (!mm) continue; mm.material = mt; mm.name = 'panelkq' + (ki++); mm.setParent(g); mm.isPickable = false; mm.freezeWorldMatrix(); mm.metadata = { outlineW: .006 }; }
+      for (const n in T) T[n].forEach(t => t.dispose()); c.dispose && 0; window.CIC_KITQ = { pieces: KQ.length, meshes: ki };
+    }).catch(e => console.warn('kit_qms', e));
     inkGround(g, r, shadows);
     window.CIC_SHELL = { units: units.map(u => ({ id: u.id, type: u.type, a0: u.a0, a1: u.a1 })), obs: obs.filter(o => o.unit).length };
   }

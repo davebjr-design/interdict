@@ -1,0 +1,137 @@
+{
+"Details_Details_Vent_3": [
+1.0521,
+0.2235,
+0.0287
+],
+"Details_Details_Basic_4": [
+0.6795,
+0.4605,
+0.068
+],
+"Details_Details_Plate_Large": [
+1.0521,
+1.0757,
+0.0287
+],
+"Details_Details_Plate_Details": [
+0.6199,
+0.6199,
+0.0321
+],
+"Details_Details_Plate_Small": [
+0.396,
+0.3466,
+0.0287
+],
+"Details_Details_Plate_Long": [
+1.0521,
+0.3482,
+0.0287
+],
+"Details_Details_Vent_1": [
+0.5265,
+0.3099,
+0.0413
+],
+"Details_Details_Vent_2": [
+0.3099,
+0.3099,
+0.0413
+],
+"Details_Details_Vent_4": [
+0.2383,
+0.3753,
+0.0905
+],
+"Details_Details_Vent_5": [
+0.6864,
+0.3753,
+0.0905
+],
+"Details_Details_Pipes_Long": [
+0.5143,
+1.5846,
+0.0932
+],
+"Details_Details_Pipes_Medium": [
+0.5143,
+0.7659,
+0.0932
+],
+"Details_Details_Pipes_Small": [
+0.3504,
+0.2462,
+0.1102
+],
+"Details_Details_Cylinder": [
+0.4302,
+0.3827,
+0.1909
+],
+"Details_Details_Cylinder_Long": [
+0.7893,
+0.3827,
+0.1909
+],
+"Details_Details_Output": [
+0.2997,
+0.297,
+0.0587
+],
+"Details_Details_Output_Small": [
+0.1584,
+0.1584,
+0.0542
+],
+"Details_Details_Hexagon": [
+0.3415,
+0.3944,
+0.079
+],
+"Details_Details_Dots": [
+0.5513,
+0.2231,
+0.0588
+],
+"Details_Details_Basic_1": [
+0.2699,
+0.2699,
+0.0503
+],
+"Details_Details_Basic_2": [
+0.2699,
+0.5292,
+0.0517
+],
+"Details_Details_Basic_3": [
+0.3099,
+0.3099,
+0.0413
+],
+"Details_Details_Arrow_2": [
+0.3673,
+0.2513,
+0.0728
+],
+"Details_Details_Triangles": [
+0.476,
+0.1611,
+0.0269
+],
+"Column_3": [
+0.6843,
+4.4634,
+0.6843
+],
+"Column_Slim": [
+0.6286,
+4.4597,
+0.693
+],
+"Walls_Pipes": [
+3.5084,
+0.3701,
+0.1276
+]
+}

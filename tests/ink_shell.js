@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const res = []; const ok = (n, c, d) => { res.push(!!c); console.log((c ? 'ok    ' : 'FAIL  ') + n + '  ' + JSON.stringify(d)); };
   ok('layout checker passes', lay === 'ok', lay.slice(-300));
   let r = await p.evaluate(() => { const sc = SHIP_BJS.sc, A1 = sc.transformNodes.find(q => q.metadata && q.metadata.room && q.metadata.room.id === 'A1'), n = k => sc.meshes.filter(m => m.name === k || m.name.startsWith(k)).length; return { units: CIC_SHELL.units.length, obs: CIC_SHELL.obs, dome: n('dome'), cornice: n('cornice'), plinth: n('plinth'), kit: n('cickit'), lamps: sc.meshes.filter(m => /^hatchlamp:/.test(m.name)).map(m => m.name), oldHatch: !!SHIP_BJS.slots['hatch:A1p'], ceilDisc: sc.meshes.some(m => m.name === 'ceil' && m.isEnabled() && m.parent && m.parent.metadata && m.parent.metadata.room && m.parent.metadata.room.id === 'A1') }; });
-  ok('room shell: dome, cornice, plinth, welded kit, 17 units with collision', r.units === 17 && r.dome >= 1 && r.cornice >= 1 && r.plinth >= 1 && r.kit >= 5 && r.kit <= 20 && r.obs > 20, r);
+  ok('room shell: dome, cornice, plinth, welded kit, 17 units with collision', r.units === 17 && r.dome >= 1 && r.cornice >= 1 && r.plinth >= 1 && r.kit >= 5 && r.kit <= 40 && r.obs > 20, r);
   ok('both shaft doors carry a PRESS / VACUUM lamp; old shaft hatches and flat ceiling gone', r.lamps.length === 2 && !r.oldHatch && !r.ceilDisc, r);
   r = await p.evaluate(() => { SHIP_HATCHES.set('shaft_L', 'vacuum'); const a = SHIP_HATCHES.get('shaft_L'); SHIP_HATCHES.set('shaft_L', 'press'); return [a, SHIP_HATCHES.get('shaft_L')]; });
   ok('hatch lamp state can be set (VACUUM) and cleared', r[0] === 'vacuum' && r[1] === 'press', r);
