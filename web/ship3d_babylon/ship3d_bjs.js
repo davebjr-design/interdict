@@ -487,6 +487,34 @@
         kp(f, 'Pipes_Small', -.18, 2.15, .03, .36); kp(f, 'Vent_2', .3, 2.15, .03, .22);
         kc(f, .085, Ky1 - 2.01, K.pipe, .1, (2.01 + Ky1) / 2, .09); kc(f, .085, 1.09 - Ky0, K.pipe, .1, (1.09 + Ky0) / 2, .09); for (const y of [2.42, .7]) kt(f, .125, .02, K.steel, .1, y, .09);
         obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.75); } };
+    // ---- stations built into their units (Dave 2026-12-02: rebuild them, built in, simple bezels like the main viewer). One flat backboard spans the unit
+    // pilaster to pilaster (perforated, for the electronics behind it); the desk, the sloped control deck, the screen housing, the hood and the cable trunk
+    // all hang off it, so the station reads as part of the wall. Screens sit in plain bezels: steel surround, thin brass lip, dark glass.
+    const bezel = (par, n, passive, w, hh, x, y, z, ry, con, extra) => { const nd = new B.TransformNode('bez:' + n, sc); nd.parent = par; nd.position.set(x, y, z); nd.rotation.y = ry || 0;
+      bx('bzf', nd, w + .1, hh + .1, .05, M.frame, 0, 0, .025); bx('bzb', nd, w + .03, hh + .03, .015, M.brass, 0, 0, .055); bx('bzg', nd, w + .006, hh + .006, .01, M.dark, 0, 0, .066);
+      return mountScreen(nd, n, passive, w, hh, 0, 0, .073, con, extra); };
+    const unitBoard = u => { const half = (u.a1 - u.a0) / 2 * Dg, Rb = RM.R * Math.cos(half) - .005, W = 2 * RM.R * Math.sin(half) - pw - .02, fb = frameAt('board:' + u.id, u.a, Rb);
+      kb(fb, W, Ky1 - Ky0, .03, K.panel, 0, Kmid, .015); for (const y of [Ky0 + .035, Ky1 - .035]) kb(fb, W, .07, .07, K.frame, 0, y, .035);   // perforated backboard, rails top and bottom
+      kp(fb, 'Vent_3', -W / 4, 2.56, .03, W / 2 - .12, .17, { d: .03 }); kp(fb, 'Vent_3', W / 4, 2.56, .03, W / 2 - .12, .17, { d: .03 });
+      return { fb, W, Rb }; };
+    const buildConsole = (u, specs, con, st) => { const { fb, W, Rb } = unitBoard(u), Wd = W - .12, dz = .58;
+      kb(fb, Wd - .06, .1, dz - .06, K.dark, 0, Ky0 + .05, (dz - .06) / 2);   // recessed toe kick
+      kb(fb, Wd, .55, dz, K.steel, 0, Ky0 + .1 + .275, dz / 2);   // desk cabinet
+      const nv = Math.max(2, Math.round(Wd / .75)); for (let k = 0; k < nv; k++) kp(fb, 'Vent_5', -Wd / 2 + (k + .5) * Wd / nv, .52, dz, Math.min(.6, Wd / nv - .12), null, { d: .03 });   // cooling vents along the front
+      kb(fb, Wd + .04, .04, dz + .04, K.frame, 0, .82, (dz + .04) / 2); kc(fb, .04, Wd + .04, K.brass, 0, .82, dz + .04, 'x');   // desk top, brass nosing
+      const sl = new B.TransformNode('deck:' + u.id, sc); sl.parent = fb; sl.position.set(0, .98, .26); sl.rotation.x = .62;   // sloped control deck rising toward the wall
+      kb(sl, Wd - .1, .38, .05, K.frame, 0, 0, 0); kb(sl, Wd - .18, .3, .01, K.recess, 0, 0, .028);
+      const cols = Math.floor((Wd - .3) / .07);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) { if ((c % 9) === 4) continue; const hsh = (r * 131 + c * 71 + (u.id.length * 17)) % 29; kb(sl, .045, .045, .022, hsh === 3 ? K.ochre : hsh === 11 ? K.red : hsh === 19 || hsh === 23 ? K.paper : K.dark, -((cols - 1) * .07) / 2 + c * .07, -.09 + r * .07, .04); }   // key rows, a gap every nine
+      for (const x of [-Wd / 2 + .2, Wd / 2 - .2]) { kc(sl, .07, .03, K.brass, x, .1, .045, 'z'); kc(sl, .07, .03, K.brass, x, -.08, .045, 'z'); }   // rotary knobs
+      // screen housing on the backboard, then the screens in plain bezels
+      const yS = 1.5, n = specs.length; kb(fb, Wd, .86, .12, K.frame, 0, yS, .06);
+      const lay = n >= 4 ? specs.map((sp, i) => [sp, -Wd / 2 + (i + .5) * Wd / n, Wd / n - .2, .56, 0]) :
+        n === 3 ? [[specs[0], 0, .92, .62, 0], [specs[1], -Wd / 2 + .38, .56, .44, .22], [specs[2], Wd / 2 - .38, .56, .44, -.22]] : specs.map((sp, i) => [sp, (i - (n - 1) / 2) * .9, .8, .56, 0]);
+      for (const [sp, x, w, hh, ry] of lay) { const p = bezel(fb, sp.n, !!sp.passive, w, hh, x, yS, .12 + Math.abs(ry) * .25, ry, con, { station: sp.passive ? -1 : st, pages: sp.pages || null }); p.isPickable = true; }
+      kb(fb, Wd + .08, .08, .4, M.hood, 0, 2.05, .2); kb(fb, Wd + .08, .05, .03, M.brass, 0, 2.01, .4);   // hood over the screens, brass edge
+      for (const sx of [-1, 1]) { kc(fb, .07, Ky1 - 2.09, K.pipe, sx * (Wd / 2 - .12), (2.09 + Ky1) / 2, .07); kc(fb, .05, Ky1 - 2.09, K.rust, sx * (Wd / 2 - .22), (2.09 + Ky1) / 2, .06); }   // cable trunks up to the cornice
+      obsArc(u.a0 + .8, u.a1 - .8, Rb - dz - .06, RM.R, 2.2); shadows.blobs.push([...P(u.a, Rb - dz / 2), W * .9, .8, face(u.a * Dg)]); return { fb, W, Rb }; };
     for (const u of units) {
       const f = frameAt('unit:' + u.id, u.a), spanIn = (u.a1 - u.a0) * Dg * RM.R - pw;
       if (UNITGLB[u.type] && manifest[UNITGLB[u.type]] && window.CIC_ART === 'glb') {   // generated units: only the coffee niche now (the rest are built in code, KIT); ?art=glb brings the generated ones back
@@ -500,24 +528,18 @@
         const sw = 2.4, sh = 1.35, yc = (u.h[0] + u.h[1]) / 2 + .02, d0 = RM.R - RM.R * Math.cos(1.4 / RM.R), vf = frameAt('viewer', u.a, RM.R - .02 - d0);
         bx('vsur', vf, sw + .5, sh + .44, .26, M.frame, 0, yc, .13); bx('vbez', vf, sw + .16, sh + .14, .06, M.brass, 0, yc, .28); bx('vglass', vf, sw + .02, sh + .02, .02, M.dark, 0, yc, .31); bx('vhood', vf, sw + .62, .12, .42, M.hood, 0, yc + sh / 2 + .3, .2); bx('vsill', vf, sw + .62, .1, .36, M.hood, 0, yc - sh / 2 - .27, .18);
         const v = mountScreen(vf, 'overview', true, sw, sh, 0, yc, .335, 'viewer#' + u.id, { frameH: (sh + .44) * 1.08 }); shadows.walls.push([u.a * Dg, yc, sw + .9, sh + .8, RM.R - .03 - d0]); continue; }
-      if (u.type === 'engineering') {   // engineering unit: the annunciator (code-built frame) and the engineering panel (generated model) side by side in one unit
-        const aA = u.a0 + 5.5, fa2 = frameAt('annun', aA, RM.R - .02); bx('afr', fa2, .66, .56, .12, M.frame, 0, 1.6, .06); bx('abez', fa2, .58, .46, .03, M.brass, 0, 1.6, .13);
-        const an = mountScreen(fa2, 'annun', true, .52, .39, 0, 1.6, .15, 'eng#' + u.id); const aE = u.a0 + 19.5, [ex, ez] = P(aE, RM.R - .14);
-        slot('ink_eng', rt => box('iefb', 1.9, 1, .1, steel, rt, 0, 0, 0), g, ex, 1.5, ez, { id: 'ink_eng', ry: face(aE * Dg), size: 1.9, onload: (hd, rt) => { pushToWall(hd, rt, aE, .03); const S0 = window.INK_SCREENS && INK_SCREENS['ink_engineering_panel.glb']; if (S0 && !S0.dials) { S0.dials = true; S0.screens.push({ center: [.205, -.005, .056], normal: [0, 0, 1], up: [0, 1, 0], right: [1, 0, 0], w: .4, h: .3 }); }
-          inkMount(hd, 'ink_engineering_panel.glb', [{ n: 'eng', st: 2 }, { n: 'engdials', st: 2 }]); const con = sc.meshes.find(m => m.name === 'scr:eng' && m.isDescendantOf(hd)); if (con) an.metadata.console = con.metadata.console; } });
-        shadows.walls.push([aE * Dg, 1.42, 2.4, 1.4, RM.R - .03]); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.2); continue; }
-      if (u.type === 'console' || u.type === 'coffee') {   // a station built into its unit: the generated console pushed back to the wall, side cheeks and an overhead cowl in code until its generated unit arrives
-        const spec = { tactical: ['ink_tactical', 'ink_tactical_station.glb', 1.55, [{ n: 'tac', st: 1 }, { n: 'tid', st: 1 }, { n: 'fire', st: 1, pages: ['fire', 'engage', 'payload', 'probes'] }], false, { who: 'Dace', clip: 'dace_sit.glb' }],
-          nav: ['ink_nav', 'ink_nav_station.glb', 1.55, [{ n: 'nav', st: 3 }, { n: 'helm', passive: true }, { n: 'comms', st: 3 }], false, { who: 'Abara', clip: 'abara_sit.glb' }],
-          science: ['ink_science', 'ink_science_bank.glb', 3.3, [{ n: 'em', st: 0 }, { n: 'opt', st: 0 }, { n: 'ir', st: 0 }, { n: 'contacts', st: 0 }], true, { who: 'Quill', clip: 'quill_sit.glb' }],
-          coffee: ['ink_coffee', 'ink_coffee_station.glb', 1.25, [{ n: 'thrace', passive: true }], false, null] }[u.id];
-        const [key, file, size, specs, byX, crew] = spec, [x, z] = P(u.a, RM.R - u.depth / 2);
-        slot(key, rt => box(key + 'fb', 1.2, 1.4, .6, steel, rt, 0, .7, 0), g, x, 0, z, { id: key, ry: face(u.a * Dg), ground: true, size, onload: (hd, rt) => { pushToWall(hd, rt, u.a, .08); inkMount(hd, file, specs, byX); } });
-        if (u.type === 'console') {   /* the side cheeks read as loose slabs (Dave 2026-12-02): dropped until the stations get proper built-in surrounds */
-          for (const b of u.bays) { const fb2 = frameAt('cowl', b * bayW, RM.R * Math.cos(bayW / 2 * Dg)); const cw = bx('cowl', fb2, inner, .1, .62, M.hood, 0, 2.38, .3); cw.rotation.x = -.42; bx('cowlf', fb2, inner, .3, .05, M.hood, 0, 2.6, .05); }
-          shadows.blobs.push([...P(u.a, RM.R - u.depth - .15), (u.a1 - u.a0) * Dg * RM.R * .8, .6, face(u.a * Dg)]); }
-        else shadows.blobs.push([...P(u.a, RM.R - u.depth / 2 - .1), 1.2, .9, face(u.a * Dg)]);
-        obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, u.h || 1.45);
+      if (u.type === 'engineering') {   // engineering: one column on the unit's centre line (Dave: readout above the gauges, not side by side across the bays): annunciator, digital readout, gauge panel
+        const { fb, W } = unitBoard(u), con = 'eng#' + u.id; kb(fb, 1.24, 1.95, .1, K.frame, 0, 1.47, .05);   // column housing
+        const an = bezel(fb, 'annun', true, .5, .3, 0, 2.18, .1, 0, con); an.metadata.station = 2;
+        bezel(fb, 'eng', false, 1.0, .56, 0, 1.68, .1, 0, con, { station: 2 }); bezel(fb, 'engdials', false, 1.0, .62, 0, 1.0, .1, 0, con, { station: 2 });
+        kb(fb, 1.0, .06, .22, K.frame, 0, .58, .11); kc(fb, .03, .9, K.brass, 0, .62, .23, 'x'); kHaz(fb, .8, 0, .48, .03);   // a rest rail under the gauges, hazard band
+        for (const sx of [-1, 1]) kp(fb, 'Pipes_Long', sx * (W / 2 - .45), 1.45, .03, .5, 1.58, { d: .1, pal: { Accent: '#b9923b' } });   // service runs either side
+        kKick(fb); shadows.walls.push([u.a * Dg, 1.4, 1.5, 2.0, RM.R - .03]); obsArc(u.a0 + .8, u.a1 - .8, RM.R - u.depth, RM.R, 2.2); continue; }
+      if (u.type === 'console') {   // stations: built in code into their unit (buildConsole); the crew seat and crew member from the layout
+        const spec = { tactical: ['ink_tactical', [{ n: 'tac', st: 1 }, { n: 'tid', st: 1 }, { n: 'fire', st: 1, pages: ['fire', 'engage', 'payload', 'probes'] }], 1, { who: 'Dace', clip: 'dace_sit.glb' }],
+          nav: ['ink_nav', [{ n: 'nav', st: 3 }, { n: 'helm', passive: true }, { n: 'comms', st: 3 }], 3, { who: 'Abara', clip: 'abara_sit.glb' }],
+          science: ['ink_science', [{ n: 'em', st: 0 }, { n: 'opt', st: 0 }, { n: 'ir', st: 0 }, { n: 'contacts', st: 0 }], 0, { who: 'Quill', clip: 'quill_sit.glb' }] }[u.id];
+        const [key, specs, stn, crew] = spec; buildConsole(u, specs, key + '#' + u.id, stn);
         if (crew) { const s = L.floor.find(q => q.id === 'seat_' + u.id), [sx, sz] = P(s.a, s.Rc), ry = face(s.a * Dg) + Math.PI;
           slot('ink_seat', rt => box('isfb', .55, .9, .55, pbr('#3a4038'), rt, 0, .45, 0), g, sx, 0, sz, { id: 'seat_' + key, ry, ground: true, size: 1.0 });
           BP.push({ x: sx, z: sz, y: 1, type: 'belt', tag: key }); shadows.blobs.push([sx, sz, 1.05, 1.05, 0]);
